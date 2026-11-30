@@ -24,12 +24,12 @@ Tick boxes as items ship and note the release tag beside each phase.
 - [x] **#24** Placeholder names replaced with fictional ones
 - [x] Headless-Chrome smoke test: 18/18 checks (XSS, fonts, poster PNG, pause/replay/scrub during export, cancel, MP4 download)
 
-**Remaining (needs the owner's GitHub account):**
-- [ ] Create the GitHub repo and push `main`
-- [ ] Repo Settings → Pages → Source: **GitHub Actions**. Confirm the first deploy goes green
-- [ ] Add an `og:image` (1200×630 PNG) with an absolute URL once the Pages URL is known
-- [ ] Manual check on iOS Safari + Android Chrome: export plays in the Instagram app
-- [ ] Date the CHANGELOG entry, tag `v0.1.0`, create the GitHub Release
+**Release:**
+- [x] Repo `SubhadipGitHub/Lumiere-Studio` (public), `main` pushed
+- [x] Pages Source: GitHub Actions. Live at https://subhadipgithub.github.io/Lumiere-Studio/
+- [x] `og-image.png` (1200×630) + absolute `og:url`/`og:image`, `summary_large_image` (shipped in v0.2.1)
+- [x] CHANGELOG dated, tag `v0.1.0` + GitHub Release. Frozen copy at `/releases/v0.1.0/`
+- [ ] Manual check on iOS Safari + Android Chrome: export plays in the Instagram app (owner)
 
 **Done when:** the Pages URL is live, `v0.1.0` is tagged, and exporting a video while clicking Pause, Replay and switching tabs still produces a correct file.
 

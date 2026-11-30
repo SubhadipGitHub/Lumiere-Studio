@@ -4,7 +4,26 @@ All notable changes to Lumière Studio are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). Bump `APP_VERSION` in `index.html` with every release tag.
 
-## [0.2.0] - Unreleased
+Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/releases/vX.Y.Z/`
+([all versions](https://subhadipgithub.github.io/Lumiere-Studio/releases/)).
+
+| Version | Roadmap stage |
+|---|---|
+| 0.1.x | Phase 0: ship-safe fixes + GitHub Pages |
+| 0.2.x | Phase 1: state model, undo/redo, saved preferences |
+| 0.3.x | Phase 2: editable downloads + autosave |
+
+## [0.2.1] - 2026-12-01
+
+### Added
+- **About dialog**, opened from the logo mark or the settings menu. It shows the credits (conceptualized by
+  Sneha Khasnabis, supported by Subhadip Dutta, built with love), the version, and links to what's new,
+  all versions and the source. It has animated sparkles and respects reduced-motion settings.
+- **All versions page** at `/releases/`: every tagged release is published as a frozen, working copy, with a
+  banner linking back to the latest.
+- Social preview image (`og-image.png`) and canonical/Open Graph URLs for link previews.
+
+## [0.2.0] - 2026-12-01
 
 The studio remembers your preferences, and every design change can be undone (roadmap Phase 1).
 
@@ -26,7 +45,7 @@ The studio remembers your preferences, and every design change can be undone (ro
 - If storage is blocked or full (some private modes, strict privacy settings), the app keeps working and explains
   that preferences won't be remembered. Corrupt or hand-edited saved preferences are ignored field by field.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2026-12-01
 
 First public release on GitHub Pages (roadmap Phase 0).
 
@@ -52,3 +71,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - The app moved to `index.html` at the repo root.
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
+
+[0.2.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/releases/tag/v0.1.0

@@ -132,6 +132,25 @@ const server = http.createServer((req, res) => {
     await evaluate(`document.getElementById('btnSnapshot').click()`);
     check('PNG downloaded', await waitFor(() => downloads().some(f => f.endsWith('.png')), 15000));
 
+    // ---------- v0.2.1: About dialog ----------
+    const about = await evaluate(`(() => {
+      const dlg = document.getElementById('aboutDialog');
+      document.getElementById('btnAbout').click();
+      const openedFromLogo = dlg.open;
+      const text = dlg.textContent.replace(/\\s+/g, ' ');
+      const links = ['aboutChangelogLink', 'aboutVersionsLink', 'aboutSourceLink'].map(id => document.getElementById(id).href);
+      document.getElementById('btnAboutClose').click();
+      const closedByButton = !dlg.open;
+      document.getElementById('btnSettings').click();
+      document.getElementById('btnMenuAbout').click();
+      const openedFromMenu = dlg.open && document.getElementById('settingsMenu').classList.contains('hidden');
+      dlg.dispatchEvent(new MouseEvent('click', { bubbles: true })); // click on the backdrop (target = dialog)
+      return { openedFromLogo, closedByButton, openedFromMenu, closedByBackdrop: !dlg.open,
+               credits: text.includes('Conceptualized by') && text.includes('Sneha Khasnabis') && text.includes('Supported by') && text.includes('Subhadip Dutta') && text.includes('LOVE'),
+               version: text.includes('v' + APP_VERSION), links: links.every(h => h.startsWith('https://')) };
+    })()`);
+    check('About dialog: opens from logo and menu, shows credits + version, closes', Object.values(about).every(Boolean), JSON.stringify(about));
+
     // ---------- Phase 1: UI derived from state ----------
     const uiSync = await evaluate(`(() => {
       commitDoc(d => { d.aspectRatio = '4:5'; d.layoutId = 'editorial-4-grid'; d.effects.particleType = 'petals'; d.quote.color = '#FFFFFF'; });

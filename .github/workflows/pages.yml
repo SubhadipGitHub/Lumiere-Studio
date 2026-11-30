@@ -1,5 +1,8 @@
 name: Deploy to GitHub Pages
 
+# Deploys only from main (the github-pages environment rejects other refs).
+# Release flow: tag on main, then `git push --follow-tags` (or re-run this workflow), and the
+# build picks up every v* tag for the /releases/ snapshots.
 on:
   push:
     branches: [main]
@@ -23,15 +26,13 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # all tags, for the /releases/ snapshots
 
       - uses: actions/configure-pages@v5
 
-      # Publish only the public site files (not docs/ or CLAUDE.md).
-      # Phase 3 replaces this step with a Vite build.
-      - name: Assemble site
-        run: |
-          mkdir -p _site
-          cp index.html favicon.svg .nojekyll _site/
+      - name: Assemble site (current + every release)
+        run: bash scripts/build-site.sh _site
 
       - uses: actions/upload-pages-artifact@v3
         with:

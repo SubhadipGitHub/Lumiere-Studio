@@ -9,21 +9,39 @@ animated sparkles, colour grading, Ken Burns motion and a 4-line quote. It expor
 2. **Version control on GitHub**, with SemVer tags `vX.Y.Z`, `CHANGELOG.md` and the visible `APP_VERSION`.
 3. **Download an editable variant**, a `.lumiere` project file (and later a self-contained HTML) that can be reopened and edited.
 4. **Save the user's preferences in the browser.** Done in v0.2.0 (localStorage). IndexedDB autosave of photos and the design is Phase 2.
+5. **About dialog with credits.** Done in v0.2.1 (see guardrails).
 
 The full review is in [docs/REVIEW.md](docs/REVIEW.md) and the phased plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
 Read them before starting feature work. Tick the roadmap checkboxes when an item ships.
-Status: Phases 0–1 are done in code. The GitHub push, Pages enablement and release tags are pending the owner's account.
+Live: https://subhadipgithub.github.io/Lumiere-Studio/ · Repo: https://github.com/SubhadipGitHub/Lumiere-Studio (public, `origin`).
+
+## Versions & releases (one minor version per roadmap stage)
+| Version | Stage |
+|---|---|
+| 0.1.x | Phase 0 |
+| 0.2.x | Phase 1 (0.2.1 = About dialog + versions page) |
+| 0.3.x | Phase 2 |
+| 0.4.x | Phase 3 |
+| … | … |
+
+Release steps:
+1. Bump `APP_VERSION`, add a dated CHANGELOG section plus its compare link, and commit.
+2. `git tag -a vX.Y.Z -m "<stage>: <summary>"`. The tag subject is shown on the versions page.
+3. `git push --follow-tags origin main`. Pages deploys only from `main` (the environment rejects tag refs), and
+   `scripts/build-site.sh` publishes `/` (main) plus a frozen copy of every tag at `/releases/vX.Y.Z/` and an index at `/releases/`.
+4. `gh release create vX.Y.Z --notes-file <that CHANGELOG section>`.
 
 ## Repo layout
 ```
 index.html                  # the whole app: HTML + pinned Tailwind Play CDN + one inline <script>
-favicon.svg  .nojekyll       # published with index.html
-.github/workflows/pages.yml  # deploys ONLY index.html, favicon.svg, .nojekyll (docs/tests stay out of the site)
+favicon.svg  og-image.png  .nojekyll   # public assets
+scripts/build-site.sh        # assembles _site/: current + /releases/ snapshots (run locally to preview)
+.github/workflows/pages.yml  # runs build-site.sh and deploys on push to main
 tests/smoke-test.js          # headless-Chrome CDP smoke test, no deps (Node 22+, Chrome)
-CHANGELOG.md                 # Keep a Changelog; one entry per release tag
+CHANGELOG.md                 # Keep a Changelog; one section + compare link per release
 docs/REVIEW.md  docs/ROADMAP.md
 ```
-When you add a public asset, also add it to the `cp` line in `pages.yml`.
+When you add a public asset, add it to `PUBLIC_FILES` in `scripts/build-site.sh`. Nothing else in the repo is published.
 
 ## State model (read this before touching the script)
 - **`doc`**: the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects, motion.
@@ -45,7 +63,7 @@ New sliders go in `SLIDER_BINDINGS` (`get(d)` / `set(d, v)` / `fmt`). New text f
 | Area | Where |
 |---|---|
 | Head: meta/OG, pinned Tailwind `3.4.17`, theme tokens | L1–50 |
-| Header: undo/redo, settings menu `#settingsMenu`, Save PNG, Export | ~L97–175 |
+| Header: logo = About button, undo/redo, settings menu `#settingsMenu`, Save PNG, Export · `#aboutDialog` (`<dialog>`) | ~L150–310 |
 | Control panel `#controlPanel` (5 tabs) · canvas stage · `#playbackBar` | ~L179–630 |
 | §1–3 `LAYOUT_TEMPLATES`, `QUOTE_PRESETS`, `SPARKLE_TINTS`, `FILTER_PRESETS` | ~L660–890 |
 | §4 `createDefaultDoc`, `session` · §4a assets · §4b prefs · §4c `commitDoc`/`undo`/`redo`/`onDocChanged` | ~L891–1175 |
@@ -73,7 +91,8 @@ Export mechanics:
 - Remote images must be CORS-clean, or `toBlob`/`captureStream` will throw on a tainted canvas.
 - Pin exact versions for every CDN dependency (Tailwind is pinned at 3.4.17 until the Phase 3 build step).
 - Release: bump `APP_VERSION`, date the CHANGELOG entry, commit, then tag `vX.Y.Z`.
-- Placeholder/preset names must be fictional (the site is public).
+- Placeholder/preset names must be fictional (the site is public). The only real names are the owner-requested
+  About credits: *Conceptualized by Sneha Khasnabis*, *Supported by Subhadip Dutta*, *Built with LOVE*. Keep them as written.
 - Test rendering changes at all 3 aspect ratios and with the Bengali font/presets. Check the header at 375 px wide.
 
 ## Running & verifying locally
