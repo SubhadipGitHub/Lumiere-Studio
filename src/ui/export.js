@@ -2,7 +2,7 @@ import { buildEditableHtml, buildProjectZip, fileSlug } from '../io/project.js';
 import { createZip } from '../io/zip.js';
 import { pct } from '../model/sliders.js';
 import { doc, session } from '../model/store.js';
-import { canvas, renderFrame, syncTimelineUI, updateCanvasResolution } from '../render/renderer.js';
+import { canvas, renderToCanvas, syncTimelineUI } from '../render/stage.js';
 import { closeMenus, showToast, updateHistoryButtons, updatePlayPauseIcons } from './app.js';
 
 // --- 11. VIDEO RECORDING & SNAPSHOT EXPORT ---
@@ -24,10 +24,8 @@ export function triggerDownload(url, filename) {
 export function exportSnapshotPNG() {
   if (session.playback.isRecording) return;
   try {
-    // Poster frame: the user's own framing and fully visible text, whatever the playhead is.
-    // toBlob snapshots the bitmap synchronously, so the next live frame can't leak in.
-    renderFrame({ poster: true });
-    canvas.toBlob((blob) => {
+    // Poster frame (the user's own framing, fully visible text), rendered offscreen.
+    renderToCanvas(doc, session.playback.elapsed, { poster: true }).toBlob((blob) => {
       if (!blob) {
         showToast('Unable to save the snapshot in this browser.', 'error');
         return;
@@ -56,9 +54,8 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
-// The same design as PNG posters at every aspect ratio, zipped. The ratio is switched on the doc
-// directly (not via commitDoc) because it is restored synchronously, before any frame is
-// painted. toBlob copies each bitmap at call time, so all three captures are taken in one go.
+// The same design as PNG posters at every aspect ratio, zipped. Each size renders a copy of the
+// design offscreen: the live preview and the design itself are never touched.
 export const VARIANT_SIZES = [
   { ratio: '9:16', label: '9x16-reel' },
   { ratio: '4:5', label: '4x5-post' },
@@ -67,22 +64,12 @@ export const VARIANT_SIZES = [
 
 export async function exportVariantPack() {
   if (session.playback.isRecording) return;
-  const originalRatio = doc.aspectRatio;
-  const captures = [];
   try {
-    VARIANT_SIZES.forEach(({ ratio, label }) => {
-      doc.aspectRatio = ratio;
-      updateCanvasResolution();
-      renderFrame({ poster: true });
-      captures.push(new Promise(resolve => canvas.toBlob(blob => resolve({ blob, label }), 'image/png')));
-    });
-  } finally {
-    doc.aspectRatio = originalRatio;
-    updateCanvasResolution();
-    renderFrame();
-  }
-  try {
-    const results = await Promise.all(captures);
+    const results = await Promise.all(VARIANT_SIZES.map(({ ratio, label }) => {
+      const variant = { ...JSON.parse(JSON.stringify(doc)), aspectRatio: ratio };
+      const rendered = renderToCanvas(variant, session.playback.elapsed, { poster: true });
+      return new Promise(resolve => rendered.toBlob(blob => resolve({ blob, label }), 'image/png'));
+    }));
     if (results.some(r => !r.blob)) throw new Error('toBlob failed');
     const slug = fileSlug();
     const files = [];

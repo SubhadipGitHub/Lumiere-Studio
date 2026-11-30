@@ -2,7 +2,7 @@ import { escapeHtml } from '../core/util.js';
 import { FILTER_PRESETS, LAYOUT_TEMPLATES, QUOTE_PRESETS } from '../data/catalog.js';
 import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { addPhotoAsset, commitDoc, doc, photoAssets, session } from '../model/store.js';
-import { syncTimelineUI } from '../render/renderer.js';
+import { syncTimelineUI } from '../render/stage.js';
 import { showToast } from './app.js';
 
 // --- 9. UI: RENDERED FROM STATE ---

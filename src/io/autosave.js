@@ -4,7 +4,7 @@ import { ProjectError } from './errors.js';
 import { PROJECT_FORMAT, applyProject, embeddedAssetBlob, parseProject, readEmbeddedManifest, reportProjectOpened, safeImageType } from './project.js';
 import { DOC_SCHEMA_VERSION } from '../model/schema.js';
 import { doc, photoAssets, prefs, session, setPref, uploadedAssetIds } from '../model/store.js';
-import { canvas, renderFrame } from '../render/renderer.js';
+import { renderToCanvas } from '../render/stage.js';
 import { showToast, updateStorageNote } from '../ui/app.js';
 
 // --- 4g. AUTOSAVE (IndexedDB) ---
@@ -65,14 +65,13 @@ export function scheduleAutosave() {
   autosaveTimer = setTimeout(saveDraft, AUTOSAVE_DEBOUNCE_MS);
 }
 
-// Small poster-frame JPEG for the "Welcome back" prompt. Synchronous render + copy, so the
-// live preview never shows the poster frame.
+// Small poster-frame JPEG for the "Welcome back" prompt, rendered offscreen.
 export function makeThumbnail() {
-  renderFrame({ poster: true });
+  const full = renderToCanvas(doc, session.playback.elapsed, { poster: true });
   const thumb = document.createElement('canvas');
   thumb.width = 240;
-  thumb.height = Math.round(240 * canvas.height / canvas.width);
-  thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
+  thumb.height = Math.round(240 * full.height / full.width);
+  thumb.getContext('2d').drawImage(full, 0, 0, thumb.width, thumb.height);
   return new Promise(resolve => thumb.toBlob(resolve, 'image/jpeg', 0.82));
 }
 

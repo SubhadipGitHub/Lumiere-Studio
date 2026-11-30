@@ -6,7 +6,7 @@ export async function installDebugGlobals() {
     import('./core/config.js'), import('./core/util.js'), import('./data/catalog.js'),
     import('./model/defaults.js'), import('./model/schema.js'), import('./model/sliders.js'), import('./model/store.js'),
     import('./io/errors.js'), import('./io/zip.js'), import('./io/project.js'), import('./io/autosave.js'),
-    import('./render/renderer.js'),
+    import('./render/renderer.js'), import('./render/stage.js'), import('./render/assets.js'), import('./render/fonts.js'), import('./render/grade.js'),
     import('./ui/controls.js'), import('./ui/interaction.js'), import('./ui/export.js'), import('./ui/app.js')
   ]);
   for (const ns of namespaces) {

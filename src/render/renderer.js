@@ -1,13 +1,21 @@
+// Render core: drawDesign(target, design, timeSec, { poster }) draws ANY design into ANY canvas.
+// It reads nothing global except decoded photos and its own caches, so the live preview (stage.js),
+// PNG/size-pack exports and autosave thumbnails all share it without touching each other.
 import { mulberry32 } from '../core/util.js';
 import { FILTER_PRESETS, LAYOUT_TEMPLATES, SPARKLE_TINTS } from '../data/catalog.js';
-import { px } from '../model/sliders.js';
-import { doc, getPhotoImage, session } from '../model/store.js';
-import { stopVideoRecording } from '../ui/export.js';
+import { getPhotoImage } from '../model/store.js';
+import { blurredBackdrop, gradedSource } from './assets.js';
+import { LINE_FONTS, cssFont, headlineFont } from './fonts.js';
 
-export const canvas = document.getElementById('reelCanvas');
-export const ctx = canvas.getContext('2d');
-export let particles = [];
-export let grainPattern = null;
+// The canvas context and design being drawn; set by drawDesign() for the duration of one call.
+let ctx = null;
+let d = null;
+
+export function canvasSizeFor(aspectRatio) {
+  if (aspectRatio === '9:16') return { w: 1080, h: 1920 };
+  if (aspectRatio === '4:5') return { w: 1080, h: 1350 };
+  return { w: 1080, h: 1080 };
+}
 
 
 // --- 5. INITIALIZATION & TASTEFUL SAMPLE PORTRAITS ---
@@ -55,29 +63,43 @@ export function createSamplePortrait(index) {
   return img;
 }
 
-// Grain texture is fixed (seed 1); its per-frame jitter comes from doc.seed (see drawAtmosphereEffects).
-export function createGrainPattern() {
-  const rand = mulberry32(1);
-  const gCanvas = document.createElement('canvas');
-  gCanvas.width = 160;
-  gCanvas.height = 160;
-  const gCtx = gCanvas.getContext('2d');
-  const imgData = gCtx.createImageData(160, 160);
-  const data = imgData.data;
-  for (let i = 0; i < data.length; i += 4) {
-    const v = rand() * 255;
-    data[i] = v;
-    data[i + 1] = v;
-    data[i + 2] = v;
-    data[i + 3] = 28;
+// Grain texture is a fixed noise tile (seed 1); its per-frame jitter comes from the design's seed.
+let grainTile = null;
+const grainPatterns = new WeakMap(); // context -> CanvasPattern
+
+function grainPatternFor(context) {
+  if (!grainTile) {
+    const rand = mulberry32(1);
+    grainTile = document.createElement('canvas');
+    grainTile.width = 160;
+    grainTile.height = 160;
+    const gCtx = grainTile.getContext('2d');
+    const imgData = gCtx.createImageData(160, 160);
+    const data = imgData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const v = rand() * 255;
+      data[i] = v;
+      data[i + 1] = v;
+      data[i + 2] = v;
+      data[i + 3] = 28;
+    }
+    gCtx.putImageData(imgData, 0, 0);
   }
-  gCtx.putImageData(imgData, 0, 0);
-  grainPattern = ctx.createPattern(gCanvas, 'repeat');
+  let pattern = grainPatterns.get(context);
+  if (!pattern) {
+    pattern = context.createPattern(grainTile, 'repeat');
+    grainPatterns.set(context, pattern);
+  }
+  return pattern;
 }
 
-export function initParticles(seed) {
+// Sparkle pool for a seed (cached: the seed only changes on Shuffle / a new design).
+let particleCache = { seed: null, list: [] };
+
+export function particlesFor(seed) {
+  if (particleCache.seed === seed) return particleCache.list;
   const rand = mulberry32(seed);
-  particles = [];
+  const particles = [];
   const maxPool = 130;
   for (let i = 0; i < maxPool; i++) {
     particles.push({
@@ -93,26 +115,11 @@ export function initParticles(seed) {
       hueOffset: (i * 47) % 360
     });
   }
+  particleCache = { seed, list: particles };
+  return particles;
 }
 
 // --- 6. CANVAS GEOMETRY & SHAPE CLIPPING HELPERS ---
-
-export function updateCanvasResolution() {
-  const wrapper = document.getElementById('canvasStageWrapper');
-  if (doc.aspectRatio === '9:16') {
-    canvas.width = 1080;
-    canvas.height = 1920;
-    wrapper.className = 'relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300';
-  } else if (doc.aspectRatio === '4:5') {
-    canvas.width = 1080;
-    canvas.height = 1350;
-    wrapper.className = 'relative flex items-center justify-center w-full max-w-[370px] sm:max-w-[410px] transition-all duration-300';
-  } else {
-    canvas.width = 1080;
-    canvas.height = 1080;
-    wrapper.className = 'relative flex items-center justify-center w-full max-w-[390px] sm:max-w-[440px] transition-all duration-300';
-  }
-}
 
 export function buildPanelPath(rect, radius) {
   ctx.beginPath();
@@ -156,12 +163,12 @@ export function getMotionTransform(slotIndex, progress) {
   // Poster renders (PNG snapshot) pass null: show the user's framing with no Ken Burns offset.
   if (progress === null) return { animScale: 1, animPanX: 0, animPanY: 0 };
   const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
-  const maxZoom = doc.motion.zoomIntensity;
+  const maxZoom = d.motion.zoomIntensity;
   let animScale = 1;
   let animPanX = 0;
   let animPanY = 0;
 
-  switch (doc.motion.style) {
+  switch (d.motion.style) {
     case 'cinematic-mix':
       if (slotIndex % 2 === 0) {
         animScale = 1 + maxZoom * eased;
@@ -214,12 +221,12 @@ export function drawPhotoInRect(photoObj, rect, slotIndex, progress, isPolaroid)
     ctx.shadowBlur = 24;
     ctx.shadowOffsetY = 8;
     buildPanelPath(rect, 0);
-    ctx.fillStyle = doc.frameColor === 'transparent' ? '#FAF7F2' : doc.frameColor;
+    ctx.fillStyle = d.frameColor === 'transparent' ? '#FAF7F2' : d.frameColor;
     ctx.fill();
     ctx.restore();
   }
 
-  const radius = isPolaroid ? 2 : doc.cornerRadius * 2;
+  const radius = isPolaroid ? 2 : d.cornerRadius * 2;
   buildPanelPath(rect, radius);
   ctx.clip();
 
@@ -228,12 +235,10 @@ export function drawPhotoInRect(photoObj, rect, slotIndex, progress, isPolaroid)
 
   const img = getPhotoImage(photoObj);
   if (img) {
-    const filterObj = FILTER_PRESETS.find(f => f.id === doc.effects.filterId);
-    if (filterObj && filterObj.css !== 'none') {
-      ctx.filter = filterObj.css;
-    }
+    const filterObj = FILTER_PRESETS.find(f => f.id === d.effects.filterId);
+    const source = gradedSource(img, filterObj ? filterObj.css : 'none');
 
-    const imgAspect = img.naturalWidth / img.naturalHeight;
+    const imgAspect = source.width / source.height;
     const rectAspect = rect.w / rect.h;
     let baseDrawW, baseDrawH;
 
@@ -254,8 +259,7 @@ export function drawPhotoInRect(photoObj, rect, slotIndex, progress, isPolaroid)
     const centerX = rect.x + rect.w / 2 + (photoObj.panX + animPanX) * rect.w;
     const centerY = rect.y + rect.h / 2 + (photoObj.panY + animPanY) * rect.h;
 
-    ctx.drawImage(img, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH);
-    ctx.filter = 'none';
+    ctx.drawImage(source, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH);
 
     if (filterObj && filterObj.tint !== 'rgba(0, 0, 0, 0)') {
       ctx.fillStyle = filterObj.tint;
@@ -269,8 +273,8 @@ export function drawPhotoInRect(photoObj, rect, slotIndex, progress, isPolaroid)
   if (rect.isInset) {
     ctx.save();
     buildPanelPath(rect, 0);
-    ctx.lineWidth = Math.max(8, doc.borderWidth * 1.4);
-    ctx.strokeStyle = doc.frameColor === 'transparent' ? '#FAF7F2' : doc.frameColor;
+    ctx.lineWidth = Math.max(8, d.borderWidth * 1.4);
+    ctx.strokeStyle = d.frameColor === 'transparent' ? '#FAF7F2' : d.frameColor;
     ctx.stroke();
     ctx.restore();
   }
@@ -292,7 +296,7 @@ export function drawFilmstripSprockets(w, h) {
 }
 
 export function getSparkleRGBA(p, alpha) {
-  const tintCfg = SPARKLE_TINTS[doc.effects.sparkleTint] || SPARKLE_TINTS.gold;
+  const tintCfg = SPARKLE_TINTS[d.effects.sparkleTint] || SPARKLE_TINTS.gold;
   if (tintCfg.isIridescent) {
     return `hsla(${p.hueOffset}, 90%, 78%, ${alpha})`;
   }
@@ -335,10 +339,10 @@ export function drawMicroHeart(cx, cy, size, rotation, fillStyle) {
 
 export function drawAtmosphereEffects(w, h, elapsedSec) {
   // 1. Warm Sun Flare & Prism Light Leak Overlay
-  if (doc.effects.lightLeak > 0) {
+  if (d.effects.lightLeak > 0) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const leakAlpha = doc.effects.lightLeak * 0.5;
+    const leakAlpha = d.effects.lightLeak * 0.5;
     const pulse = 0.88 + 0.12 * Math.sin(elapsedSec * 1.4);
 
     const grad1 = ctx.createRadialGradient(w * 0.12, h * 0.08, 10, w * 0.12, h * 0.08, w * 0.82);
@@ -357,14 +361,15 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
   }
 
   // 2. Expanded 8-Style Sparkle & Particle Engine
-  if (doc.effects.particleType !== 'none') {
-    const count = Math.min(particles.length, doc.effects.particleCount);
-    const sMult = doc.effects.sparkleSize;
+  if (d.effects.particleType !== 'none') {
+    const particles = particlesFor(d.seed);
+    const count = Math.min(particles.length, d.effects.particleCount);
+    const sMult = d.effects.sparkleSize;
     ctx.save();
 
     for (let i = 0; i < count; i++) {
       const p = particles[i];
-      const type = doc.effects.particleType;
+      const type = d.effects.particleType;
 
       // Motion trajectory per particle style
       let pyRaw = p.y + p.speedY * elapsedSec;
@@ -419,7 +424,7 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(p.rotation + elapsedSec * p.rotSpeed);
-        ctx.fillStyle = doc.effects.sparkleTint === 'gold'
+        ctx.fillStyle = d.effects.sparkleTint === 'gold'
           ? `rgba(244, 165, 182, ${0.72 * twinkle})`
           : getSparkleRGBA(p, 0.72 * twinkle);
         ctx.beginPath();
@@ -447,34 +452,33 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
   }
 
   // 3. Soft Romantic Vignette
-  if (doc.effects.vignette > 0) {
+  if (d.effects.vignette > 0) {
     ctx.save();
     const vigGrad = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
     vigGrad.addColorStop(0, 'rgba(15, 12, 10, 0)');
-    vigGrad.addColorStop(1, `rgba(15, 12, 10, ${doc.effects.vignette * 0.78})`);
+    vigGrad.addColorStop(1, `rgba(15, 12, 10, ${d.effects.vignette * 0.78})`);
     ctx.fillStyle = vigGrad;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
 
   // 4. Analog Film Grain
-  if (doc.effects.grain > 0 && grainPattern) {
+  if (d.effects.grain > 0) {
     ctx.save();
-    ctx.globalAlpha = doc.effects.grain * 0.85;
+    ctx.globalAlpha = d.effects.grain * 0.85;
     // Deterministic jitter: same seed + same time = same frame (24 grain changes per second).
-    const jitter = mulberry32((doc.seed ^ Math.floor(elapsedSec * 24) * 0x9E3779B1) >>> 0);
+    const jitter = mulberry32((d.seed ^ Math.floor(elapsedSec * 24) * 0x9E3779B1) >>> 0);
     ctx.translate((jitter() * 80) | 0, (jitter() * 80) | 0);
-    ctx.fillStyle = grainPattern;
+    ctx.fillStyle = grainPatternFor(ctx);
     ctx.fillRect(-80, -80, w + 160, h + 160);
     ctx.restore();
   }
 }
 
+// Wraps each paragraph to maxWidth using the context's current font and letter spacing.
 export function wrapMultilineText(rawText, maxWidth) {
-  const paragraphs = rawText.split('\n');
   const finalLines = [];
-
-  paragraphs.forEach(para => {
+  rawText.split('\n').forEach(para => {
     const words = para.split(' ');
     let currentLine = '';
     for (let i = 0; i < words.length; i++) {
@@ -488,22 +492,25 @@ export function wrapMultilineText(rawText, maxWidth) {
     }
     finalLines.push(currentLine);
   });
-
   return finalLines;
 }
 
-export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
-  const eyebrow = doc.quote.eyebrow.trim();
-  const headline = doc.quote.headline.trim();
-  const coupleNames = doc.quote.coupleNames.trim();
-  const subcaption = doc.quote.subcaption.trim();
+function setTextStyle(font, sizePx, spacingPx) {
+  ctx.font = cssFont(font, sizePx);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacingPx}px`;
+}
 
+export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
+  const q = d.quote;
+  const eyebrow = q.eyebrow.trim();
+  const headline = q.headline.trim();
+  const coupleNames = q.coupleNames.trim();
+  const subcaption = q.subcaption.trim();
   if (!eyebrow && !headline && !coupleNames && !subcaption) return;
 
   let alpha1 = 1, alpha2 = 1, alpha3 = 1;
   let offsetY1 = 0, offsetY2 = 0, offsetY3 = 0;
-
-  if (doc.motion.textFade && !isPoster) {
+  if (d.motion.textFade && !isPoster) {
     const easeOut = t => 1 - Math.pow(1 - t, 3);
     const p1 = easeOut(Math.min(1, Math.max(0, elapsedSec / 0.9)));
     const p2 = easeOut(Math.min(1, Math.max(0, (elapsedSec - 0.3) / 1.0)));
@@ -513,36 +520,45 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     alpha3 = p3; offsetY3 = (1 - p3) * 18;
   }
 
-  const scale = doc.quote.sizeScale;
-  const isScript = doc.quote.fontFamily.includes('Vibes') || doc.quote.fontFamily.includes('Pinyon');
+  const scale = q.sizeScale;
+  const headFont = headlineFont(q.fontFamily);
   const eyeSize = Math.round(24 * scale);
-  const headSize = Math.round((isScript ? 94 : 68) * scale);
+  const headSize = Math.round((headFont.script ? 94 : 68) * scale);
   const nameSize = Math.round(38 * scale);
   const subSize = Math.round(26 * scale);
+  const eyeSpacing = Math.max(3, q.letterSpacing + 3);
+  const maxWidth = w * 0.84;
 
-  // Pre-calculate block height so backdrop frames it cleanly
-  ctx.font = `italic 600 ${headSize}px ${doc.quote.fontFamily}`;
-  if ('letterSpacing' in ctx) {
-    ctx.letterSpacing = `${doc.quote.letterSpacing}px`;
-  }
-  const headLines = headline ? wrapMultilineText(headline, w * 0.84) : [];
-  const headLineH = headSize * 1.15;
-
-  let totalBlockH = 0;
-  if (eyebrow) totalBlockH += eyeSize * 1.6;
-  if (headLines.length) totalBlockH += headLines.length * headLineH;
-  if (coupleNames) totalBlockH += nameSize * 1.45;
-  if (subcaption) totalBlockH += subSize * 1.4;
-
-  const anchorCenterY = h * doc.quote.posY;
-  const blockTopY = anchorCenterY - totalBlockH / 2;
-
+  // Everything below (fonts, letter spacing, alpha, shadows) is restored at the end, so nothing
+  // leaks into the next frame or the next drawDesign() call (#20).
   ctx.save();
 
-  // Draw Chosen Quote Backdrop Style
-  const backdrop = doc.quote.backdropStyle;
-  const glowStrength = doc.quote.glow;
+  // Measure: every line group wraps to the same width (#15), not just the headline.
+  setTextStyle(LINE_FONTS.eyebrow, eyeSize, eyeSpacing);
+  const eyeLines = eyebrow ? wrapMultilineText(eyebrow, maxWidth) : [];
+  setTextStyle(headFont, headSize, q.letterSpacing);
+  const headLines = headline ? wrapMultilineText(headline, maxWidth) : [];
+  setTextStyle(LINE_FONTS.names, nameSize, 1.5);
+  const nameLines = coupleNames ? wrapMultilineText(`— ${coupleNames} —`, maxWidth) : [];
+  setTextStyle(LINE_FONTS.subcaption, subSize, 1);
+  const subLines = subcaption ? wrapMultilineText(subcaption, maxWidth) : [];
 
+  // Single lines keep the original vertical rhythm; each extra wrapped line adds one line height.
+  const eyeLineH = eyeSize * 1.25;
+  const headLineH = headSize * 1.15;
+  const nameLineH = nameSize * 1.2;
+  const subLineH = subSize * 1.3;
+  let totalBlockH = headLines.length * headLineH;
+  if (eyeLines.length) totalBlockH += eyeSize * 1.6 + (eyeLines.length - 1) * eyeLineH;
+  if (nameLines.length) totalBlockH += nameSize * 1.45 + (nameLines.length - 1) * nameLineH;
+  if (subLines.length) totalBlockH += subSize * 1.4 + (subLines.length - 1) * subLineH;
+
+  const anchorCenterY = h * q.posY;
+  const blockTopY = anchorCenterY - totalBlockH / 2;
+
+  // Quote backdrop
+  const backdrop = q.backdropStyle;
+  const glowStrength = q.glow;
   if (backdrop === 'radial' && glowStrength > 0) {
     const rad = ctx.createRadialGradient(w / 2, anchorCenterY, 20, w / 2, anchorCenterY, w * 0.56);
     rad.addColorStop(0, `rgba(18, 14, 12, ${glowStrength * 0.62})`);
@@ -580,7 +596,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     ctx.save();
     ctx.fillStyle = `rgba(18, 14, 12, ${glowStrength * 0.36})`;
     ctx.fillRect(boxX, boxY, boxW, boxH);
-    ctx.strokeStyle = doc.quote.color;
+    ctx.strokeStyle = q.color;
     ctx.lineWidth = 2;
     ctx.strokeRect(boxX, boxY, boxW, boxH);
     ctx.strokeRect(boxX + 8, boxY + 8, boxW - 16, boxH - 16);
@@ -589,38 +605,36 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const isDarkText = doc.quote.color === '#1C1917';
-  const secondaryColor = isDarkText ? '#2E2925' : '#FFF9EE';
-
+  const secondaryColor = q.color === '#1C1917' ? '#2E2925' : '#FFF9EE';
   let cursorY = blockTopY;
 
-  // 1. Top Eyebrow / Countdown Tag
-  if (eyebrow) {
+  // 1. Eyebrow / countdown tag
+  if (eyeLines.length) {
     ctx.save();
     ctx.globalAlpha = alpha1 * 0.92;
-    ctx.font = `700 ${eyeSize}px "Plus Jakarta Sans", sans-serif`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.max(3, doc.quote.letterSpacing + 3)}px`;
+    setTextStyle(LINE_FONTS.eyebrow, eyeSize, eyeSpacing);
     ctx.fillStyle = secondaryColor;
     ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
     ctx.shadowBlur = 10;
     cursorY += eyeSize * 0.7;
-    ctx.fillText(eyebrow, w / 2, cursorY + offsetY1);
+    eyeLines.forEach((line, i) => {
+      if (i) cursorY += eyeLineH;
+      ctx.fillText(line, w / 2, cursorY + offsetY1);
+    });
     cursorY += eyeSize * 0.9;
     ctx.restore();
   }
 
-  // 2. Main Emotional Multi-Line Quote
+  // 2. Main quote
   if (headLines.length) {
     ctx.save();
     ctx.globalAlpha = alpha2;
-    ctx.font = `italic 600 ${headSize}px ${doc.quote.fontFamily}`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = `${doc.quote.letterSpacing}px`;
-    ctx.fillStyle = doc.quote.color;
+    setTextStyle(headFont, headSize, q.letterSpacing);
+    ctx.fillStyle = q.color;
     ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.42})`;
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 4;
-
-    headLines.forEach((line, i) => {
+    headLines.forEach(line => {
       cursorY += headLineH * 0.5;
       ctx.fillText(line, w / 2, cursorY + offsetY2);
       cursorY += headLineH * 0.5;
@@ -628,80 +642,81 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     ctx.restore();
   }
 
-  // 3. Couple Names / Signature Line
-  if (coupleNames) {
+  // 3. Couple names
+  if (nameLines.length) {
     ctx.save();
     ctx.globalAlpha = alpha3;
-    ctx.font = `italic 600 ${nameSize}px "Playfair Display", serif`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
-    ctx.fillStyle = doc.quote.color;
+    setTextStyle(LINE_FONTS.names, nameSize, 1.5);
+    ctx.fillStyle = q.color;
     ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
     ctx.shadowBlur = 12;
     cursorY += nameSize * 0.85;
-    ctx.fillText(`— ${coupleNames} —`, w / 2, cursorY + offsetY3);
+    nameLines.forEach((line, i) => {
+      if (i) cursorY += nameLineH;
+      ctx.fillText(line, w / 2, cursorY + offsetY3);
+    });
     cursorY += nameSize * 0.6;
     ctx.restore();
   }
 
-  // 4. Date / Venue Subtitle
-  if (subcaption) {
+  // 4. Date / venue
+  if (subLines.length) {
     ctx.save();
     ctx.globalAlpha = alpha3 * 0.92;
-    ctx.font = `500 ${subSize}px "Cormorant Garamond", serif`;
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
+    setTextStyle(LINE_FONTS.subcaption, subSize, 1);
     ctx.fillStyle = secondaryColor;
     ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
     ctx.shadowBlur = 10;
     cursorY += subSize * 0.85;
-    ctx.fillText(subcaption, w / 2, cursorY + offsetY3);
+    subLines.forEach((line, i) => {
+      if (i) cursorY += subLineH;
+      ctx.fillText(line, w / 2, cursorY + offsetY3);
+    });
     ctx.restore();
   }
 
   ctx.restore();
 }
 
-// opts.poster: still frame for PNG export (fully visible text, no motion offset).
-export function renderFrame(opts = {}) {
-  const isPoster = !!opts.poster;
-  const w = canvas.width;
-  const h = canvas.height;
-  const duration = doc.motion.duration;
-  const progress = isPoster ? null : Math.min(1, session.playback.elapsed / duration);
+/**
+ * Draws `design` at `timeSec` into `target` (sized with canvasSizeFor(design.aspectRatio)).
+ * poster: a still for PNG export/thumbnails (fully visible text, no Ken Burns offset).
+ */
+export function drawDesign(target, design, timeSec, { poster = false } = {}) {
+  const outer = { ctx, d };
+  ctx = target.getContext('2d');
+  d = design;
+  try {
+    drawFrame(target.width, target.height, timeSec, poster);
+  } finally {
+    ctx = outer.ctx;
+    d = outer.d;
+  }
+}
 
-  const template = LAYOUT_TEMPLATES.find(t => t.id === doc.layoutId) || LAYOUT_TEMPLATES[0];
+function drawFrame(w, h, timeSec, isPoster) {
+  const duration = d.motion.duration;
+  const progress = isPoster ? null : Math.min(1, timeSec / duration);
+
+  const template = LAYOUT_TEMPLATES.find(t => t.id === d.layoutId) || LAYOUT_TEMPLATES[0];
 
   // 1. Matte Background (supports Blurred Photo Backdrop when 'Photo Blur' or Polaroid Stack is active)
-  if (doc.frameColor === 'transparent' || template.hasBlurredBackdrop) {
+  if (d.frameColor === 'transparent' || template.hasBlurredBackdrop) {
     ctx.fillStyle = '#1C1917';
     ctx.fillRect(0, 0, w, h);
-    const bgImg = getPhotoImage(doc.photos[0]);
-    if (bgImg) {
-      ctx.save();
-      ctx.filter = 'blur(36px) brightness(0.62) saturate(1.15)';
-      const aspect = bgImg.naturalWidth / bgImg.naturalHeight;
-      const cAspect = w / h;
-      let bw, bh;
-      if (aspect > cAspect) {
-        bh = h * 1.15;
-        bw = bh * aspect;
-      } else {
-        bw = w * 1.15;
-        bh = bw / aspect;
-      }
-      ctx.drawImage(bgImg, (w - bw) / 2, (h - bh) / 2, bw, bh);
-      ctx.restore();
-    }
+    const bgImg = getPhotoImage(d.photos[0]);
+    if (bgImg) ctx.drawImage(blurredBackdrop(bgImg, w, h), 0, 0);
   } else {
-    ctx.fillStyle = doc.frameColor;
+    ctx.fillStyle = d.frameColor;
     ctx.fillRect(0, 0, w, h);
   }
 
   // 2. Collage Panels
-  const pad = doc.borderWidth * 2.4;
+  const pad = d.borderWidth * 2.4;
   const rects = template.getRects(w, h, pad);
 
   rects.forEach((rect, idx) => {
-    const photoObj = doc.photos[idx] || doc.photos[0];
+    const photoObj = d.photos[idx] || d.photos[0];
     drawPhotoInRect(photoObj, rect, idx, progress, !!template.isPolaroid);
   });
 
@@ -710,54 +725,8 @@ export function renderFrame(opts = {}) {
   }
 
   // 3. Atmospheric Effects & Sparkles
-  drawAtmosphereEffects(w, h, session.playback.elapsed);
+  drawAtmosphereEffects(w, h, timeSec);
 
   // 4. Emotional Multi-Line Typography
-  drawEmotionalTypography(w, h, session.playback.elapsed, isPoster);
-}
-
-// --- 8. ANIMATION LOOP ---
-
-export function animationLoop(timestamp) {
-  if (!session.playback.lastTimestamp) {
-    session.playback.lastTimestamp = timestamp;
-  }
-  // Export records in real time, so wall-clock time must drive the timeline (clamping would turn
-  // slow frames into a longer, slow-motion video). Preview is clamped to avoid visible jumps.
-  // Hidden tabs are handled in the visibilitychange listener, which restarts the clock.
-  const rawDt = Math.max(0, (timestamp - session.playback.lastTimestamp) / 1000);
-  const dt = session.playback.isRecording ? rawDt : Math.min(rawDt, 0.25);
-  session.playback.lastTimestamp = timestamp;
-
-  if (session.playback.isPlaying) {
-    session.playback.elapsed += dt;
-    if (session.playback.elapsed >= doc.motion.duration) {
-      if (session.playback.isRecording) {
-        session.playback.elapsed = doc.motion.duration;
-        stopVideoRecording();
-      } else {
-        session.playback.elapsed = 0;
-      }
-    }
-    syncTimelineUI();
-  }
-
-  renderFrame();
-  requestAnimationFrame(animationLoop);
-}
-
-export function syncTimelineUI() {
-  const scrubber = document.getElementById('timelineScrubber');
-  const curDisp = document.getElementById('currentTimeDisplay');
-  const totDisp = document.getElementById('totalTimeDisplay');
-  const ratio = session.playback.elapsed / doc.motion.duration;
-  scrubber.value = Math.round(ratio * 1000);
-  curDisp.textContent = formatSeconds(session.playback.elapsed);
-  totDisp.textContent = formatSeconds(doc.motion.duration);
-}
-
-export function formatSeconds(sec) {
-  const mins = Math.floor(sec / 60);
-  const rem = (sec % 60).toFixed(1);
-  return `${String(mins).padStart(2, '0')}:${rem.padStart(4, '0')}`;
+  drawEmotionalTypography(w, h, timeSec, isPoster);
 }

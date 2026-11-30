@@ -1,5 +1,5 @@
 import { commitDoc, doc, endCoalescing, session } from '../model/store.js';
-import { canvas } from '../render/renderer.js';
+import { canvas } from '../render/stage.js';
 import { currentTemplate } from './controls.js';
 
 // Canvas drag state (session-only)

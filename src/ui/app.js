@@ -4,7 +4,7 @@ import { importProjectFile } from '../io/project.js';
 import { createDefaultDoc } from '../model/defaults.js';
 import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { commitDoc, doc, endCoalescing, flushPrefs, prefs, prefsSaveTimer, prefsStorageOk, redo, replaceDocContents, resetPrefs, session, setPref, undo, undoHistory } from '../model/store.js';
-import { canvas, syncTimelineUI } from '../render/renderer.js';
+import { canvas, syncTimelineUI } from '../render/stage.js';
 import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
 import { cancelVideoRecording, exportEditableHtml, exportProjectFile, exportSnapshotPNG, exportVariantPack, startVideoRecording } from './export.js';
 import { findSlotAtPoint, getCanvasCoordinates, handleCanvasWheel, handlePointerDown, handlePointerMove, handlePointerUp } from './interaction.js';

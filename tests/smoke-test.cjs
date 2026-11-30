@@ -538,6 +538,85 @@ const server = http.createServer((req, res) => {
     await evaluate(`clearAllDrafts()`);
     await load();
 
+    // ---------- Phase 3: render core, asset pipeline, typography ----------
+    await injectTestPhoto();
+    // Every layout x ratio: solid-colour photos, effects off; each panel's centre must show its photo.
+    const structure = await evaluate(`(async () => {
+      const colors = [[208, 64, 64], [64, 208, 64], [64, 64, 208], [208, 208, 64], [64, 208, 208]];
+      const files = await Promise.all(colors.map((c, i) => __testPhoto('rgb(' + c.join(',') + ')', 'slot' + i + '.png')));
+      await loadImagesIntoSlots(files);
+      const base = JSON.parse(JSON.stringify(doc));
+      Object.assign(base.effects, { filterId: 'natural', particleType: 'none', lightLeak: 0, vignette: 0, grain: 0 });
+      Object.assign(base.quote, { eyebrow: '', headline: '', coupleNames: '', subcaption: '' });
+      const failures = [];
+      let checked = 0;
+      for (const tpl of LAYOUT_TEMPLATES) {
+        for (const ratio of OPTIONS.aspectRatios) {
+          const design = { ...base, layoutId: tpl.id, aspectRatio: ratio };
+          const out = renderToCanvas(design, 0, { poster: true });
+          const g = out.getContext('2d');
+          tpl.getRects(out.width, out.height, design.borderWidth * 2.4).forEach((r, i) => {
+            const [pr, pg, pb] = g.getImageData(Math.round(r.x + r.w / 2), Math.round(r.y + r.h / 2), 1, 1).data;
+            const [er, eg, eb] = colors[i];
+            checked++;
+            if (Math.abs(pr - er) > 14 || Math.abs(pg - eg) > 14 || Math.abs(pb - eb) > 14) failures.push(tpl.id + '@' + ratio + '#' + i + '=' + [pr, pg, pb]);
+          });
+        }
+      }
+      const expected = LAYOUT_TEMPLATES.reduce((n, t) => n + t.slotsCount, 0) * OPTIONS.aspectRatios.length;
+      return { checked, expected, failures: failures.slice(0, 5) };
+    })()`);
+    check('every layout × ratio shows each slot\'s photo at its panel centre', structure.checked === structure.expected && structure.failures.length === 0, JSON.stringify(structure));
+
+    const wrapping = await evaluate(`(() => {
+      const base = JSON.parse(JSON.stringify(doc));
+      Object.assign(base.effects, { particleType: 'none', lightLeak: 0, vignette: 0, grain: 0 });
+      Object.assign(base.quote, { backdropStyle: 'none', posY: 0.5, headline: 'Short' });
+      const withText = { ...base, quote: { ...base.quote,
+        eyebrow: 'THE MOST WONDERFUL COUNTDOWN TO OUR WEDDING CELEBRATION BEGINS RIGHT NOW',
+        coupleNames: 'Alexandrina Montgomery-Fitzgerald & Bartholomew Wolstenholme-Featherstonehaugh',
+        subcaption: 'Saturday the fourteenth of December 2026 • The Heritage Rajbari Palace Gardens, North Kolkata' } };
+      const noText = { ...base, quote: { ...base.quote, eyebrow: '', coupleNames: '', subcaption: '' } };
+      const a = renderToCanvas(withText, 0, { poster: true }).getContext('2d');
+      const b = renderToCanvas(noText, 0, { poster: true }).getContext('2d');
+      // The outer 3% on each side of the text band must be untouched by the long lines.
+      const band = [Math.round(a.canvas.height * 0.3), Math.round(a.canvas.height * 0.4)];
+      let diff = 0;
+      for (const x0 of [0, a.canvas.width - 32]) {
+        const pa = a.getImageData(x0, band[0], 32, band[1]).data;
+        const pb = b.getImageData(x0, band[0], 32, band[1]).data;
+        for (let i = 0; i < pa.length; i += 4) if (Math.abs(pa[i] - pb[i]) > 24) diff++;
+      }
+      return { marginPixelsTouched: diff };
+    })()`);
+    check('long eyebrow / names / venue lines wrap inside the margins (#15)', wrapping.marginPixelsTouched === 0, JSON.stringify(wrapping));
+
+    const pipeline = await evaluate(`(async () => {
+      // Five 12 MP photos (4000 x 3000)
+      const big = await Promise.all([0, 1, 2, 3, 4].map(async i => {
+        const c = document.createElement('canvas'); c.width = 4000; c.height = 3000;
+        const g = c.getContext('2d');
+        const grad = g.createLinearGradient(0, 0, 4000, 3000); grad.addColorStop(0, '#' + (i + 3) + '05'); grad.addColorStop(1, '#fd' + i);
+        g.fillStyle = grad; g.fillRect(0, 0, 4000, 3000);
+        return new File([await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8))], 'big' + i + '.jpg', { type: 'image/jpeg' });
+      }));
+      await loadImagesIntoSlots(big);
+      commitDoc(d => { d.layoutId = 'mosaic-5-gallery'; d.frameColor = 'transparent'; d.effects.filterId = 'golden-hour'; });
+      const img = getPhotoImage(doc.photos[0]);
+      const css = FILTER_PRESETS.find(f => f.id === 'golden-hour').css;
+      const first = gradedSource(img, css);
+      const cached = gradedSource(img, css) === first;
+      const target = document.createElement('canvas'); target.width = 1080; target.height = 1920;
+      drawDesign(target, doc, 1); // warm caches
+      const t0 = performance.now();
+      for (let i = 0; i < 30; i++) drawDesign(target, doc, i / 30);
+      const avgMs = (performance.now() - t0) / 30;
+      return { cached, sourceSize: first.width + 'x' + first.height, avgFrameMs: Math.round(avgMs * 10) / 10 };
+    })()`);
+    check('photos are downscaled + graded once and cached; frames stay fast with five 12 MP photos (#11, #12)',
+      pipeline.cached && pipeline.sourceSize === '2400x1800' && pipeline.avgFrameMs < 150, JSON.stringify(pipeline));
+    await evaluate(`resetDesign()`);
+
     // ---------- Phase 0: export lock (now also undo/redo) ----------
     await evaluate(`document.querySelector('.dur-btn[data-dur="5"]').click()`);
     await evaluate(`document.getElementById('btnExportVideo').click()`);
