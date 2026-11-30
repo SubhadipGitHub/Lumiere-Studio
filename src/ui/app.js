@@ -1,0 +1,373 @@
+import { randomSeed } from '../core/util.js';
+import { autosaveOk, autosaveTimer, saveDraft, setAutosave } from '../io/autosave.js';
+import { importProjectFile } from '../io/project.js';
+import { createDefaultDoc } from '../model/defaults.js';
+import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
+import { commitDoc, doc, endCoalescing, flushPrefs, prefs, prefsSaveTimer, prefsStorageOk, redo, replaceDocContents, resetPrefs, session, setPref, undo, undoHistory } from '../model/store.js';
+import { canvas, syncTimelineUI } from '../render/renderer.js';
+import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
+import { cancelVideoRecording, exportEditableHtml, exportProjectFile, exportSnapshotPNG, exportVariantPack, startVideoRecording } from './export.js';
+import { findSlotAtPoint, getCanvasCoordinates, handleCanvasWheel, handlePointerDown, handlePointerMove, handlePointerUp } from './interaction.js';
+
+// --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
+
+export let toastTimer = null;
+export function showToast(msg, type = 'success') {
+  const banner = document.getElementById('toastBanner');
+  const isError = type === 'error';
+  document.getElementById('toastMessage').textContent = msg;
+  document.getElementById('toastIconSuccess').classList.toggle('hidden', isError);
+  document.getElementById('toastIconError').classList.toggle('hidden', !isError);
+  const iconWrap = document.getElementById('toastIconWrap');
+  iconWrap.classList.toggle('bg-rose-500/25', isError);
+  iconWrap.classList.toggle('text-rose-300', isError);
+  iconWrap.classList.toggle('bg-champagne/20', !isError);
+  iconWrap.classList.toggle('text-champagneLight', !isError);
+  banner.classList.remove('translate-y-24', 'opacity-0');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    banner.classList.add('translate-y-24', 'opacity-0');
+  }, isError ? 6000 : 3200);
+}
+
+export function updatePlayPauseIcons() {
+  const playing = session.playback.isPlaying;
+  document.getElementById('iconPause').classList.toggle('hidden', !playing);
+  document.getElementById('iconPlay').classList.toggle('hidden', playing);
+}
+
+export function updateHistoryButtons() {
+  const locked = session.playback.isRecording;
+  document.getElementById('btnUndo').disabled = locked || undoHistory.past.length === 0;
+  document.getElementById('btnRedo').disabled = locked || undoHistory.future.length === 0;
+}
+
+export function updateStorageNote() {
+  const autosaveOn = prefs && prefs.autosave;
+  let note;
+  if (!prefsStorageOk && !autosaveOk) {
+    note = 'This browser is blocking storage, so nothing will be remembered after you leave. Use Save → Project file to keep your work.';
+  } else if (!autosaveOk && autosaveOn) {
+    note = 'Your design couldn’t be autosaved (storage is blocked or full). Use Save → Project file to keep your work.';
+  } else if (!prefsStorageOk) {
+    note = 'This browser is blocking storage, so your preferences won’t be remembered after you leave.';
+  } else {
+    note = autosaveOn
+      ? 'Your design, photos and preferences are saved only in this browser on this device.'
+      : 'Autosave is off: only your preferences are saved in this browser. Use Save → Project file to keep your work.';
+  }
+  document.getElementById('storageNote').textContent = note;
+  document.getElementById('btnToggleAutosave').setAttribute('aria-checked', String(!!autosaveOn));
+  document.getElementById('autosaveSwitch').classList.toggle('bg-charcoal', !!autosaveOn);
+  document.getElementById('autosaveSwitch').classList.toggle('bg-stone-300', !autosaveOn);
+  document.getElementById('autosaveKnob').classList.toggle('translate-x-4', !!autosaveOn);
+}
+
+
+// Header dropdown menus. Only one is open at a time; clicking outside or Escape closes them.
+export const MENUS = {
+  settings: { button: 'btnSettings', menu: 'settingsMenu' },
+  save: { button: 'btnSaveMenu', menu: 'saveMenu' }
+};
+
+export function setMenuOpen(name, open) {
+  Object.entries(MENUS).forEach(([key, ids]) => {
+    const isOpen = key === name && open;
+    document.getElementById(ids.menu).classList.toggle('hidden', !isOpen);
+    document.getElementById(ids.button).setAttribute('aria-expanded', String(isOpen));
+  });
+}
+
+export function closeMenus() {
+  setMenuOpen(null, false);
+}
+
+
+export function openAboutDialog() {
+  closeMenus();
+  const dialog = document.getElementById('aboutDialog');
+  if (dialog.open) return;
+  if (typeof dialog.showModal === 'function') dialog.showModal();
+  else dialog.setAttribute('open', ''); // very old browsers: non-modal fallback
+}
+
+export function resetDesign() {
+  const changed = commitDoc(d => replaceDocContents(d, createDefaultDoc(prefs)));
+  session.fontBeforeBengaliPreset = null;
+  session.playback.elapsed = 0;
+  showToast(changed ? 'Design reset. Press Undo (Ctrl+Z) to bring it back.' : 'The design is already at its defaults.');
+}
+
+export function handleDroppedFiles(files, e) {
+  if (session.playback.isRecording || !files.length) return;
+  const project = files.find(f => /\.lumiere$/i.test(f.name));
+  if (project) {
+    importProjectFile(project);
+    return;
+  }
+  const images = files.filter(f => (f.type ? f.type.startsWith('image/') : /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(f.name)));
+  if (!images.length) {
+    showToast('Drop photos, or a .lumiere project file, onto the canvas.', 'error');
+    return;
+  }
+  if (images.length === 1) {
+    const hit = findSlotAtPoint(getCanvasCoordinates(e));
+    loadImageIntoSlot(images[0], hit ? hit.index : 0);
+  } else {
+    loadImagesIntoSlots(images.slice(0, 5));
+  }
+}
+
+export function selectTab(tab) {
+  session.activeTab = tab;
+  setPref('lastTab', tab);
+  syncSessionUI();
+}
+
+export function bindAllEvents() {
+  // Navigation Tabs (session state, remembered as a preference)
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+  });
+
+  // Photos: batch upload (one undo step) and per-slot cards (event delegation, since cards re-render)
+  document.getElementById('batchUploadInput').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files).slice(0, 5);
+    e.target.value = ''; // allow re-selecting the same files
+    if (files.length) loadImagesIntoSlots(files);
+  });
+
+  const slots = document.getElementById('photoSlotsContainer');
+  slots.addEventListener('input', (e) => {
+    if (!e.target.classList.contains('slot-slider')) return;
+    const idx = Number(e.target.dataset.slot);
+    const prop = e.target.dataset.prop;
+    const value = Number(e.target.value) / 100;
+    commitDoc(d => { d.photos[idx][prop] = value; }, { key: `slot-${idx}-${prop}`, coalesceMs: Infinity });
+  });
+  slots.addEventListener('change', (e) => {
+    if (e.target.classList.contains('slot-slider')) {
+      endCoalescing();
+    } else if (e.target.classList.contains('slot-file-input') && e.target.files[0]) {
+      loadImageIntoSlot(e.target.files[0], Number(e.target.dataset.slot));
+    }
+  });
+  slots.addEventListener('click', (e) => {
+    const btn = e.target.closest('.reset-slot-btn');
+    if (!btn) return;
+    const idx = Number(btn.dataset.slot);
+    if (commitDoc(d => Object.assign(d.photos[idx], { scale: 1.0, panX: 0, panY: 0 }))) {
+      showToast(`Reset framing for Slot ${idx + 1}`);
+    }
+  });
+
+  // All global range sliders (see SLIDER_BINDINGS). One drag = one undo step.
+  SLIDER_BINDINGS.forEach(binding => {
+    const slider = document.getElementById(binding.id);
+    slider.addEventListener('input', (e) => {
+      const raw = Number(e.target.value);
+      commitDoc(d => binding.set(d, raw), { key: binding.id, coalesceMs: Infinity });
+    });
+    slider.addEventListener('change', endCoalescing);
+  });
+
+  // Discrete design choices
+  document.querySelectorAll('.ratio-btn').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.aspectRatio = btn.dataset.ratio; }));
+  });
+  document.querySelectorAll('#frameColorSwatches button').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.frameColor = btn.dataset.color; }));
+  });
+  document.querySelectorAll('#textColorSwatches button').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.quote.color = btn.dataset.color; }));
+  });
+  document.querySelectorAll('.particle-btn').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.effects.particleType = btn.dataset.particle; }));
+  });
+  document.querySelectorAll('.tint-btn').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.effects.sparkleTint = btn.dataset.tint; }));
+  });
+  document.querySelectorAll('.dur-btn').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.motion.duration = Number(btn.dataset.dur); }));
+  });
+  document.querySelectorAll('.motion-btn').forEach(btn => {
+    btn.addEventListener('click', () => commitDoc(d => { d.motion.style = btn.dataset.motion; }));
+  });
+
+  // Quote category filter (session state, remembered as a preference)
+  document.querySelectorAll('.qcat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      session.quoteCategory = btn.dataset.cat;
+      setPref('quoteCategory', btn.dataset.cat);
+      renderQuotePresetsUI();
+      syncSessionUI();
+    });
+  });
+
+  // Quote text: a typing burst is one undo step; leaving the field ends it.
+  Object.entries(TEXT_FIELDS).forEach(([id, field]) => {
+    const input = document.getElementById(id);
+    input.addEventListener('input', (e) => {
+      commitDoc(d => { d.quote[field] = e.target.value; }, { key: id });
+    });
+    input.addEventListener('blur', endCoalescing);
+  });
+
+  document.getElementById('btnClearQuote').addEventListener('click', () => {
+    commitDoc(d => Object.values(TEXT_FIELDS).forEach(field => { d.quote[field] = ''; }));
+  });
+
+  document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
+    commitDoc(d => { d.quote.fontFamily = e.target.value; });
+    session.fontBeforeBengaliPreset = null; // an explicit choice wins over the preset auto-switch
+  });
+
+  document.getElementById('textBackdropSelect').addEventListener('change', (e) => {
+    commitDoc(d => { d.quote.backdropStyle = e.target.value; });
+  });
+
+  document.getElementById('textFadeToggle').addEventListener('change', (e) => {
+    commitDoc(d => { d.motion.textFade = e.target.checked; });
+  });
+
+  // Playback is owned by the exporter while recording; these guards back up the inert lock.
+  document.getElementById('btnPlayPause').addEventListener('click', () => {
+    if (session.playback.isRecording) return;
+    session.playback.isPlaying = !session.playback.isPlaying;
+    updatePlayPauseIcons();
+  });
+
+  document.getElementById('btnReplay').addEventListener('click', () => {
+    if (session.playback.isRecording) return;
+    session.playback.elapsed = 0;
+    session.playback.isPlaying = true;
+    updatePlayPauseIcons();
+  });
+
+  document.getElementById('timelineScrubber').addEventListener('input', (e) => {
+    if (session.playback.isRecording) {
+      syncTimelineUI();
+      return;
+    }
+    const ratio = Number(e.target.value) / 1000;
+    session.playback.elapsed = ratio * doc.motion.duration;
+    syncTimelineUI();
+  });
+
+  // Undo / Redo (buttons + Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y)
+  document.getElementById('btnUndo').addEventListener('click', undo);
+  document.getElementById('btnRedo').addEventListener('click', redo);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenus();
+    if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+      e.preventDefault();
+      redo();
+    }
+  });
+
+  // Header menus (settings + save)
+  Object.entries(MENUS).forEach(([name, ids]) => {
+    document.getElementById(ids.button).addEventListener('click', (e) => {
+      e.stopPropagation();
+      setMenuOpen(name, document.getElementById(ids.menu).classList.contains('hidden'));
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[role="menu"]')) closeMenus();
+  });
+  // Runs a menu action after closing the menu.
+  const menuAction = (id, action) => document.getElementById(id).addEventListener('click', () => {
+    closeMenus();
+    action();
+  });
+  menuAction('btnResetDesign', resetDesign);
+  menuAction('btnResetPrefs', () => {
+    resetPrefs();
+    updateStorageNote();
+    showToast('Preferences cleared. Next time, the studio opens with its default settings.');
+  });
+  document.getElementById('btnToggleAutosave').addEventListener('click', () => setAutosave(!prefs.autosave));
+
+  // Save menu: images, project files, editable copy, open
+  menuAction('btnSnapshot', exportSnapshotPNG);
+  menuAction('btnVariantPack', exportVariantPack);
+  menuAction('btnSaveProject', exportProjectFile);
+  menuAction('btnSaveEditableHtml', exportEditableHtml);
+  menuAction('btnOpenProject', () => document.getElementById('projectFileInput').click());
+  document.getElementById('projectFileInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) importProjectFile(file);
+  });
+
+  // New random sparkle pattern (undoable; the seed is part of the design)
+  document.getElementById('btnShuffleSparkles').addEventListener('click', () => {
+    commitDoc(d => { d.seed = randomSeed(); });
+  });
+
+  // Drag & drop onto the canvas: a photo onto a panel, several photos, or a .lumiere project.
+  const stage = document.getElementById('canvasStageWrapper');
+  const dropOverlay = document.getElementById('dropOverlay');
+  const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  let dragDepth = 0;
+  // Stop the browser from navigating to a file dropped anywhere else on the page.
+  window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+  stage.addEventListener('dragenter', (e) => {
+    if (!hasFiles(e) || session.playback.isRecording) return;
+    dragDepth++;
+    dropOverlay.classList.remove('hidden');
+  });
+  stage.addEventListener('dragleave', () => {
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) dropOverlay.classList.add('hidden');
+  });
+  stage.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.classList.add('hidden');
+    handleDroppedFiles(Array.from(e.dataTransfer ? e.dataTransfer.files : []), e);
+  });
+
+  // About dialog: logo mark + settings menu entry. Escape and the close button are native
+  // to <dialog>; a click on the backdrop (outside the card) also closes it.
+  document.getElementById('btnAbout').addEventListener('click', openAboutDialog);
+  document.getElementById('btnMenuAbout').addEventListener('click', openAboutDialog);
+  const aboutDialog = document.getElementById('aboutDialog');
+  aboutDialog.addEventListener('click', (e) => {
+    if (e.target === aboutDialog) aboutDialog.close();
+  });
+
+  // Don't lose a debounced save when the page is hidden or closed.
+  const flushPendingSaves = () => {
+    if (prefsSaveTimer) flushPrefs();
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      saveDraft();
+    }
+  };
+  window.addEventListener('pagehide', flushPendingSaves);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushPendingSaves(); });
+
+  // Video export
+  document.getElementById('btnExportVideo').addEventListener('click', () => {
+    if (session.playback.isRecording) cancelVideoRecording();
+    else startVideoRecording();
+  });
+  document.getElementById('btnCancelExport').addEventListener('click', cancelVideoRecording);
+
+  // Canvas Drag-to-Pan & Wheel-to-Zoom
+  canvas.addEventListener('mousedown', handlePointerDown);
+  window.addEventListener('mousemove', handlePointerMove);
+  window.addEventListener('mouseup', handlePointerUp);
+  canvas.addEventListener('wheel', handleCanvasWheel, { passive: false });
+
+  canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+  window.addEventListener('touchmove', handlePointerMove, { passive: false });
+  window.addEventListener('touchend', handlePointerUp);
+}

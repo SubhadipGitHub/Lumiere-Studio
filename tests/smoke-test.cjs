@@ -1,6 +1,6 @@
-// Headless-Chrome smoke test. No dependencies: needs Node 22+ (global WebSocket/fetch) and Chrome.
-//   node tests/smoke-test.js
-// Env: CHROME_PATH (browser binary), SMOKE_WORK_DIR (scratch dir for profile + downloads).
+// Headless-Chrome smoke test of the BUILT app (dist/). No dependencies: Node 22+ (global WebSocket/fetch) and Chrome.
+//   npm run build && npm run test:smoke
+// Env: CHROME_PATH (browser binary), SMOKE_WORK_DIR (scratch dir), SMOKE_ROOT (site dir, default dist/), CI (adds --no-sandbox).
 // Drives the real page over the Chrome DevTools Protocol and checks the Phase 0 + Phase 1 behaviour.
 // Phase 3 replaces this with Playwright; until then, run it before every commit that touches index.html.
 const { spawn } = require('child_process');
@@ -9,7 +9,8 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(process.env.SMOKE_ROOT || path.join(__dirname, '..', 'dist'));
+if (!fs.existsSync(path.join(root, 'index.html'))) { console.error(`No built app at ${root}. Run npm run build first.`); process.exit(1); }
 const work = process.env.SMOKE_WORK_DIR || fs.mkdtempSync(path.join(os.tmpdir(), 'lumiere-smoke-'));
 const CHROME = process.env.CHROME_PATH || {
   win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -46,7 +47,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   const port = server.address().port;
   const url = `http://127.0.0.1:${port}/`;
-  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(work, 'profile')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(CHROME, ['--headless=new', ...(process.env.CI ? ['--no-sandbox'] : []), `--remote-debugging-port=${PORT}`, `--user-data-dir=${path.join(work, 'profile')}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
   try {
     let targets = [];
     for (let i = 0; i < 50 && !targets.length; i++) {
@@ -58,10 +59,12 @@ const server = http.createServer((req, res) => {
     let nextId = 1;
     const pending = new Map();
     const errors = [];
+    const cspViolations = [];
     ws.addEventListener('message', ev => {
       const msg = JSON.parse(ev.data);
       if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
       if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception?.description || msg.params.exceptionDetails.text);
+      if (msg.method === 'Log.entryAdded' && /Content Security Policy/i.test(msg.params.entry.text)) cspViolations.push(msg.params.entry.text);
       if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') errors.push(msg.params.args.map(a => a.value ?? a.description).join(' '));
     });
     const send = (method, params = {}) => new Promise(r => { const id = nextId++; pending.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
@@ -76,7 +79,7 @@ const server = http.createServer((req, res) => {
     // restore: what to answer if the prompt appears ('fresh' | 'continue'). Returns whether the prompt appeared.
     let lastLoadPrompted = false;
     const load = async ({ page = '', restore = 'fresh' } = {}) => {
-      await send('Page.navigate', { url: url + page });
+      await send('Page.navigate', { url: `${url}${page}?debug` }); // ?debug exposes module exports as globals
       await sleep(300);
       if (!(await waitFor(async () => !!(await bootState()), 15000))) return false;
       lastLoadPrompted = (await bootState()) === 'prompt';
@@ -91,6 +94,7 @@ const server = http.createServer((req, res) => {
     await new Promise(r => { bws.addEventListener('message', r, { once: true }); bws.send(JSON.stringify({ id: 1, method: 'Browser.setDownloadBehavior', params: { behavior: 'allow', downloadPath: dlDir } })); });
 
     await send('Runtime.enable');
+    await send('Log.enable');
     await send('Page.enable');
     await load();
     await evaluate(`localStorage.clear(); clearAllDrafts()`);
@@ -101,7 +105,7 @@ const server = http.createServer((req, res) => {
     check('quote inputs match rendered doc (#5)', await evaluate(`document.getElementById('subcaptionInput').value === doc.quote.subcaption`));
     check('sliders match doc (#5)', await evaluate(`SLIDER_BINDINGS.every(b => Number(document.getElementById(b.id).value) === Math.round(b.get(doc)))`));
     check('Bengali font loaded before render (#7)', await evaluate(`document.fonts.check("italic 600 40px 'Noto Serif Bengali'", 'শুভ')`));
-    check('Tailwind styles applied (pinned CDN)', (await evaluate(`getComputedStyle(document.body).backgroundColor`)) === 'rgb(250, 247, 242)');
+    check('compiled Tailwind styles applied (no CDN)', (await evaluate(`getComputedStyle(document.body).backgroundColor`)) === 'rgb(250, 247, 242)');
 
     await evaluate(`(async () => {
       const c = document.createElement('canvas'); c.width = 40; c.height = 40;
@@ -139,6 +143,28 @@ const server = http.createServer((req, res) => {
     check('PNG poster frame shows text hidden at t≈0 (#6)', posterDiff > 500, `${posterDiff} px differ`);
     await evaluate(`document.getElementById('btnSnapshot').click()`);
     check('PNG downloaded', await waitFor(() => downloads().some(f => f.endsWith('.png')), 15000));
+
+    // ---------- v0.4.0: HTML controls match the JS allow-lists (OPTIONS, SLIDER_BINDINGS) ----------
+    const drift = await evaluate(`(() => {
+      const data = (sel, key) => Array.from(document.querySelectorAll(sel), el => el.dataset[key]);
+      const opts = sel => Array.from(document.querySelectorAll(sel + ' option'), o => o.value);
+      const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+      return {
+        ratios: same(data('.ratio-btn', 'ratio'), OPTIONS.aspectRatios),
+        frame: same(data('#frameColorSwatches button', 'color'), OPTIONS.frameColors),
+        text: same(data('#textColorSwatches button', 'color'), OPTIONS.textColors),
+        fonts: same(opts('#fontFamilySelect'), OPTIONS.fonts),
+        backdrops: same(opts('#textBackdropSelect'), OPTIONS.backdrops),
+        particles: same(data('.particle-btn', 'particle'), OPTIONS.particleTypes),
+        durations: same(data('.dur-btn', 'dur').map(Number), OPTIONS.durations),
+        motion: same(data('.motion-btn', 'motion'), OPTIONS.motionStyles),
+        tabs: same(data('.tab-btn', 'tab'), OPTIONS.tabs),
+        cats: same(data('.qcat-btn', 'cat'), OPTIONS.quoteCategories),
+        tints: same(data('.tint-btn', 'tint'), Object.keys(SPARKLE_TINTS)),
+        sliders: SLIDER_BINDINGS.every(b => { const el = document.getElementById(b.id); return Number(el.min) === b.min && Number(el.max) === b.max; })
+      };
+    })()`);
+    check('HTML option lists and slider ranges match OPTIONS / SLIDER_BINDINGS', Object.values(drift).every(Boolean), JSON.stringify(drift));
 
     // ---------- v0.2.1: About dialog ----------
     const about = await evaluate(`(() => {
@@ -420,9 +446,8 @@ const server = http.createServer((req, res) => {
     const pack = await evaluate(`(async () => {
       const ratioBefore = doc.aspectRatio, heightBefore = canvas.height;
       let captured = null;
-      const realDownload = downloadBlob;
-      downloadBlob = (blob, name) => { captured = { blob, name }; };
-      try { await exportVariantPack(); } finally { downloadBlob = realDownload; }
+      setDownloadHook((blob, name) => { captured = { blob, name }; });
+      try { await exportVariantPack(); } finally { setDownloadHook(null); }
       const zip = readZip(await captured.blob.arrayBuffer());
       const dims = [];
       for (const name of zip.names) {
@@ -485,7 +510,7 @@ const server = http.createServer((req, res) => {
     })()`);
     // Count real elements (the app's own script mentions these tags in comments/selectors).
     const embeddedParts = html => evaluate(`(() => { const d = new DOMParser().parseFromString(${JSON.stringify(html)}, 'text/html'); return d.querySelectorAll('script#lumiere-embedded-project').length + '/' + d.querySelectorAll('style[data-offline-tailwind]').length; })()`);
-    check('editable copy embeds the project + offline CSS, once', (await embeddedParts(editable.html)) === '1/1' && editable.html.includes('bg-rose-500\\/25') && !editable.html.includes('__testPhoto'), `size ${editable.html.length}`);
+    check('editable copy embeds the project once (CSS/JS already inline)', (await embeddedParts(editable.html)) === '1/0' && editable.html.includes('bg-rose-500\\/25') && !editable.html.includes('__testPhoto'), `size ${editable.html.length}`);
     memoryPages.set('/__editable.html', editable.html);
     await evaluate(`clearAllDrafts()`);
     await load({ page: '__editable.html' });
@@ -498,7 +523,7 @@ const server = http.createServer((req, res) => {
     const copyPrompt = lastLoadPrompted;
     check('reopening the editable copy offers its own edits', copyPrompt && await evaluate(`doc.quote.eyebrow === 'EDITED IN COPY' && document.getElementById('restoreTitle').textContent === 'Continue your edits?'`));
     const reexport = await evaluate(`buildEditableHtml()`);
-    check('re-exporting an editable copy does not duplicate embedded data', (await embeddedParts(reexport)) === '1/1');
+    check('re-exporting an editable copy does not duplicate embedded data', (await embeddedParts(reexport)) === '1/0');
 
     await send('Network.enable');
     await send('Network.setBlockedURLs', { urls: ['*cdn.tailwindcss.com*', '*fonts.googleapis.com*', '*fonts.gstatic.com*'] });
@@ -544,6 +569,7 @@ const server = http.createServer((req, res) => {
     check('cancel stops export without downloading', !cancelled.recording && cancelled.overlayHidden && downloads().filter(f => /\.(webm|mp4)$/.test(f)).length === 1, JSON.stringify(cancelled));
 
     check('no uncaught errors in console', errors.length === 0, errors.join(' | '));
+    check('no Content-Security-Policy violations', cspViolations.length === 0, cspViolations.slice(0, 3).join(' | '));
     ws.close();
     bws.close();
   } catch (err) {

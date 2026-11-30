@@ -1,0 +1,112 @@
+import { randomSeed } from '../core/util.js';
+import { FILTER_PRESETS, OPTIONS, SPARKLE_TINTS } from '../data/catalog.js';
+
+// Pure defaults and preference validation (no DOM, no storage): unit-testable.
+export const SAMPLE_PHOTO_NAMES = ['Hero Portrait', 'Companion Moment 1', 'Companion Moment 2', 'Memory Frame 4', 'Memory Frame 5'];
+
+// A fresh design, with the user's remembered preferences applied.
+export function createDefaultDoc(p = DEFAULT_PREFS) {
+  return {
+    aspectRatio: p.aspectRatio,
+    layoutId: 'classic-3-split',
+    borderWidth: 10,
+    cornerRadius: 8,
+    frameColor: '#1C1917',
+    photos: SAMPLE_PHOTO_NAMES.map((name, i) => ({ assetId: `sample-${i}`, name, scale: 1.0, panX: 0, panY: 0 })),
+    quote: {
+      eyebrow: '10 DAYS TO FOREVER',
+      headline: 'Just 10 Days until “I do”',
+      coupleNames: 'Aarav & Diya',
+      subcaption: 'Counting every heartbeat till we say I do • Dec 2026',
+      fontFamily: p.fontFamily,
+      backdropStyle: 'radial',
+      color: p.textColor,
+      sizeScale: 1.0,
+      letterSpacing: 1,
+      posY: 0.14,
+      glow: 0.75
+    },
+    effects: {
+      filterId: p.filterId,
+      particleType: 'sparkles',
+      sparkleTint: p.sparkleTint,
+      particleCount: 65,
+      sparkleSize: 1.0,
+      lightLeak: 0.45,
+      vignette: 0.35,
+      grain: 0.18
+    },
+    motion: {
+      duration: 8,
+      style: 'cinematic-mix',
+      zoomIntensity: 0.12,
+      textFade: true
+    },
+    seed: randomSeed()
+  };
+}
+
+export const ASSET_ID_RE = /^(sample-[0-4]|photo-[A-Za-z0-9-]{1,64})$/;
+
+export const PREFS_KEY = 'lumiere:prefs';
+export const PREFS_SCHEMA_VERSION = 1;
+export const PREFS_SAVE_DEBOUNCE_MS = 300;
+export const DEFAULT_PREFS = Object.freeze({
+  aspectRatio: '9:16',
+  fontFamily: "'Cormorant Garamond', serif",
+  textColor: '#F6D365',
+  sparkleTint: 'gold',
+  filterId: 'golden-hour',
+  lastTab: 'photos',
+  quoteCategory: 'All',
+  autosave: true
+});
+
+// Preferences that follow the design: when the doc field changes (by the user, a preset or
+// undo), the remembered preference updates to match.
+export const DOC_TRACKED_PREFS = {
+  aspectRatio: d => d.aspectRatio,
+  fontFamily: d => d.quote.fontFamily,
+  textColor: d => d.quote.color,
+  sparkleTint: d => d.effects.sparkleTint,
+  filterId: d => d.effects.filterId
+};
+
+// Migrations upgrade stored data one schema version at a time: { 1: data => v2Data, ... }.
+export const PREFS_MIGRATIONS = {};
+
+
+export function allowedPrefValues() {
+  return {
+    aspectRatio: OPTIONS.aspectRatios,
+    fontFamily: OPTIONS.fonts,
+    textColor: OPTIONS.textColors,
+    sparkleTint: Object.keys(SPARKLE_TINTS),
+    filterId: FILTER_PRESETS.map(f => f.id),
+    lastTab: OPTIONS.tabs,
+    quoteCategory: OPTIONS.quoteCategories,
+    autosave: [true, false]
+  };
+}
+
+export function migratePrefs(stored) {
+  if (!stored || typeof stored !== 'object' || typeof stored.prefs !== 'object') return null;
+  let data = stored.prefs;
+  let version = Number(stored.schemaVersion) || 1;
+  while (version < PREFS_SCHEMA_VERSION && PREFS_MIGRATIONS[version]) {
+    data = PREFS_MIGRATIONS[version](data);
+    version++;
+  }
+  return data; // newer-version data falls through; sanitizePrefs keeps only fields we understand
+}
+
+export function sanitizePrefs(raw) {
+  const allowed = allowedPrefValues();
+  const clean = { ...DEFAULT_PREFS };
+  if (raw && typeof raw === 'object') {
+    Object.keys(DEFAULT_PREFS).forEach(key => {
+      if (allowed[key].includes(raw[key])) clean[key] = raw[key];
+    });
+  }
+  return clean;
+}

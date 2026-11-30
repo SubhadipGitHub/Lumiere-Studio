@@ -1,0 +1,115 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Visible keyboard focus everywhere (mouse clicks do not show it). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid #B48A5A;
+    outline-offset: 2px;
+  }
+}
+
+/* ---- App styles (formerly the inline <style data-app-style>) ---- */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #F2ECE1;
+}
+::-webkit-scrollbar-thumb {
+  background: #CFC3B0;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #B48A5A;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 9999px;
+  background: #E5DDD0;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #1C1917;
+  border: 2px solid #B48A5A;
+  margin-top: -5px;
+  transition: transform 0.15s ease;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+.canvas-shadow {
+  box-shadow: 0 25px 60px -15px rgba(28, 25, 23, 0.3), 0 0 0 1px rgba(180, 138, 90, 0.25);
+}
+
+/* About dialog */
+.about-dialog::backdrop {
+  background: rgba(28, 25, 23, 0.55);
+  backdrop-filter: blur(5px);
+}
+.about-dialog[open] {
+  animation: about-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes about-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.about-sparkles span {
+  position: absolute;
+  bottom: -12px;
+  left: var(--x);
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 224, 130, 0.95), rgba(255, 224, 130, 0) 70%);
+  opacity: 0;
+  animation: about-float var(--t, 7s) linear infinite;
+  animation-delay: var(--d);
+}
+@keyframes about-float {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-620px) scale(1.15); opacity: 0; }
+}
+.about-heart {
+  transform-origin: center;
+  animation: about-beat 1.4s ease-in-out infinite;
+}
+@keyframes about-beat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.28); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+}
+.about-shimmer {
+  background: linear-gradient(100deg, #D4AF37 20%, #FFF1C1 40%, #D4AF37 60%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: about-shimmer 4.5s ease-in-out infinite;
+}
+@keyframes about-shimmer {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-dialog[open], .about-heart, .about-shimmer { animation: none; }
+  .about-sparkles span { animation: none; opacity: 0.55; bottom: auto; top: var(--y, 50%); }
+}
+  

@@ -5,21 +5,35 @@
 #   /releases/            index of every tagged release (newest first)
 #   /releases/vX.Y.Z/     a frozen, working copy of that release, so every stage stays usable
 #
-# Needs full tag history (CI checks out with fetch-depth: 0).
+# Needs full tag history (CI checks out with fetch-depth: 0) and a built dist/ (npm run build).
+# Releases from v0.4.0 on are Vite builds: each such tag is built in a temporary git worktree.
+# Older tags were a single self-contained index.html and are copied as-is.
 set -euo pipefail
 
 OUT="${1:-_site}"
 REPO_URL="https://github.com/SubhadipGitHub/Lumiere-Studio"
-# Public files. Everything else in the repo (docs, tests, CLAUDE.md) stays out of the site.
-PUBLIC_FILES=(index.html favicon.svg og-image.png .nojekyll)
+# Files of pre-build releases (v0.1–v0.3). Since v0.4.0 the site is exactly dist/.
+LEGACY_FILES=(index.html favicon.svg og-image.png)
 
 html_escape() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/"/\&quot;/g'; }
 
+if [ ! -f dist/index.html ]; then
+  echo "dist/index.html not found: run npm run build first" >&2
+  exit 1
+fi
 rm -rf "$OUT"
 mkdir -p "$OUT/releases"
-for f in "${PUBLIC_FILES[@]}"; do
-  [ -e "$f" ] && cp "$f" "$OUT/"
-done
+cp -R dist/. "$OUT/"
+touch "$OUT/.nojekyll"
+
+build_tag() { # $1 = tag, $2 = destination dir
+  local wt
+  wt=$(mktemp -d)
+  git worktree add --quiet --detach "$wt" "$1"
+  (cd "$wt" && npm ci --no-audit --no-fund --loglevel=error && npm run build --silent)
+  cp -R "$wt/dist/." "$2/"
+  git worktree remove --force "$wt"
+}
 
 items=""
 latest=""
@@ -27,14 +41,17 @@ for tag in $(git tag --list 'v*' --sort=-v:refname); do
   [ -z "$latest" ] && latest="$tag"
   dir="$OUT/releases/$tag"
   mkdir -p "$dir"
-  for f in "${PUBLIC_FILES[@]}"; do
-    [ "$f" = ".nojekyll" ] && continue
-    git show "$tag:$f" > "$dir/$f" 2>/dev/null || rm -f "$dir/$f" # file absent in older releases
-  done
+  if git cat-file -e "$tag:package.json" 2>/dev/null; then
+    build_tag "$tag" "$dir"
+  else
+    for f in "${LEGACY_FILES[@]}"; do
+      git show "$tag:$f" > "$dir/$f" 2>/dev/null || rm -f "$dir/$f" # file absent in older releases
+    done
+  fi
 
   # Banner so an archived copy is never mistaken for the latest version.
   # (sed replacement: '|' delimiter; the banner must not contain '|' or '&'.)
-  banner="<a href=\"../../\" style=\"position:fixed;left:12px;bottom:12px;z-index:70;padding:8px 14px;border-radius:999px;background:#1C1917;color:#F6D365;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25);border:1px solid rgba(212,175,55,.5)\">Archived $tag · Open the latest version →</a>"
+  banner="<a id=\"lumiere-archive-banner\" href=\"../../\" style=\"position:fixed;left:12px;bottom:12px;z-index:70;padding:8px 14px;border-radius:999px;background:#1C1917;color:#F6D365;font:600 12px/1.2 system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25);border:1px solid rgba(212,175,55,.5)\">Archived $tag · Open the latest version →</a>"
   sed -i "s|</body>|$banner</body>|" "$dir/index.html"
 
   date=$(git log -1 --format=%cs "$tag")

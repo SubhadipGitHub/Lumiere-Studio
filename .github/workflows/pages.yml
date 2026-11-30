@@ -1,26 +1,54 @@
-name: Deploy to GitHub Pages
+name: CI & Deploy
 
-# Deploys only from main (the github-pages environment rejects other refs).
-# Release flow: tag on main, then `git push --follow-tags` (or re-run this workflow), and the
-# build picks up every v* tag for the /releases/ snapshots.
+# test: unit tests -> production build -> headless-Chrome smoke test of the build (every push/PR).
+# deploy: only from main, only after `test` passes. The github-pages environment rejects other refs.
+# Release flow: tag on main, `git push --follow-tags`; the site build picks up every v* tag
+# for the /releases/ snapshots (scripts/build-site.sh).
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-# One deployment at a time; don't cancel an in-flight production deploy.
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Unit tests (Vitest)
+        run: npm test
+
+      - name: Build (single-file dist/index.html)
+        run: npm run build
+
+      - name: Smoke test the build in headless Chrome
+        run: npm run test:smoke
+        env:
+          CI: 'true'
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    # One deployment at a time; don't cancel an in-flight production deploy.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -28,6 +56,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # all tags, for the /releases/ snapshots
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run build
 
       - uses: actions/configure-pages@v5
 
