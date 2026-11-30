@@ -25,7 +25,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Noto+Serif+Bengali:wght@400;600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,500;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <script>
-    tailwind.config = {
+    // Guarded: an editable copy opened offline has no CDN, and styles come from its embedded CSS.
+    if (window.tailwind) tailwind.config = {
       theme: {
         extend: {
           colors: {
@@ -51,7 +52,8 @@
     }
   </script>
 
-  <style>
+  <!-- data-app-style marks the app's own CSS; editable copies keep it and re-embed Tailwind's generated CSS -->
+  <style data-app-style>
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -200,6 +202,15 @@
               <div class="text-xs font-semibold text-charcoal">Reset preferences</div>
               <div class="text-[11px] text-warmGray leading-snug">Forget your remembered ratio, font, colours, filter and tabs.</div>
             </button>
+            <button id="btnToggleAutosave" type="button" role="menuitemcheckbox" aria-checked="true" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition flex items-start justify-between gap-3">
+              <span>
+                <span class="block text-xs font-semibold text-charcoal">Autosave on this device</span>
+                <span class="block text-[11px] text-warmGray leading-snug">Keeps your design and photos in this browser so you can continue later. Turning it off deletes them.</span>
+              </span>
+              <span id="autosaveSwitch" class="mt-0.5 shrink-0 w-9 h-5 rounded-full bg-charcoal relative transition" aria-hidden="true">
+                <span id="autosaveKnob" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-cream shadow transition translate-x-4"></span>
+              </span>
+            </button>
             <button id="btnMenuAbout" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
               <div class="text-xs font-semibold text-charcoal">About Lumière Studio</div>
               <div class="text-[11px] text-warmGray leading-snug">Credits, version and what’s new.</div>
@@ -209,13 +220,39 @@
         </div>
       </div>
 
-      <button id="btnSnapshot" aria-label="Save PNG" title="Save PNG" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sand hover:bg-stone-200/80 text-charcoal border border-stone-300/70 transition flex items-center gap-1.5 shadow-sm">
-        <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-          <circle cx="12" cy="13" r="3" />
-        </svg>
-        <span class="hidden sm:inline">Save PNG</span>
-      </button>
+      <!-- Save menu: images, project files and opening a project -->
+      <div class="sm:relative">
+        <button id="btnSaveMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="saveMenu" aria-label="Save and open" title="Save & open" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sand hover:bg-stone-200/80 text-charcoal border border-stone-300/70 transition flex items-center gap-1.5 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span class="hidden sm:inline">Save</span>
+          <svg class="hidden sm:block w-3.5 h-3.5 text-warmGray" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="saveMenu" role="menu" aria-label="Save and open" class="hidden absolute right-0 top-11 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-stone-200 shadow-xl p-2 z-40">
+          <p class="px-3 pt-1 pb-1 text-[10px] font-bold uppercase tracking-wider text-warmGray">Images</p>
+          <button id="btnSnapshot" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+            <div class="text-xs font-semibold text-charcoal">PNG image</div>
+            <div class="text-[11px] text-warmGray leading-snug">This size, full resolution.</div>
+          </button>
+          <button id="btnVariantPack" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+            <div class="text-xs font-semibold text-charcoal">All sizes pack (.zip)</div>
+            <div class="text-[11px] text-warmGray leading-snug">9:16 reel, 4:5 post and 1:1 square PNGs of this design.</div>
+          </button>
+          <p class="px-3 pt-2 mt-1 pb-1 border-t border-stone-100 text-[10px] font-bold uppercase tracking-wider text-warmGray">Keep editing later</p>
+          <button id="btnSaveProject" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+            <div class="text-xs font-semibold text-charcoal">Project file (.lumiere)</div>
+            <div class="text-[11px] text-warmGray leading-snug">Your original photos and every setting. Open it here again to keep editing.</div>
+          </button>
+          <button id="btnSaveEditableHtml" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+            <div class="text-xs font-semibold text-charcoal">Editable copy (.html) ✨</div>
+            <div class="text-[11px] text-warmGray leading-snug">One file that opens the studio with this design in any browser. Perfect for sharing.</div>
+          </button>
+          <button id="btnOpenProject" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+            <div class="text-xs font-semibold text-charcoal">Open a project…</div>
+            <div class="text-[11px] text-warmGray leading-snug">A .lumiere file. You can also drop it onto the canvas.</div>
+          </button>
+          <input id="projectFileInput" type="file" accept=".lumiere,application/zip" class="hidden" />
+        </div>
+      </div>
 
       <button id="btnExportVideo" class="px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-charcoal hover:bg-stone-800 text-cream transition flex items-center gap-2 shadow-md border border-champagne/40">
         <span id="recordDot" class="w-2 h-2 rounded-full bg-champagneLight"></span>
@@ -285,6 +322,25 @@
           <a id="aboutSourceLink" target="_blank" rel="noopener" class="underline decoration-champagneLight/40 underline-offset-4 hover:text-champagneLight transition">Source</a>
         </div>
         <p class="mt-3 text-[10px] text-stone-500">Made for couples, privately. Your photos never leave this device.</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Restore Dialog (autosaved design or edits to an editable copy) -->
+  <dialog id="restoreDialog" aria-labelledby="restoreTitle" class="about-dialog p-0 bg-transparent w-full max-w-[min(92vw,400px)]">
+    <div class="rounded-[24px] bg-white text-charcoal shadow-2xl border border-champagne/30 overflow-hidden">
+      <div class="bg-sand/70 px-4 pt-5 pb-4 flex justify-center">
+        <img id="restoreThumb" alt="Preview of your saved design" class="hidden h-44 w-auto rounded-xl canvas-shadow bg-charcoal" />
+      </div>
+      <div class="px-6 pt-5 pb-6 text-center">
+        <p class="text-[10px] uppercase tracking-[0.28em] text-champagne font-bold">Welcome back</p>
+        <h2 id="restoreTitle" class="mt-2 font-serif text-2xl font-bold leading-tight"></h2>
+        <p id="restoreDetail" class="mt-2 text-sm text-warmGray"></p>
+        <div class="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
+          <button id="btnRestoreContinue" type="button" autofocus class="px-5 py-2.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-sm font-semibold border border-champagne/40 shadow-sm transition"></button>
+          <button id="btnRestoreFresh" type="button" class="px-5 py-2.5 rounded-xl bg-sand hover:bg-stone-200 text-charcoal text-sm font-medium border border-stone-300/70 transition"></button>
+        </div>
+        <p id="restoreNote" class="mt-3 text-[11px] text-warmGray leading-snug"></p>
       </div>
     </div>
   </dialog>
@@ -548,6 +604,10 @@
           <div>
             <div class="flex items-center justify-between mb-2">
               <label class="text-xs font-bold uppercase tracking-wider text-warmGray">Sparkle & Particle Overlay (8 Styles)</label>
+              <button id="btnShuffleSparkles" type="button" title="New random sparkle pattern (undoable)" class="text-[11px] font-semibold text-champagne hover:text-charcoal flex items-center gap-1 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                Shuffle pattern
+              </button>
             </div>
             <div class="grid grid-cols-2 gap-2" id="particlePresetSelector">
               <button data-particle="sparkles" class="particle-btn py-2 px-2.5 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-semibold flex items-center gap-2 text-left">
@@ -723,6 +783,13 @@
       <div id="canvasStageWrapper" class="relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300">
         <canvas id="reelCanvas" class="rounded-2xl canvas-shadow bg-charcoal w-full h-auto cursor-grab active:cursor-grabbing touch-none"></canvas>
 
+        <!-- Drag-and-drop target hint -->
+        <div id="dropOverlay" class="hidden absolute inset-0 rounded-2xl border-2 border-dashed border-champagneLight bg-charcoal/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-cream text-center px-6 pointer-events-none">
+          <svg class="w-8 h-8 text-champagneLight" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <p class="text-sm font-semibold">Drop a photo onto a panel</p>
+          <p class="text-[11px] text-stone-300">or several photos, or a .lumiere project</p>
+        </div>
+
         <!-- Recording Overlay Indicator -->
         <div id="recordingOverlay" class="hidden absolute inset-0 rounded-2xl bg-charcoal/45 backdrop-blur-[2px] flex flex-col items-center justify-center text-cream pointer-events-none">
           <div class="bg-charcoal/95 border border-champagne/50 px-5 py-3.5 rounded-2xl flex flex-col items-center gap-2 shadow-2xl">
@@ -775,10 +842,37 @@
      * - 5 Text Backdrop styles & Categorized Emotional/Countdown/Bengali Quote Presets
      */
 
+    // MUST stay the first statement: the untouched page, used as the template for editable copies.
+    const PRISTINE_HTML = document.documentElement.outerHTML;
+
     // Bump on every release tag and add a CHANGELOG.md entry (SemVer).
-    const APP_VERSION = '0.2.1';
+    const APP_VERSION = '0.3.0';
     const REPO_URL = 'https://github.com/SubhadipGitHub/Lumiere-Studio';
     const SITE_URL = 'https://subhadipgithub.github.io/Lumiere-Studio/';
+
+    // Random ids for projects and photo assets (crypto.randomUUID needs a secure context, so fall back).
+    function randomId() {
+      if (window.crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      return Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function randomSeed() {
+      return crypto.getRandomValues(new Uint32Array(1))[0];
+    }
+
+    // Small fast seeded PRNG. Sparkles and grain come from doc.seed, so a reopened project renders identically.
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
 
     // Every user-supplied string (file names, quote text, imported data) must go through this
     // before it reaches innerHTML.
@@ -1025,9 +1119,9 @@
     // --- 4. APPLICATION STATE ---
     //
     // doc     The design: everything an export depends on. Plain JSON (photos reference decoded
-    //         images by assetId), so it can be snapshotted for undo and, in Phase 2, saved as a
-    //         project file. Change it ONLY through commitDoc() (4c).
-    // session Transient UI and playback doc. Never persisted, never undone.
+    //         images by assetId; `seed` drives sparkles/grain), so it can be snapshotted for undo and
+    //         saved as a project file (4d–4f). Change it ONLY through commitDoc() (4c).
+    // session Transient UI and playback state. Never persisted, never undone.
     // prefs   The user's remembered choices, kept in localStorage (4b).
 
     const SAMPLE_PHOTO_NAMES = ['Hero Portrait', 'Companion Moment 1', 'Companion Moment 2', 'Memory Frame 4', 'Memory Frame 5'];
@@ -1069,13 +1163,15 @@
           style: 'cinematic-mix',
           zoomIntensity: 0.12,
           textFade: true
-        }
+        },
+        seed: randomSeed()
       };
     }
 
     const session = {
       activeTab: 'photos',
       quoteCategory: 'All',
+      projectId: randomId(), // lineage id: links autosaves to the project/editable copy they came from
       playback: {
         isPlaying: true,
         elapsed: 0,
@@ -1090,25 +1186,33 @@
     // --- 4a. PHOTO ASSETS ---
     // Decoded images live outside the doc so the doc stays plain JSON. Unreferenced assets
     // (not in the doc or the undo history) are released after every change.
-    const photoAssets = new Map(); // assetId -> HTMLImageElement
-    let assetSeq = 0;
+    // assetId -> { img, blob, url }. `blob` is the ORIGINAL uploaded file (saved byte-for-byte into
+    // project files and autosave); `url` is its object URL. Generated samples have only `img`.
+    const photoAssets = new Map();
+    const ASSET_ID_RE = /^(sample-[0-4]|photo-[A-Za-z0-9-]{1,64})$/;
 
-    function addPhotoAsset(img) {
-      const id = `photo-${++assetSeq}`;
-      photoAssets.set(id, img);
+    function addPhotoAsset(asset, id = `photo-${randomId()}`) {
+      photoAssets.set(id, asset);
       return id;
     }
 
     function getPhotoImage(photo) {
-      const img = photo && photoAssets.get(photo.assetId);
+      const asset = photo && photoAssets.get(photo.assetId);
+      const img = asset && asset.img;
       return img && img.complete && img.naturalWidth > 0 ? img : null;
+    }
+
+    function uploadedAssetIds(d = doc) {
+      return [...new Set(d.photos.map(p => p.assetId).filter(id => !id.startsWith('sample-')))];
     }
 
     function pruneUnusedAssets() {
       const inUse = new Set();
       [doc, ...undoHistory.past, ...undoHistory.future].forEach(d => d.photos.forEach(p => inUse.add(p.assetId)));
-      photoAssets.forEach((_, id) => {
-        if (!id.startsWith('sample-') && !inUse.has(id)) photoAssets.delete(id);
+      photoAssets.forEach((asset, id) => {
+        if (id.startsWith('sample-') || inUse.has(id)) return;
+        if (asset.url) URL.revokeObjectURL(asset.url);
+        photoAssets.delete(id);
       });
     }
 
@@ -1125,7 +1229,8 @@
       sparkleTint: 'gold',
       filterId: 'golden-hour',
       lastTab: 'photos',
-      quoteCategory: 'All'
+      quoteCategory: 'All',
+      autosave: true
     });
 
     // Preferences that follow the design: when the doc field changes (by the user, a preset or
@@ -1153,7 +1258,8 @@
         sparkleTint: Object.keys(SPARKLE_TINTS),
         filterId: FILTER_PRESETS.map(f => f.id),
         lastTab: fromData('.tab-btn', 'tab'),
-        quoteCategory: fromData('.qcat-btn', 'cat')
+        quoteCategory: fromData('.qcat-btn', 'cat'),
+        autosave: [true, false]
       };
     }
 
@@ -1234,7 +1340,7 @@
 
     /**
      * The only way to change the design. Records undo history, updates tracked preferences and
-     * re-syncs the UI from doc.
+     * re-syncs the UI from state.
      * key: consecutive commits with the same key less than COALESCE_WINDOW_MS apart merge into one
      *      undo step (typing bursts, wheel zooms). Call endCoalescing() when a gesture ends.
      * coalesceMs: pass Infinity for gestures with an explicit end (slider change, pointerup) so a
@@ -1285,12 +1391,746 @@
     function onDocChanged(before) {
       if (before.aspectRatio !== doc.aspectRatio) updateCanvasResolution();
       if (before.motion.duration !== doc.motion.duration) session.playback.elapsed = 0;
+      if (before.seed !== doc.seed) initParticles(doc.seed);
       Object.entries(DOC_TRACKED_PREFS).forEach(([key, read]) => {
         if (read(before) !== read(doc)) setPref(key, read(doc));
       });
       pruneUnusedAssets();
       syncUIFromState();
       updateHistoryButtons();
+      scheduleAutosave();
+    }
+
+    // Swap in a whole new design inside a commitDoc() mutator (keeps the same object identity).
+    function replaceDocContents(target, next) {
+      Object.keys(target).forEach(key => { delete target[key]; });
+      Object.assign(target, JSON.parse(JSON.stringify(next)));
+    }
+
+    // Load a design with a clean history (boot-time restore: there is nothing meaningful to undo to).
+    function loadDocWithoutHistory(next) {
+      const before = doc;
+      doc = JSON.parse(JSON.stringify(next));
+      undoHistory.past = [];
+      undoHistory.future = [];
+      endCoalescing();
+      onDocChanged(before);
+    }
+
+    // --- 4d. PROJECT SCHEMA: VALIDATION & MIGRATION ---
+    // Anything loaded from a project file, an editable copy or autosave is untrusted. It is migrated
+    // to the current schema, then rebuilt field by field onto a fresh default doc: invalid or unknown
+    // values are dropped (and counted) rather than trusted.
+    const DOC_SCHEMA_VERSION = 1;
+    const DOC_MIGRATIONS = {}; // { 1: v1Doc => v2Doc, ... } — add one per schema bump, never edit old ones
+    const MAX_TEXT_LENGTH = { eyebrow: 120, headline: 400, coupleNames: 120, subcaption: 200 };
+
+    function migrateDoc(raw, fromVersion) {
+      let data = raw;
+      let version = Number.isInteger(fromVersion) && fromVersion > 0 ? fromVersion : 1;
+      while (version < DOC_SCHEMA_VERSION && DOC_MIGRATIONS[version]) {
+        data = DOC_MIGRATIONS[version](data);
+        version++;
+      }
+      return data;
+    }
+
+    function sanitizeDoc(raw) {
+      const clean = createDefaultDoc(prefs);
+      let issues = 0;
+      const asObject = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+      const src = asObject(raw);
+      if (src !== raw) issues++;
+      const q = asObject(src.quote);
+      const e = asObject(src.effects);
+      const m = asObject(src.motion);
+      const fromData = (selector, key) => Array.from(document.querySelectorAll(selector), el => el.dataset[key]);
+      const optionsOf = selector => Array.from(document.querySelectorAll(`${selector} option`), o => o.value);
+      const pick = (value, allowed, assign) => {
+        if (value === undefined) return;
+        if (allowed.includes(value)) assign(value);
+        else issues++;
+      };
+
+      pick(src.aspectRatio, fromData('.ratio-btn', 'ratio'), v => { clean.aspectRatio = v; });
+      pick(src.layoutId, LAYOUT_TEMPLATES.map(t => t.id), v => { clean.layoutId = v; });
+      pick(src.frameColor, fromData('#frameColorSwatches button', 'color'), v => { clean.frameColor = v; });
+      Object.entries(MAX_TEXT_LENGTH).forEach(([field, max]) => {
+        if (q[field] === undefined) return;
+        if (typeof q[field] === 'string') clean.quote[field] = q[field].slice(0, max);
+        else issues++;
+      });
+      pick(q.fontFamily, optionsOf('#fontFamilySelect'), v => { clean.quote.fontFamily = v; });
+      pick(q.backdropStyle, optionsOf('#textBackdropSelect'), v => { clean.quote.backdropStyle = v; });
+      pick(q.color, fromData('#textColorSwatches button', 'color'), v => { clean.quote.color = v; });
+      pick(e.filterId, FILTER_PRESETS.map(f => f.id), v => { clean.effects.filterId = v; });
+      pick(e.particleType, fromData('.particle-btn', 'particle'), v => { clean.effects.particleType = v; });
+      pick(e.sparkleTint, Object.keys(SPARKLE_TINTS), v => { clean.effects.sparkleTint = v; });
+      pick(m.duration, fromData('.dur-btn', 'dur').map(Number), v => { clean.motion.duration = v; });
+      pick(m.style, fromData('.motion-btn', 'motion'), v => { clean.motion.style = v; });
+      pick(m.textFade, [true, false], v => { clean.motion.textFade = v; });
+
+      // Numeric settings are clamped to each slider's own range (SLIDER_BINDINGS is the single source).
+      SLIDER_BINDINGS.forEach(binding => {
+        let value;
+        try { value = binding.get(src); } catch (err) { return; }
+        if (!Number.isFinite(value)) return;
+        const slider = document.getElementById(binding.id);
+        const rounded = Math.round(value);
+        const clamped = Math.min(Number(slider.max), Math.max(Number(slider.min), rounded));
+        if (clamped !== rounded) issues++;
+        binding.set(clean, clamped);
+      });
+
+      const clampNum = (v, min, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
+      if (src.photos !== undefined && !Array.isArray(src.photos)) issues++;
+      const photos = Array.isArray(src.photos) ? src.photos : [];
+      clean.photos = clean.photos.map((fallback, i) => {
+        const p = photos[i];
+        if (p === undefined) return fallback;
+        if (!p || typeof p !== 'object' || typeof p.assetId !== 'string' || !ASSET_ID_RE.test(p.assetId)) {
+          issues++;
+          return fallback;
+        }
+        return {
+          assetId: p.assetId,
+          name: typeof p.name === 'string' && p.name.trim() ? p.name.slice(0, 120) : fallback.name,
+          scale: clampNum(p.scale, 0.8, 2.5, 1),
+          panX: clampNum(p.panX, -0.5, 0.5, 0),
+          panY: clampNum(p.panY, -0.5, 0.5, 0)
+        };
+      });
+
+      if (Number.isInteger(src.seed) && src.seed >= 0 && src.seed <= 0xFFFFFFFF) clean.seed = src.seed;
+      else if (src.seed !== undefined) issues++;
+      return { doc: clean, issues };
+    }
+
+    // --- 4e. ZIP (dependency-free) ---
+    // Writes uncompressed ("stored") ZIPs: photos are already compressed, and it keeps the app free
+    // of third-party code. Reads stored and deflated entries (via DecompressionStream), so a project
+    // re-zipped by an OS tool still opens.
+    const CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    // files: [{ name, data: Uint8Array }] -> Blob
+    function createZip(files) {
+      const encoder = new TextEncoder();
+      const now = new Date();
+      const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+      const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+      const parts = [];
+      const central = [];
+      let offset = 0;
+
+      files.forEach(file => {
+        const name = encoder.encode(file.name);
+        const crc = crc32(file.data);
+        const size = file.data.length;
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);
+        local.setUint16(4, 20, true);
+        local.setUint16(6, 0x0800, true); // UTF-8 file names
+        local.setUint16(8, 0, true);      // stored
+        local.setUint16(10, dosTime, true);
+        local.setUint16(12, dosDate, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, size, true);
+        local.setUint32(22, size, true);
+        local.setUint16(26, name.length, true);
+        parts.push(new Uint8Array(local.buffer), name, file.data);
+
+        const entry = new DataView(new ArrayBuffer(46));
+        entry.setUint32(0, 0x02014b50, true);
+        entry.setUint16(4, 20, true);
+        entry.setUint16(6, 20, true);
+        entry.setUint16(8, 0x0800, true);
+        entry.setUint16(10, 0, true);
+        entry.setUint16(12, dosTime, true);
+        entry.setUint16(14, dosDate, true);
+        entry.setUint32(16, crc, true);
+        entry.setUint32(20, size, true);
+        entry.setUint32(24, size, true);
+        entry.setUint16(28, name.length, true);
+        entry.setUint32(42, offset, true);
+        central.push(new Uint8Array(entry.buffer), name);
+        offset += 30 + name.length + size;
+      });
+
+      const centralSize = central.reduce((sum, part) => sum + part.length, 0);
+      const end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true);
+      end.setUint16(8, files.length, true);
+      end.setUint16(10, files.length, true);
+      end.setUint32(12, centralSize, true);
+      end.setUint32(16, offset, true);
+      return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+    }
+
+    const ZIP_MAX_ENTRY_BYTES = 150 * 1024 * 1024;
+
+    // -> { names, read(name) => Promise<Uint8Array|null> }; throws ProjectError for non-ZIP input.
+    function readZip(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      const notAProject = () => new ProjectError('This file isn’t a Lumière Studio project (.lumiere).');
+      if (bytes.length < 22) throw notAProject();
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xFFFF); i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw notAProject();
+
+      const entries = new Map();
+      const decoder = new TextDecoder();
+      let p = view.getUint32(eocd + 16, true);
+      const count = view.getUint16(eocd + 10, true);
+      for (let i = 0; i < count; i++) {
+        if (p + 46 > bytes.length || view.getUint32(p, true) !== 0x02014b50) throw notAProject();
+        const nameLength = view.getUint16(p + 28, true);
+        entries.set(decoder.decode(bytes.subarray(p + 46, p + 46 + nameLength)), {
+          method: view.getUint16(p + 10, true),
+          compressedSize: view.getUint32(p + 20, true),
+          size: view.getUint32(p + 24, true),
+          localOffset: view.getUint32(p + 42, true)
+        });
+        p += 46 + nameLength + view.getUint16(p + 30, true) + view.getUint16(p + 32, true);
+      }
+
+      return {
+        names: [...entries.keys()],
+        async read(name) {
+          const entry = entries.get(name);
+          if (!entry) return null;
+          if (entry.size > ZIP_MAX_ENTRY_BYTES) throw new ProjectError('A photo inside this project is too large to open.');
+          const lo = entry.localOffset;
+          if (lo + 30 > bytes.length || view.getUint32(lo, true) !== 0x04034b50) throw notAProject();
+          const start = lo + 30 + view.getUint16(lo + 26, true) + view.getUint16(lo + 28, true);
+          if (start + entry.compressedSize > bytes.length) throw notAProject();
+          const data = bytes.subarray(start, start + entry.compressedSize);
+          if (entry.method === 0) return data;
+          if (entry.method === 8 && typeof DecompressionStream === 'function') {
+            const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+            const out = new Uint8Array(await new Response(stream).arrayBuffer());
+            if (out.length !== entry.size) throw notAProject();
+            return out;
+          }
+          throw new ProjectError('This project file is compressed in a way this browser can’t open.');
+        }
+      };
+    }
+
+    // --- 4f. PROJECT FILES (.lumiere), EDITABLE COPIES & RESTORE ---
+    // A project = manifest.json ({ format, schemaVersion, appVersion, createdAt, projectId, title,
+    // doc, assets: [{ id, type, path | dataUrl }] }) + the original photo files.
+    const PROJECT_FORMAT = 'lumiere-project';
+    const PROJECT_MAX_BYTES = 300 * 1024 * 1024;
+    const MIME_EXTENSIONS = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/avif': 'avif', 'image/heic': 'heic', 'image/heif': 'heif' };
+
+    // Errors whose message is safe and meant for the user.
+    class ProjectError extends Error {}
+
+    const safeImageType = type => (typeof type === 'string' && /^image\/[a-z0-9.+-]{1,40}$/.test(type) ? type : 'application/octet-stream');
+
+    function projectTitle(d = doc) {
+      return d.quote.coupleNames.trim() || 'Lumière design';
+    }
+
+    // ASCII file-name stem from the couple names ("Aarav & Diya" -> "aarav-and-diya").
+    function fileSlug() {
+      const slug = projectTitle()
+        .normalize('NFKD').replace(/[̀-ͯ]/g, '')
+        .toLowerCase().replace(/&/g, ' and ')
+        .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+        .slice(0, 48);
+      return slug || 'lumiere-design';
+    }
+
+    function buildManifest() {
+      const assets = uploadedAssetIds().map(id => {
+        const type = safeImageType(photoAssets.get(id).blob.type);
+        return { id, type, path: `photos/${id}.${MIME_EXTENSIONS[type] || 'bin'}` };
+      });
+      return {
+        format: PROJECT_FORMAT,
+        schemaVersion: DOC_SCHEMA_VERSION,
+        appVersion: APP_VERSION,
+        createdAt: new Date().toISOString(),
+        projectId: session.projectId,
+        title: projectTitle(),
+        doc: JSON.parse(JSON.stringify(doc)),
+        assets
+      };
+    }
+
+    async function buildProjectZip() {
+      const manifest = buildManifest();
+      const encoder = new TextEncoder();
+      const files = [{ name: 'manifest.json', data: encoder.encode(JSON.stringify(manifest, null, 2)) }];
+      for (const asset of manifest.assets) {
+        files.push({ name: asset.path, data: new Uint8Array(await photoAssets.get(asset.id).blob.arrayBuffer()) });
+      }
+      files.push({
+        name: 'README.txt',
+        data: encoder.encode(`Lumière Studio project: “${manifest.title}”.\nOpen it at ${SITE_URL} (Save → Open a project), or drop it onto the canvas.\nphotos/ holds your original photos, untouched.\n`)
+      });
+      return createZip(files);
+    }
+
+    /**
+     * Validates a manifest and decodes its photos. resolveAssetBlob(entry) -> Promise<Blob|null>.
+     * remapIds: give photos fresh asset ids (imports), or keep them (autosave restore).
+     * -> { doc, assets: Map, problems, newer, appVersion, projectId, createdAt }
+     */
+    async function parseProject(manifest, resolveAssetBlob, { remapIds = true } = {}) {
+      if (!manifest || typeof manifest !== 'object' || manifest.format !== PROJECT_FORMAT) {
+        throw new ProjectError('This file isn’t a Lumière Studio project (.lumiere).');
+      }
+      const version = Number(manifest.schemaVersion);
+      if (!Number.isInteger(version) || version < 1) throw new ProjectError('This project file is damaged (unknown version).');
+
+      const { doc: clean, issues } = sanitizeDoc(migrateDoc(manifest.doc, version));
+      let problems = issues;
+      const entries = Array.isArray(manifest.assets) ? manifest.assets.filter(a => a && typeof a === 'object') : [];
+      const assets = new Map();
+      const idMap = new Map();
+
+      for (const photo of clean.photos) {
+        const oldId = photo.assetId;
+        if (oldId.startsWith('sample-') || idMap.has(oldId)) continue;
+        const entry = entries.find(a => a.id === oldId);
+        let decoded = null;
+        try {
+          const blob = entry ? await resolveAssetBlob(entry) : null;
+          decoded = blob ? await decodeImageBlob(blob, { quiet: true }) : null;
+        } catch (err) {
+          if (err instanceof ProjectError) throw err;
+        }
+        if (!decoded) {
+          idMap.set(oldId, null);
+          problems++;
+          continue;
+        }
+        const newId = remapIds ? `photo-${randomId()}` : oldId;
+        idMap.set(oldId, newId);
+        assets.set(newId, decoded);
+      }
+
+      clean.photos = clean.photos.map((p, i) => {
+        if (p.assetId.startsWith('sample-')) return p;
+        const id = idMap.get(p.assetId);
+        return id ? { ...p, assetId: id } : { assetId: `sample-${i}`, name: SAMPLE_PHOTO_NAMES[i], scale: 1, panX: 0, panY: 0 };
+      });
+
+      return {
+        doc: clean,
+        assets,
+        problems,
+        newer: version > DOC_SCHEMA_VERSION,
+        appVersion: typeof manifest.appVersion === 'string' && /^\d+\.\d+\.\d+$/.test(manifest.appVersion) ? manifest.appVersion : '?',
+        projectId: typeof manifest.projectId === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(manifest.projectId) ? manifest.projectId : randomId(),
+        createdAt: Date.parse(manifest.createdAt) || 0
+      };
+    }
+
+    function applyProject(parsed, { undoable }) {
+      parsed.assets.forEach((asset, id) => photoAssets.set(id, asset));
+      session.projectId = parsed.projectId;
+      session.playback.elapsed = 0;
+      fontBeforeBengaliPreset = null;
+      if (undoable) commitDoc(d => replaceDocContents(d, parsed.doc));
+      else loadDocWithoutHistory(parsed.doc);
+    }
+
+    function reportProjectOpened(parsed, successMessage) {
+      const title = projectTitle(parsed.doc);
+      if (parsed.newer) {
+        showToast(`Opened “${title}”. It was made with a newer Lumière Studio (v${parsed.appVersion}), so some settings may not have loaded.`, 'error');
+      } else if (parsed.problems) {
+        showToast(`Opened “${title}”, but ${parsed.problems} part${parsed.problems === 1 ? '' : 's'} couldn’t be read and ${parsed.problems === 1 ? 'was' : 'were'} reset.`, 'error');
+      } else {
+        showToast(successMessage);
+      }
+    }
+
+    async function zipAssetBlob(zip, entry) {
+      if (typeof entry.path !== 'string' || !/^photos\/[A-Za-z0-9._-]{1,120}$/.test(entry.path)) return null;
+      const bytes = await zip.read(entry.path);
+      return bytes ? new Blob([bytes], { type: safeImageType(entry.type) }) : null;
+    }
+
+    async function importProjectFile(file) {
+      if (session.playback.isRecording) return;
+      try {
+        if (file.size > PROJECT_MAX_BYTES) throw new ProjectError('This project file is too large to open.');
+        const zip = readZip(await file.arrayBuffer());
+        const raw = await zip.read('manifest.json');
+        if (!raw) throw new ProjectError('This file isn’t a Lumière Studio project (.lumiere).');
+        let manifest;
+        try {
+          manifest = JSON.parse(new TextDecoder().decode(raw));
+        } catch (err) {
+          throw new ProjectError('This project file is damaged (its settings can’t be read).');
+        }
+        const parsed = await parseProject(manifest, entry => zipAssetBlob(zip, entry));
+        applyProject(parsed, { undoable: true });
+        reportProjectOpened(parsed, `Opened “${projectTitle()}”. Press Undo (Ctrl+Z) to go back.`);
+      } catch (err) {
+        if (!(err instanceof ProjectError)) console.warn('Project import failed', err);
+        showToast(err instanceof ProjectError ? err.message : `Couldn’t open “${file.name}”. It may be damaged.`, 'error');
+      }
+    }
+
+    // Editable copies carry their project in <script type="application/json" id="lumiere-embedded-project">.
+    function readEmbeddedManifest() {
+      const el = document.getElementById('lumiere-embedded-project');
+      if (!el) return null;
+      try {
+        return JSON.parse(el.textContent);
+      } catch (err) {
+        return {}; // fails format check in parseProject with a friendly message
+      }
+    }
+
+    async function embeddedAssetBlob(entry) {
+      if (typeof entry.dataUrl !== 'string' || !/^data:image\/[a-z0-9.+-]{1,40};base64,/.test(entry.dataUrl)) return null;
+      const blob = await (await fetch(entry.dataUrl)).blob();
+      return new Blob([blob], { type: safeImageType(entry.type) });
+    }
+
+    function blobToDataUrl(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // A single self-contained HTML file: this app + the current design and photos. Styling keeps
+    // working offline thanks to the embedded copy of Tailwind's generated CSS (the CDN script stays
+    // and takes over when online). Fonts need a connection; offline they fall back gracefully.
+    async function buildEditableHtml() {
+      const manifest = buildManifest();
+      for (const entry of manifest.assets) {
+        entry.dataUrl = await blobToDataUrl(photoAssets.get(entry.id).blob);
+        delete entry.path;
+      }
+      const page = new DOMParser().parseFromString(PRISTINE_HTML, 'text/html');
+      page.querySelectorAll('style:not([data-app-style]), #lumiere-embedded-project').forEach(el => el.remove());
+
+      const liveStyles = Array.from(document.querySelectorAll('head style:not([data-app-style])'));
+      const generated = liveStyles.filter(s => !s.hasAttribute('data-offline-tailwind'));
+      const tailwindCss = (generated.length ? generated : liveStyles).map(s => s.textContent).join('\n');
+      const offlineStyle = page.createElement('style');
+      offlineStyle.setAttribute('data-offline-tailwind', '');
+      offlineStyle.textContent = tailwindCss;
+      page.head.appendChild(offlineStyle);
+
+      const data = page.createElement('script');
+      data.type = 'application/json';
+      data.id = 'lumiere-embedded-project';
+      data.textContent = JSON.stringify(manifest).replace(/</g, '\\u003c'); // can't close the <script> early
+      page.head.appendChild(data);
+      return `<!DOCTYPE html>\n${page.documentElement.outerHTML}`;
+    }
+
+    // --- 4g. AUTOSAVE (IndexedDB) ---
+    // Drafts are keyed by projectId, so several editable copies opened from disk (which share one
+    // browser origin) never overwrite each other. Each draft = current design + thumbnail; photos
+    // live once in the `assets` store and are garbage-collected when no kept draft uses them.
+    // The undo history is never saved.
+    const IDB_NAME = 'lumiere-studio';
+    const IDB_VERSION = 1;
+    const AUTOSAVE_DEBOUNCE_MS = 800;
+    const MAX_DRAFTS = 5;
+    let dbPromise = null;
+    let autosaveEnabled = false; // switched on at boot once any restore question is answered
+    let autosaveOk = true;
+    let autosaveTimer = null;
+    let persistRequested = false;
+    let discardDraftId = null;          // "Start fresh": delete this draft at the first save of the new design
+    const storedAssetIds = new Set();   // photo ids known to be in IndexedDB
+
+    function openDb() {
+      if (!dbPromise) {
+        dbPromise = new Promise(resolve => {
+          try {
+            const request = indexedDB.open(IDB_NAME, IDB_VERSION);
+            request.onupgradeneeded = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains('drafts')) db.createObjectStore('drafts');
+              if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets');
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => resolve(null);
+            request.onblocked = () => resolve(null);
+          } catch (err) {
+            resolve(null); // IndexedDB unavailable (blocked storage, some private modes)
+          }
+        });
+      }
+      return dbPromise;
+    }
+
+    const idbResult = request => new Promise((resolve, reject) => {
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+
+    const idbDone = tx => new Promise((resolve, reject) => {
+      tx.oncomplete = () => resolve();
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
+    });
+
+    const draftPhotoIds = record => (record && record.doc && Array.isArray(record.doc.photos)
+      ? record.doc.photos.map(p => p && p.assetId).filter(id => typeof id === 'string' && !id.startsWith('sample-'))
+      : []);
+
+    function scheduleAutosave() {
+      if (!autosaveEnabled || !autosaveOk) return;
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(saveDraft, AUTOSAVE_DEBOUNCE_MS);
+    }
+
+    // Small poster-frame JPEG for the "Welcome back" prompt. Synchronous render + copy, so the
+    // live preview never shows the poster frame.
+    function makeThumbnail() {
+      renderFrame({ poster: true });
+      const thumb = document.createElement('canvas');
+      thumb.width = 240;
+      thumb.height = Math.round(240 * canvas.height / canvas.width);
+      thumb.getContext('2d').drawImage(canvas, 0, 0, thumb.width, thumb.height);
+      return new Promise(resolve => thumb.toBlob(resolve, 'image/jpeg', 0.82));
+    }
+
+    async function saveDraft() {
+      autosaveTimer = null;
+      if (!autosaveEnabled || !autosaveOk) return;
+      if (session.playback.isRecording) { scheduleAutosave(); return; } // never draw into a recording
+      const db = await openDb();
+      if (!db) {
+        autosaveOk = false;
+        updateStorageNote();
+        return;
+      }
+      try {
+        const snapshot = JSON.parse(JSON.stringify(doc));
+        const projectId = session.projectId;
+        const ids = uploadedAssetIds(snapshot);
+        const thumbnail = await makeThumbnail();
+        const newAssets = [];
+        for (const id of ids) {
+          const asset = photoAssets.get(id);
+          if (!storedAssetIds.has(id) && asset && asset.blob) {
+            // ArrayBuffers rather than Blobs: stored reliably by every browser's IndexedDB.
+            newAssets.push({ id, type: safeImageType(asset.blob.type), data: await asset.blob.arrayBuffer() });
+          }
+        }
+        const record = {
+          schemaVersion: DOC_SCHEMA_VERSION,
+          appVersion: APP_VERSION,
+          projectId,
+          updatedAt: Date.now(),
+          doc: snapshot,
+          thumbnail: thumbnail ? await thumbnail.arrayBuffer() : null
+        };
+
+        const tx = db.transaction(['drafts', 'assets'], 'readwrite');
+        const draftStore = tx.objectStore('drafts');
+        const assetStore = tx.objectStore('assets');
+        draftStore.put(record, projectId);
+        if (discardDraftId && discardDraftId !== projectId) draftStore.delete(discardDraftId);
+        newAssets.forEach(asset => assetStore.put(asset, asset.id));
+
+        // Keep the newest MAX_DRAFTS drafts, then drop photos that no kept draft uses.
+        const keysRequest = draftStore.getAllKeys();
+        const recordsRequest = draftStore.getAll(); // completes after keysRequest (same order, same keys)
+        recordsRequest.onsuccess = () => {
+          const drafts = keysRequest.result
+            .map((key, i) => ({ key, record: recordsRequest.result[i] }))
+            .sort((a, b) => (Number(b.record && b.record.updatedAt) || 0) - (Number(a.record && a.record.updatedAt) || 0));
+          drafts.slice(MAX_DRAFTS).forEach(d => draftStore.delete(d.key));
+          const used = new Set(drafts.slice(0, MAX_DRAFTS).flatMap(d => draftPhotoIds(d.record)));
+          const assetKeys = assetStore.getAllKeys();
+          assetKeys.onsuccess = () => assetKeys.result.forEach(key => { if (!used.has(key)) assetStore.delete(key); });
+        };
+        await idbDone(tx);
+
+        discardDraftId = null;
+        storedAssetIds.clear();
+        ids.forEach(id => storedAssetIds.add(id));
+        if (ids.length && !persistRequested && navigator.storage && navigator.storage.persist) {
+          persistRequested = true; // ask once, so the browser doesn't evict saved photos under storage pressure
+          navigator.storage.persist().catch(() => {});
+        }
+      } catch (err) {
+        autosaveOk = false; // e.g. quota exceeded: keep working, and say so in the settings note
+        updateStorageNote();
+        console.warn('Autosave failed', err);
+      }
+    }
+
+    // The draft for projectId, or (without one) the most recently edited draft.
+    async function loadDraft(projectId = null) {
+      const db = await openDb();
+      if (!db) {
+        autosaveOk = false; // IndexedDB unavailable: the settings note says so from the start
+        return null;
+      }
+      try {
+        const drafts = db.transaction('drafts', 'readonly').objectStore('drafts');
+        let record;
+        if (projectId) {
+          record = await idbResult(drafts.get(projectId));
+        } else {
+          const all = await idbResult(drafts.getAll());
+          record = all
+            .filter(r => r && typeof r === 'object')
+            .sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0))[0];
+        }
+        if (!record || typeof record !== 'object') return null;
+
+        const ids = [...new Set(draftPhotoIds(record))];
+        const assetStore = db.transaction('assets', 'readonly').objectStore('assets');
+        const found = await Promise.all(ids.map(id => idbResult(assetStore.get(id))));
+        const assets = new Map(found
+          .filter(a => a && typeof a.id === 'string' && a.data instanceof ArrayBuffer)
+          .map(a => [a.id, a]));
+        return { record, assets };
+      } catch (err) {
+        return null;
+      }
+    }
+
+    async function clearAllDrafts() {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = null;
+      storedAssetIds.clear();
+      const db = await openDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction(['drafts', 'assets'], 'readwrite');
+        tx.objectStore('drafts').clear();
+        tx.objectStore('assets').clear();
+        await idbDone(tx);
+      } catch (err) {
+        console.warn('Clearing saved designs failed', err);
+      }
+    }
+
+    function draftAsManifest(draft) {
+      const r = draft.record;
+      return {
+        format: PROJECT_FORMAT,
+        schemaVersion: r.schemaVersion,
+        appVersion: r.appVersion,
+        createdAt: new Date(Number(r.updatedAt) || 0).toISOString(),
+        projectId: r.projectId,
+        doc: r.doc,
+        assets: [...draft.assets.values()].map(a => ({ id: a.id, type: a.type }))
+      };
+    }
+
+    function relativeTime(timestamp) {
+      const seconds = Math.round((timestamp - Date.now()) / 1000);
+      const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+      const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+      for (const [unit, size] of units) {
+        if (Math.abs(seconds) >= size) return rtf.format(Math.round(seconds / size), unit);
+      }
+      return 'just now';
+    }
+
+    // "Welcome back" prompt. Resolves true = continue the saved design.
+    function askToRestore(record, isEditableCopy) {
+      const dialog = document.getElementById('restoreDialog');
+      const thumb = document.getElementById('restoreThumb');
+      let thumbUrl = null;
+      if (record.thumbnail instanceof ArrayBuffer) {
+        thumbUrl = URL.createObjectURL(new Blob([record.thumbnail], { type: 'image/jpeg' }));
+        thumb.src = thumbUrl;
+        thumb.classList.remove('hidden');
+      }
+      const names = record.doc && record.doc.quote && typeof record.doc.quote.coupleNames === 'string'
+        ? record.doc.quote.coupleNames.trim().slice(0, 60) : '';
+      document.getElementById('restoreTitle').textContent = isEditableCopy ? 'Continue your edits?' : 'Continue your last design?';
+      document.getElementById('restoreDetail').textContent =
+        `${names ? `“${names}” · ` : ''}edited ${relativeTime(Number(record.updatedAt) || Date.now())}`;
+      document.getElementById('btnRestoreContinue').textContent = isEditableCopy ? 'Continue my edits' : 'Continue';
+      document.getElementById('btnRestoreFresh').textContent = isEditableCopy ? 'Open the original' : 'Start fresh';
+      document.getElementById('restoreNote').textContent = isEditableCopy
+        ? 'Your edits to this copy are saved in this browser.'
+        : 'Saved only in this browser. If you start fresh, it stays saved until you make a change.';
+
+      return new Promise(resolve => {
+        const finish = choice => {
+          document.getElementById('btnRestoreContinue').onclick = null;
+          document.getElementById('btnRestoreFresh').onclick = null;
+          if (dialog.open) dialog.close();
+          if (thumbUrl) URL.revokeObjectURL(thumbUrl);
+          resolve(choice);
+        };
+        document.getElementById('btnRestoreContinue').onclick = () => finish(true);
+        document.getElementById('btnRestoreFresh').onclick = () => finish(false);
+        dialog.addEventListener('cancel', () => finish(false), { once: true }); // Escape = start fresh
+        dialog.showModal();
+      });
+    }
+
+    async function restoreOnBoot() {
+      const embedded = readEmbeddedManifest();
+      let fromEmbedded = null;
+      if (embedded) {
+        try {
+          fromEmbedded = await parseProject(embedded, embeddedAssetBlob);
+        } catch (err) {
+          showToast(err instanceof ProjectError ? err.message : 'This editable copy couldn’t be opened.', 'error');
+        }
+      }
+
+      // An editable copy only offers ITS OWN newer edits; the website offers the most recent draft.
+      const draft = prefs.autosave ? await loadDraft(fromEmbedded ? fromEmbedded.projectId : null) : null;
+      const draftIsRelevant = draft && (!fromEmbedded || Number(draft.record.updatedAt) > fromEmbedded.createdAt);
+
+      if (draftIsRelevant) {
+        if (await askToRestore(draft.record, !!fromEmbedded)) {
+          try {
+            const parsed = await parseProject(draftAsManifest(draft), async entry => {
+              const stored = draft.assets.get(entry.id);
+              return stored ? new Blob([stored.data], { type: safeImageType(stored.type) }) : null;
+            }, { remapIds: false });
+            parsed.assets.forEach((_, id) => storedAssetIds.add(id));
+            applyProject(parsed, { undoable: false });
+            reportProjectOpened(parsed, 'Welcome back! Your design is just as you left it.');
+            autosaveEnabled = prefs.autosave;
+            return;
+          } catch (err) {
+            showToast('Your saved design couldn’t be restored, so a fresh one was started.', 'error');
+          }
+        } else if (!fromEmbedded) {
+          discardDraftId = draft.record.projectId; // replaced at the first save of the new design
+        }
+      }
+
+      autosaveEnabled = prefs.autosave;
+      if (fromEmbedded) {
+        applyProject(fromEmbedded, { undoable: false }); // also schedules an autosave of the copy
+        reportProjectOpened(fromEmbedded, 'Opened your editable copy. Changes are autosaved in this browser.');
+      }
     }
 
     const canvas = document.getElementById('reelCanvas');
@@ -1354,7 +2194,9 @@
       return img;
     }
 
+    // Grain texture is fixed (seed 1); its per-frame jitter comes from doc.seed (see drawAtmosphereEffects).
     function createGrainPattern() {
+      const rand = mulberry32(1);
       const gCanvas = document.createElement('canvas');
       gCanvas.width = 160;
       gCanvas.height = 160;
@@ -1362,7 +2204,7 @@
       const imgData = gCtx.createImageData(160, 160);
       const data = imgData.data;
       for (let i = 0; i < data.length; i += 4) {
-        const v = Math.random() * 255;
+        const v = rand() * 255;
         data[i] = v;
         data[i + 1] = v;
         data[i + 2] = v;
@@ -1372,20 +2214,21 @@
       grainPattern = ctx.createPattern(gCanvas, 'repeat');
     }
 
-    function initParticles() {
+    function initParticles(seed) {
+      const rand = mulberry32(seed);
       particles = [];
       const maxPool = 130;
       for (let i = 0; i < maxPool; i++) {
         particles.push({
-          x: Math.random(),
-          y: Math.random(),
-          size: 0.45 + Math.random() * 1.15,
-          speedY: -0.015 - Math.random() * 0.038,
-          speedX: (Math.random() - 0.5) * 0.026,
-          phase: Math.random() * Math.PI * 2,
-          twinkleSpeed: 1.6 + Math.random() * 2.8,
-          rotation: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 1.8,
+          x: rand(),
+          y: rand(),
+          size: 0.45 + rand() * 1.15,
+          speedY: -0.015 - rand() * 0.038,
+          speedX: (rand() - 0.5) * 0.026,
+          phase: rand() * Math.PI * 2,
+          twinkleSpeed: 1.6 + rand() * 2.8,
+          rotation: rand() * Math.PI * 2,
+          rotSpeed: (rand() - 0.5) * 1.8,
           hueOffset: (i * 47) % 360
         });
       }
@@ -1757,7 +2600,9 @@
       if (doc.effects.grain > 0 && grainPattern) {
         ctx.save();
         ctx.globalAlpha = doc.effects.grain * 0.85;
-        ctx.translate((Math.random() * 80) | 0, (Math.random() * 80) | 0);
+        // Deterministic jitter: same seed + same time = same frame (24 grain changes per second).
+        const jitter = mulberry32((doc.seed ^ Math.floor(elapsedSec * 24) * 0x9E3779B1) >>> 0);
+        ctx.translate((jitter() * 80) | 0, (jitter() * 80) | 0);
         ctx.fillStyle = grainPattern;
         ctx.fillRect(-80, -80, w + 160, h + 160);
         ctx.restore();
@@ -2190,7 +3035,8 @@
       container.innerHTML = '';
       for (let i = 0; i < template.slotsCount; i++) {
         const p = doc.photos[i];
-        const img = photoAssets.get(p.assetId);
+        const asset = photoAssets.get(p.assetId);
+        const img = asset && asset.img;
         const card = document.createElement('div');
         card.className = 'bg-cream border border-stone-200/90 rounded-2xl p-3.5 space-y-3 transition hover:border-champagne/50';
         card.innerHTML = `
@@ -2252,36 +3098,34 @@
       );
     }
 
-    // Resolves to a decoded image, or null after reporting the failure (unless quiet).
-    function decodeImageFile(file, { quiet = false } = {}) {
+    // Decodes an image file/blob via an object URL (no base64 copy in memory). Resolves to an asset
+    // { img, blob, url } that keeps the ORIGINAL bytes, or null after reporting the failure (unless quiet).
+    function decodeImageBlob(blob, { quiet = false } = {}) {
       return new Promise(resolve => {
-        const fail = () => {
-          if (!quiet) reportImageLoadFailure(file);
-          resolve(null);
-        };
-        if (file.type && !file.type.startsWith('image/')) {
-          if (!quiet) showToast(`"${file.name}" isn't an image file.`, 'error');
+        const label = blob.name ? blob : { name: 'This photo', type: blob.type };
+        if (blob.type && !blob.type.startsWith('image/')) {
+          if (!quiet) showToast(`"${label.name}" isn't an image file.`, 'error');
           resolve(null);
           return;
         }
-        const reader = new FileReader();
-        reader.onerror = fail;
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onerror = fail;
-          img.onload = () => resolve(img);
-          img.src = ev.target.result;
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => resolve({ img, blob, url });
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          if (!quiet) reportImageLoadFailure(label);
+          resolve(null);
         };
-        reader.readAsDataURL(file);
+        img.src = url;
       });
     }
 
     const freshPhoto = (assetId, name) => ({ assetId, name, scale: 1.0, panX: 0, panY: 0 });
 
     async function loadImageIntoSlot(file, slotIndex) {
-      const img = await decodeImageFile(file);
-      if (!img) return false;
-      const assetId = addPhotoAsset(img);
+      const asset = await decodeImageBlob(file);
+      if (!asset) return false;
+      const assetId = addPhotoAsset(asset);
       const loaded = commitDoc(d => { d.photos[slotIndex] = freshPhoto(assetId, fileBaseName(file)); });
       if (loaded) showToast(`Loaded "${fileBaseName(file)}" into Slot ${slotIndex + 1}`);
       return loaded;
@@ -2289,11 +3133,11 @@
 
     // Batch upload fills slots in file order as ONE undo step.
     async function loadImagesIntoSlots(files) {
-      const images = await Promise.all(files.map(file => decodeImageFile(file, { quiet: true })));
+      const assets = await Promise.all(files.map(file => decodeImageBlob(file, { quiet: true })));
       const loaded = files
-        .map((file, slot) => ({ file, slot, img: images[slot] }))
-        .filter(entry => entry.img)
-        .map(entry => ({ ...entry, assetId: addPhotoAsset(entry.img) }));
+        .map((file, slot) => ({ file, slot, asset: assets[slot] }))
+        .filter(entry => entry.asset)
+        .map(entry => ({ ...entry, assetId: addPhotoAsset(entry.asset) }));
 
       if (loaded.length) {
         commitDoc(d => loaded.forEach(({ file, slot, assetId }) => { d.photos[slot] = freshPhoto(assetId, fileBaseName(file)); }));
@@ -2493,13 +3337,80 @@
             showToast('Unable to save the snapshot in this browser.', 'error');
             return;
           }
-          const url = URL.createObjectURL(blob);
-          triggerDownload(url, `lumiere-prewedding-${Date.now()}.png`);
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          downloadBlob(blob, `${fileSlug()}-${doc.aspectRatio.replace(':', 'x')}.png`);
           showToast('High-resolution PNG snapshot saved!');
         }, 'image/png');
       } catch (err) {
         showToast('Unable to save the snapshot in this browser.', 'error');
+      }
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, filename);
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+
+    // The same design as PNG posters at every aspect ratio, zipped. The ratio is switched on the doc
+    // directly (not via commitDoc) because it is restored synchronously, before any frame is
+    // painted. toBlob copies each bitmap at call time, so all three captures are taken in one go.
+    const VARIANT_SIZES = [
+      { ratio: '9:16', label: '9x16-reel' },
+      { ratio: '4:5', label: '4x5-post' },
+      { ratio: '1:1', label: '1x1-square' }
+    ];
+
+    async function exportVariantPack() {
+      if (session.playback.isRecording) return;
+      const originalRatio = doc.aspectRatio;
+      const captures = [];
+      try {
+        VARIANT_SIZES.forEach(({ ratio, label }) => {
+          doc.aspectRatio = ratio;
+          updateCanvasResolution();
+          renderFrame({ poster: true });
+          captures.push(new Promise(resolve => canvas.toBlob(blob => resolve({ blob, label }), 'image/png')));
+        });
+      } finally {
+        doc.aspectRatio = originalRatio;
+        updateCanvasResolution();
+        renderFrame();
+      }
+      try {
+        const results = await Promise.all(captures);
+        if (results.some(r => !r.blob)) throw new Error('toBlob failed');
+        const slug = fileSlug();
+        const files = [];
+        for (const { blob, label } of results) {
+          files.push({ name: `${slug}-${label}.png`, data: new Uint8Array(await blob.arrayBuffer()) });
+        }
+        downloadBlob(createZip(files), `${slug}-all-sizes.zip`);
+        showToast('All three sizes saved as a ZIP: reel, post and square.');
+      } catch (err) {
+        showToast('Couldn’t create the size pack in this browser.', 'error');
+      }
+    }
+
+    async function exportProjectFile() {
+      if (session.playback.isRecording) return;
+      try {
+        downloadBlob(await buildProjectZip(), `${fileSlug()}.lumiere`);
+        showToast('Project saved. Open it here anytime (Save → Open a project) to keep editing.');
+      } catch (err) {
+        console.warn('Project export failed', err);
+        showToast('Couldn’t save the project file in this browser.', 'error');
+      }
+    }
+
+    async function exportEditableHtml() {
+      if (session.playback.isRecording) return;
+      try {
+        const html = await buildEditableHtml();
+        downloadBlob(new Blob([html], { type: 'text/html' }), `${fileSlug()}-editable.html`);
+        showToast('Editable copy saved. Open the file in any browser to keep editing or share it.');
+      } catch (err) {
+        console.warn('Editable copy export failed', err);
+        showToast('Couldn’t create the editable copy in this browser.', 'error');
       }
     }
 
@@ -2511,11 +3422,9 @@
         el.classList.toggle('opacity-50', locked);
         el.classList.toggle('pointer-events-none', locked);
       });
-      const snapBtn = document.getElementById('btnSnapshot');
-      snapBtn.disabled = locked;
-      snapBtn.classList.toggle('opacity-50', locked);
+      document.getElementById('btnSaveMenu').disabled = locked;
       document.getElementById('btnSettings').disabled = locked;
-      if (locked) setSettingsMenuOpen(false);
+      if (locked) closeMenus();
       updateHistoryButtons(); // undo/redo are disabled while isRecording
 
       document.getElementById('recordingOverlay').classList.toggle('hidden', !locked);
@@ -2676,18 +3585,79 @@
     }
 
     function updateStorageNote() {
-      document.getElementById('storageNote').textContent = prefsStorageOk
-        ? 'Your preferences are saved only in this browser on this device. Photos and text aren’t saved yet.'
-        : 'This browser is blocking storage, so your preferences won’t be remembered after you leave.';
+      const autosaveOn = prefs && prefs.autosave;
+      let note;
+      if (!prefsStorageOk && !autosaveOk) {
+        note = 'This browser is blocking storage, so nothing will be remembered after you leave. Use Save → Project file to keep your work.';
+      } else if (!autosaveOk && autosaveOn) {
+        note = 'Your design couldn’t be autosaved (storage is blocked or full). Use Save → Project file to keep your work.';
+      } else if (!prefsStorageOk) {
+        note = 'This browser is blocking storage, so your preferences won’t be remembered after you leave.';
+      } else {
+        note = autosaveOn
+          ? 'Your design, photos and preferences are saved only in this browser on this device.'
+          : 'Autosave is off: only your preferences are saved in this browser. Use Save → Project file to keep your work.';
+      }
+      document.getElementById('storageNote').textContent = note;
+      document.getElementById('btnToggleAutosave').setAttribute('aria-checked', String(!!autosaveOn));
+      document.getElementById('autosaveSwitch').classList.toggle('bg-charcoal', !!autosaveOn);
+      document.getElementById('autosaveSwitch').classList.toggle('bg-stone-300', !autosaveOn);
+      document.getElementById('autosaveKnob').classList.toggle('translate-x-4', !!autosaveOn);
     }
 
-    function setSettingsMenuOpen(open) {
-      document.getElementById('settingsMenu').classList.toggle('hidden', !open);
-      document.getElementById('btnSettings').setAttribute('aria-expanded', String(open));
+    async function setAutosave(on) {
+      setPref('autosave', on);
+      if (on) {
+        autosaveEnabled = true;
+        autosaveOk = true;
+        scheduleAutosave();
+        showToast('Autosave is on. Your design and photos are kept in this browser.');
+      } else {
+        autosaveEnabled = false;
+        await clearAllDrafts();
+        showToast('Autosave is off, and saved designs were deleted from this browser.');
+      }
+      updateStorageNote();
+    }
+
+    // Header dropdown menus. Only one is open at a time; clicking outside or Escape closes them.
+    const MENUS = {
+      settings: { button: 'btnSettings', menu: 'settingsMenu' },
+      save: { button: 'btnSaveMenu', menu: 'saveMenu' }
+    };
+
+    function setMenuOpen(name, open) {
+      Object.entries(MENUS).forEach(([key, ids]) => {
+        const isOpen = key === name && open;
+        document.getElementById(ids.menu).classList.toggle('hidden', !isOpen);
+        document.getElementById(ids.button).setAttribute('aria-expanded', String(isOpen));
+      });
+    }
+
+    function closeMenus() {
+      setMenuOpen(null, false);
+    }
+
+    // Tailwind's Play CDN only generates CSS for classes it sees in the DOM. Classes that exist
+    // only in JS (selection styles, toasts, export lock) are listed on a hidden element so their
+    // CSS always exists — needed for the offline styling embedded in editable copies.
+    const DYNAMIC_CLASSES = [
+      'bg-rose-500/25', 'text-rose-300', 'bg-champagne/20', 'text-champagneLight', 'opacity-50', 'pointer-events-none',
+      'animate-ping', 'bg-rose-500', 'hidden', 'bg-charcoal', 'bg-stone-300', 'translate-x-4'
+    ];
+
+    function ensureTailwindSafelist() {
+      const classes = new Set(DYNAMIC_CLASSES);
+      Object.values(SELECT_STYLES).forEach(style => [...style.on, ...style.off].forEach(c => classes.add(c)));
+      const el = document.createElement('div');
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+      el.className = [...classes].join(' ');
+      document.body.appendChild(el);
     }
 
     function openAboutDialog() {
-      setSettingsMenuOpen(false);
+      closeMenus();
       const dialog = document.getElementById('aboutDialog');
       if (dialog.open) return;
       if (typeof dialog.showModal === 'function') dialog.showModal();
@@ -2695,14 +3665,30 @@
     }
 
     function resetDesign() {
-      const changed = commitDoc(d => {
-        const fresh = createDefaultDoc(prefs);
-        Object.keys(d).forEach(key => { delete d[key]; });
-        Object.assign(d, fresh);
-      });
+      const changed = commitDoc(d => replaceDocContents(d, createDefaultDoc(prefs)));
       fontBeforeBengaliPreset = null;
       session.playback.elapsed = 0;
       showToast(changed ? 'Design reset. Press Undo (Ctrl+Z) to bring it back.' : 'The design is already at its defaults.');
+    }
+
+    function handleDroppedFiles(files, e) {
+      if (session.playback.isRecording || !files.length) return;
+      const project = files.find(f => /\.lumiere$/i.test(f.name));
+      if (project) {
+        importProjectFile(project);
+        return;
+      }
+      const images = files.filter(f => (f.type ? f.type.startsWith('image/') : /\.(jpe?g|png|webp|gif|avif|heic|heif)$/i.test(f.name)));
+      if (!images.length) {
+        showToast('Drop photos, or a .lumiere project file, onto the canvas.', 'error');
+        return;
+      }
+      if (images.length === 1) {
+        const hit = findSlotAtPoint(getCanvasCoordinates(e));
+        loadImageIntoSlot(images[0], hit ? hit.index : 0);
+      } else {
+        loadImagesIntoSlots(images.slice(0, 5));
+      }
     }
 
     function selectTab(tab) {
@@ -2845,7 +3831,7 @@
       document.getElementById('btnUndo').addEventListener('click', undo);
       document.getElementById('btnRedo').addEventListener('click', redo);
       window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') setSettingsMenuOpen(false);
+        if (e.key === 'Escape') closeMenus();
         if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
         const key = e.key.toLowerCase();
         if (key === 'z' && !e.shiftKey) {
@@ -2857,22 +3843,68 @@
         }
       });
 
-      // Settings menu
-      document.getElementById('btnSettings').addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSettingsMenuOpen(document.getElementById('settingsMenu').classList.contains('hidden'));
+      // Header menus (settings + save)
+      Object.entries(MENUS).forEach(([name, ids]) => {
+        document.getElementById(ids.button).addEventListener('click', (e) => {
+          e.stopPropagation();
+          setMenuOpen(name, document.getElementById(ids.menu).classList.contains('hidden'));
+        });
       });
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('#settingsMenu')) setSettingsMenuOpen(false);
+        if (!e.target.closest('[role="menu"]')) closeMenus();
       });
-      document.getElementById('btnResetDesign').addEventListener('click', () => {
-        setSettingsMenuOpen(false);
-        resetDesign();
+      // Runs a menu action after closing the menu.
+      const menuAction = (id, action) => document.getElementById(id).addEventListener('click', () => {
+        closeMenus();
+        action();
       });
-      document.getElementById('btnResetPrefs').addEventListener('click', () => {
-        setSettingsMenuOpen(false);
+      menuAction('btnResetDesign', resetDesign);
+      menuAction('btnResetPrefs', () => {
         resetPrefs();
+        updateStorageNote();
         showToast('Preferences cleared. Next time, the studio opens with its default settings.');
+      });
+      document.getElementById('btnToggleAutosave').addEventListener('click', () => setAutosave(!prefs.autosave));
+
+      // Save menu: images, project files, editable copy, open
+      menuAction('btnSnapshot', exportSnapshotPNG);
+      menuAction('btnVariantPack', exportVariantPack);
+      menuAction('btnSaveProject', exportProjectFile);
+      menuAction('btnSaveEditableHtml', exportEditableHtml);
+      menuAction('btnOpenProject', () => document.getElementById('projectFileInput').click());
+      document.getElementById('projectFileInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        e.target.value = '';
+        if (file) importProjectFile(file);
+      });
+
+      // New random sparkle pattern (undoable; the seed is part of the design)
+      document.getElementById('btnShuffleSparkles').addEventListener('click', () => {
+        commitDoc(d => { d.seed = randomSeed(); });
+      });
+
+      // Drag & drop onto the canvas: a photo onto a panel, several photos, or a .lumiere project.
+      const stage = document.getElementById('canvasStageWrapper');
+      const dropOverlay = document.getElementById('dropOverlay');
+      const hasFiles = e => !!e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+      let dragDepth = 0;
+      // Stop the browser from navigating to a file dropped anywhere else on the page.
+      window.addEventListener('dragover', (e) => { if (hasFiles(e)) e.preventDefault(); });
+      window.addEventListener('drop', (e) => { if (hasFiles(e)) e.preventDefault(); });
+      stage.addEventListener('dragenter', (e) => {
+        if (!hasFiles(e) || session.playback.isRecording) return;
+        dragDepth++;
+        dropOverlay.classList.remove('hidden');
+      });
+      stage.addEventListener('dragleave', () => {
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (!dragDepth) dropOverlay.classList.add('hidden');
+      });
+      stage.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragDepth = 0;
+        dropOverlay.classList.add('hidden');
+        handleDroppedFiles(Array.from(e.dataTransfer ? e.dataTransfer.files : []), e);
       });
 
       // About dialog: logo mark + settings menu entry. Escape and the close button are native
@@ -2884,12 +3916,18 @@
         if (e.target === aboutDialog) aboutDialog.close();
       });
 
-      // Don't lose a debounced preference save when the page goes away.
-      window.addEventListener('pagehide', () => { if (prefsSaveTimer) flushPrefs(); });
-      document.addEventListener('visibilitychange', () => { if (document.hidden && prefsSaveTimer) flushPrefs(); });
+      // Don't lose a debounced save when the page is hidden or closed.
+      const flushPendingSaves = () => {
+        if (prefsSaveTimer) flushPrefs();
+        if (autosaveTimer) {
+          clearTimeout(autosaveTimer);
+          saveDraft();
+        }
+      };
+      window.addEventListener('pagehide', flushPendingSaves);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) flushPendingSaves(); });
 
-      // Export Buttons
-      document.getElementById('btnSnapshot').addEventListener('click', exportSnapshotPNG);
+      // Video export
       document.getElementById('btnExportVideo').addEventListener('click', () => {
         if (session.playback.isRecording) cancelVideoRecording();
         else startVideoRecording();
@@ -2942,15 +3980,18 @@
       updateStorageNote();
       syncFormFromState();
       syncSessionUI();
+      ensureTailwindSafelist();
 
       await loadCanvasFonts();
 
-      for (let i = 0; i < SAMPLE_PHOTO_NAMES.length; i++) {
-        photoAssets.set(`sample-${i}`, createSamplePortrait(i));
-      }
+      // Decode the placeholder portraits before the first frame, so early frames and exports
+      // never show empty panels.
+      const samples = SAMPLE_PHOTO_NAMES.map((_, i) => createSamplePortrait(i));
+      await Promise.all(samples.map(img => img.decode().catch(() => {})));
+      samples.forEach((img, i) => photoAssets.set(`sample-${i}`, { img }));
 
       createGrainPattern();
-      initParticles();
+      initParticles(doc.seed);
       updateCanvasResolution();
 
       renderLayoutTemplatesUI();
@@ -2961,6 +4002,12 @@
       updateHistoryButtons();
 
       requestAnimationFrame(animationLoop);
+
+      // Last: may ask "Continue your last design?". Autosave starts only after that is answered,
+      // so the default design can never overwrite a saved one.
+      await restoreOnBoot();
+      updateStorageNote();
+      session.ready = true;
     };
   </script>
 </body>

@@ -28,10 +28,12 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`);
 };
 
+const memoryPages = new Map(); // path -> html (e.g. a generated editable copy)
 const TYPES = { '.html': 'text/html; charset=utf-8', '.svg': 'image/svg+xml', '.js': 'text/javascript' };
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') p = '/index.html';
+  if (memoryPages.has(p)) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(memoryPages.get(p)); }
   const f = path.join(root, p);
   if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(f, (e, d) => {
@@ -69,11 +71,17 @@ const server = http.createServer((req, res) => {
       return r.result?.result?.value;
     };
     const waitFor = async (fn, ms) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (await fn()) return true; } catch {} await sleep(150); } return false; };
-    const booted = () => evaluate(`typeof doc !== 'undefined' && !!doc && document.querySelectorAll('#layoutTemplateSelector button').length === 10 && typeof undoHistory !== 'undefined'`);
-    const load = async () => {
-      await send('Page.navigate', { url });
+    // Boot is done when session.ready is set, or when it is waiting on the "Welcome back" prompt.
+    const bootState = () => evaluate(`typeof session === 'undefined' ? null : (session.ready ? 'ready' : (document.getElementById('restoreDialog').open ? 'prompt' : null))`);
+    // restore: what to answer if the prompt appears ('fresh' | 'continue'). Returns whether the prompt appeared.
+    let lastLoadPrompted = false;
+    const load = async ({ page = '', restore = 'fresh' } = {}) => {
+      await send('Page.navigate', { url: url + page });
       await sleep(300);
-      return waitFor(booted, 15000);
+      if (!(await waitFor(async () => !!(await bootState()), 15000))) return false;
+      lastLoadPrompted = (await bootState()) === 'prompt';
+      if (lastLoadPrompted) await evaluate(`document.getElementById('${restore === 'continue' ? 'btnRestoreContinue' : 'btnRestoreFresh'}').click()`);
+      return waitFor(async () => (await bootState()) === 'ready', 15000);
     };
     const downloads = () => fs.readdirSync(dlDir).filter(f => !f.endsWith('.crdownload'));
 
@@ -85,7 +93,7 @@ const server = http.createServer((req, res) => {
     await send('Runtime.enable');
     await send('Page.enable');
     await load();
-    await evaluate(`localStorage.clear()`);
+    await evaluate(`localStorage.clear(); clearAllDrafts()`);
     check('app boots', await load());
 
     // ---------- Phase 0 ----------
@@ -235,11 +243,12 @@ const server = http.createServer((req, res) => {
     check('new change clears redo stack; buttons reflect history', redoCleared);
 
     const resetDesignResult = await evaluate(`(() => {
-      const fresh = JSON.stringify(createDefaultDoc(prefs));
+      const noSeed = d => JSON.stringify({ ...d, seed: 0 }); // a reset design gets a new sparkle seed
+      const fresh = noSeed(createDefaultDoc(prefs));
       document.getElementById('btnResetDesign').click();
-      const isFresh = JSON.stringify(doc) === fresh;
+      const isFresh = noSeed(doc) === fresh;
       undo();
-      return { isFresh, undone: JSON.stringify(doc) !== fresh };
+      return { isFresh, undone: noSeed(doc) !== fresh };
     })()`);
     check('Reset design restores defaults and is undoable', resetDesignResult.isFresh && resetDesignResult.undone, JSON.stringify(resetDesignResult));
 
@@ -281,19 +290,227 @@ const server = http.createServer((req, res) => {
     await evaluate(`localStorage.setItem('lumiere:prefs', '{not json')`);
     check('corrupt prefs JSON falls back to defaults', (await load()) && await evaluate(`doc.aspectRatio === '9:16' && prefsStorageOk`));
 
-    const blocker = await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });` });
+    const blocker = await send('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }); Object.defineProperty(window, 'indexedDB', { get() { throw new DOMException('blocked', 'SecurityError'); } });` });
     const errorsBefore = errors.length;
     const blockedBoot = await load();
     const blocked = await evaluate(`(() => {
       document.querySelector('.ratio-btn[data-ratio="4:5"]').click();
       document.querySelector('.tab-btn[data-tab="motion"]').click();
       flushPrefs();
-      return { ok: prefsStorageOk, note: document.getElementById('storageNote').textContent, ratio: doc.aspectRatio };
+      return { ok: prefsStorageOk && autosaveOk, note: document.getElementById('storageNote').textContent, ratio: doc.aspectRatio };
     })()`);
     check('blocked storage: app still works, note explains, nothing throws', blockedBoot && blocked.ok === false && blocked.note.includes('blocking') && blocked.ratio === '4:5' && errors.length === errorsBefore, JSON.stringify(blocked));
     await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: blocker.result.identifier });
     await load();
     await evaluate(`localStorage.clear()`);
+    await load();
+
+    // ---------- Phase 2: deterministic rendering ----------
+    const det = await evaluate(`(() => {
+      const frameHash = () => { const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data; let h = 2166136261; for (let i = 0; i < px.length; i += 7) h = Math.imul(h ^ px[i], 16777619); return h >>> 0; };
+      session.playback.isPlaying = false;
+      session.playback.elapsed = 3.3;
+      // Warm-up: after a few readbacks Chrome moves the canvas from GPU to CPU rasterisation, which
+      // changes anti-aliasing slightly. Compare only after that switch.
+      for (let i = 0; i < 4; i++) { renderFrame(); frameHash(); }
+      renderFrame(); const a = frameHash();
+      renderFrame(); const b = frameHash();
+      const seed = doc.seed;
+      document.getElementById('btnShuffleSparkles').click();
+      renderFrame(); const shuffled = frameHash();
+      undo();
+      renderFrame(); const restored = frameHash();
+      session.playback.isPlaying = true;
+      return { repeatable: a === b, shuffleChanges: shuffled !== a, undoRestores: restored === a && doc.seed === seed };
+    })()`);
+    check('same doc + time renders identical frames; Shuffle is undoable', det.repeatable && det.shuffleChanges && det.undoRestores, JSON.stringify(det));
+
+    // A small real photo used by the project tests (known bytes). Page globals die on reload, so re-inject after load().
+    const injectTestPhoto = () => evaluate(`window.__testPhoto = async (color, name) => {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 48;
+      const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 64, 48);
+      const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+      return new File([blob], name, { type: 'image/png' });
+    }`);
+    await injectTestPhoto();
+    const normalizedDoc = `JSON.stringify({ ...doc, photos: doc.photos.map(p => ({ ...p, assetId: p.assetId.startsWith('sample-') ? p.assetId : 'PHOTO' })) })`;
+
+    // ---------- Phase 2: .lumiere project round-trip ----------
+    const roundTrip = await evaluate(`(async () => {
+      const file = await __testPhoto('#c33', 'Our Photo.png');
+      const originalBytes = new Uint8Array(await file.arrayBuffer());
+      await loadImageIntoSlot(file, 0);
+      commitDoc(d => { d.layoutId = 'mosaic-5-gallery'; d.quote.coupleNames = 'Riya & Kabir'; d.photos[0].scale = 1.5; d.effects.particleType = 'hearts'; });
+      const before = ${normalizedDoc};
+      const zipBlob = await buildProjectZip();
+      resetDesign();
+      await importProjectFile(new File([zipBlob], 'test.lumiere'));
+      const after = ${normalizedDoc};
+      const asset = photoAssets.get(doc.photos[0].assetId);
+      const restoredBytes = asset && asset.blob ? new Uint8Array(await asset.blob.arrayBuffer()) : new Uint8Array();
+      const zip = readZip(await zipBlob.arrayBuffer());
+      const manifest = JSON.parse(new TextDecoder().decode(await zip.read('manifest.json')));
+      const toast = document.getElementById('toastMessage').textContent;
+      undo();
+      const undoneToReset = doc.layoutId === 'classic-3-split';
+      redo();
+      return {
+        same: before === after,
+        bytesEqual: restoredBytes.length === originalBytes.length && restoredBytes.every((v, i) => v === originalBytes[i]),
+        imageDecodes: !!getPhotoImage(doc.photos[0]),
+        zipNames: zip.names.join(','),
+        manifestOk: manifest.format === 'lumiere-project' && manifest.schemaVersion === 1 && manifest.assets.length === 1 && manifest.appVersion === APP_VERSION,
+        toast, undoneToReset, redone: doc.layoutId === 'mosaic-5-gallery'
+      };
+    })()`);
+    check('.lumiere export → import round-trips the design and original photo bytes', roundTrip.same && roundTrip.bytesEqual && roundTrip.imageDecodes && roundTrip.manifestOk && roundTrip.zipNames.includes('manifest.json'), JSON.stringify(roundTrip));
+    check('opening a project is undoable', roundTrip.undoneToReset && roundTrip.redone && roundTrip.toast.includes('Opened'), roundTrip.toast);
+
+    await evaluate(`document.getElementById('btnSaveProject').click()`);
+    check('Save → Project file downloads a .lumiere ZIP', await waitFor(() => downloads().some(f => f.endsWith('.lumiere')), 10000)
+      && fs.readFileSync(path.join(dlDir, downloads().find(f => f.endsWith('.lumiere')))).subarray(0, 4).toString('hex') === '504b0304', downloads().join(', '));
+
+    // ---------- Phase 2: untrusted project input ----------
+    const tampered = await evaluate(`(async () => {
+      const ok = await __testPhoto('#3c3', 'ok.png');
+      const evil = {
+        format: 'lumiere-project', schemaVersion: 1, appVersion: '0.3.0',
+        doc: {
+          layoutId: 'nope', borderWidth: 9999, frameColor: 'red; background:url(x)', seed: 'x',
+          quote: { eyebrow: '<img src=x onerror="window.__xss2=1">', fontFamily: 'evil, serif', posY: 5 },
+          photos: [
+            { assetId: '../../etc/passwd', name: 'a' },
+            { assetId: 'photo-missing', name: 'b' },
+            { assetId: 'photo-ok', name: '<img src=x onerror="window.__xss3=1">' }
+          ]
+        },
+        assets: [{ id: 'photo-missing', path: '../escape.png' }, { id: 'photo-ok', type: 'image/png', path: 'photos/photo-ok.png' }]
+      };
+      const enc = new TextEncoder();
+      const zip = createZip([{ name: 'manifest.json', data: enc.encode(JSON.stringify(evil)) }, { name: 'photos/photo-ok.png', data: new Uint8Array(await ok.arrayBuffer()) }]);
+      await importProjectFile(new File([zip], 'evil.lumiere'));
+      await new Promise(r => setTimeout(r, 200));
+      const cards = Array.from(document.querySelectorAll('#photoSlotsContainer .truncate'), el => el.textContent);
+      return {
+        layout: doc.layoutId === 'classic-3-split', border: doc.borderWidth === 32, frame: doc.frameColor === '#1C1917',
+        font: doc.quote.fontFamily === prefs.fontFamily, posY: doc.quote.posY === 0.9, seed: Number.isInteger(doc.seed),
+        badIdsReset: doc.photos[0].assetId === 'sample-0' && doc.photos[1].assetId === 'sample-1',
+        goodPhotoLoaded: !doc.photos[2].assetId.startsWith('sample-') && !!getPhotoImage(doc.photos[2]),
+        nameShownAsText: cards[2] && cards[2].includes('<img src=x'), eyebrowIsText: doc.quote.eyebrow.startsWith('<img'),
+        noXss: !window.__xss2 && !window.__xss3,
+        toast: document.getElementById('toastMessage').textContent,
+        errorIcon: !document.getElementById('toastIconError').classList.contains('hidden')
+      };
+    })()`);
+    check('tampered project: values sanitised, bad paths/ids dropped, no XSS, user warned',
+      Object.entries(tampered).every(([k, v]) => k === 'toast' || v) && tampered.toast.includes('couldn’t be read'), JSON.stringify(tampered));
+
+    const rejects = await evaluate(`(async () => {
+      const toastAfter = async file => { await importProjectFile(file); return document.getElementById('toastMessage').textContent; };
+      const enc = new TextEncoder();
+      const notZip = await toastAfter(new File(['hello world, definitely not a zip file'], 'x.lumiere'));
+      const otherZip = await toastAfter(new File([createZip([{ name: 'hello.txt', data: enc.encode('hi') }])], 'y.lumiere'));
+      const newer = await toastAfter(new File([createZip([{ name: 'manifest.json', data: enc.encode(JSON.stringify({ format: 'lumiere-project', schemaVersion: 99, appVersion: '9.0.0', doc: { layoutId: 'single-cinema' } })) }])], 'z.lumiere'));
+      return { notZip, otherZip, newer, newerLoaded: doc.layoutId === 'single-cinema' };
+    })()`);
+    check('non-projects are rejected with a clear message', rejects.notZip.includes('isn’t a Lumière Studio project') && rejects.otherZip.includes('isn’t a Lumière Studio project'), JSON.stringify(rejects));
+    check('a newer-version project still opens, with a warning', rejects.newer.includes('newer') && rejects.newerLoaded, rejects.newer);
+
+    // ---------- Phase 2: all-sizes pack ----------
+    const pack = await evaluate(`(async () => {
+      const ratioBefore = doc.aspectRatio, heightBefore = canvas.height;
+      let captured = null;
+      const realDownload = downloadBlob;
+      downloadBlob = (blob, name) => { captured = { blob, name }; };
+      try { await exportVariantPack(); } finally { downloadBlob = realDownload; }
+      const zip = readZip(await captured.blob.arrayBuffer());
+      const dims = [];
+      for (const name of zip.names) {
+        const bmp = await createImageBitmap(new Blob([await zip.read(name)], { type: 'image/png' }));
+        dims.push(name.split('-').slice(-2).join('-') + '=' + bmp.width + 'x' + bmp.height);
+      }
+      return { name: captured.name, dims: dims.join(' '), ratioKept: doc.aspectRatio === ratioBefore && canvas.height === heightBefore };
+    })()`);
+    check('All sizes pack: 3 PNGs at 1080×1920 / 1350 / 1080, live canvas untouched',
+      pack.dims === '9x16-reel.png=1080x1920 4x5-post.png=1080x1350 1x1-square.png=1080x1080' && pack.ratioKept && pack.name.endsWith('-all-sizes.zip'), JSON.stringify(pack));
+
+    // ---------- Phase 2: drag & drop ----------
+    const dropped = await evaluate(`(async () => {
+      commitDoc(d => { d.layoutId = 'classic-3-split'; });
+      const dt = new DataTransfer();
+      dt.items.add(await __testPhoto('#33c', 'dropped.png'));
+      const r = canvas.getBoundingClientRect();
+      document.getElementById('canvasStageWrapper').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, clientX: r.left + r.width * 0.75, clientY: r.top + r.height * 0.75, bubbles: true, cancelable: true }));
+      await new Promise(res => setTimeout(res, 600));
+      return { slot2: doc.photos[2].name, slot0: doc.photos[0].name };
+    })()`);
+    check('dropping a photo on a panel loads it into that panel', dropped.slot2 === 'dropped' && dropped.slot0 !== 'dropped', JSON.stringify(dropped));
+
+    // ---------- Phase 2: autosave & "Welcome back" ----------
+    const beforeReload = await evaluate(normalizedDoc);
+    const savedOk = await waitFor(() => evaluate(`loadDraft().then(d => !!d && d.record.projectId === session.projectId && d.assets.size >= 1 && JSON.stringify(d.record.doc) === JSON.stringify(doc))`), 8000);
+    check('autosave writes the design + photos to IndexedDB', savedOk);
+
+    await load({ restore: 'continue' });
+    const restoredState = await evaluate(`({ same: ${normalizedDoc} === ${JSON.stringify(beforeReload)}, photo: !!getPhotoImage(doc.photos[2]), undo: undoHistory.past.length, toast: document.getElementById('toastMessage').textContent })`);
+    check('reload asks "Continue?" and restores design + photos with empty undo history', lastLoadPrompted && restoredState.same && restoredState.photo && restoredState.undo === 0 && restoredState.toast.includes('Welcome back'), JSON.stringify(restoredState));
+
+    const oldProjectId = await evaluate(`session.projectId`);
+    await load({ restore: 'fresh' });
+    const fresh = await evaluate(`({ layout: doc.layoutId, sameProject: session.projectId === ${JSON.stringify(oldProjectId)} })`);
+    const oldKeptUntilChange = await evaluate(`loadDraft(${JSON.stringify(oldProjectId)}).then(d => !!d)`);
+    await evaluate(`commitDoc(d => { d.quote.eyebrow = 'NEW DESIGN'; })`);
+    const replaced = await waitFor(() => evaluate(`Promise.all([loadDraft(${JSON.stringify(oldProjectId)}), loadDraft()]).then(([old, latest]) => !old && !!latest && latest.record.doc.quote.eyebrow === 'NEW DESIGN')`), 8000);
+    check('"Start fresh" keeps the old draft until the first change, then replaces it', lastLoadPrompted && fresh.layout === 'classic-3-split' && !fresh.sameProject && oldKeptUntilChange && replaced, JSON.stringify({ ...fresh, oldKeptUntilChange, replaced }));
+
+    await evaluate(`document.getElementById('btnToggleAutosave').click()`);
+    const off = await waitFor(() => evaluate(`loadDraft().then(d => !d && prefs.autosave === false && document.getElementById('btnToggleAutosave').getAttribute('aria-checked') === 'false')`), 5000);
+    await sleep(600); // prefs debounce
+    await load();
+    const noPrompt = !lastLoadPrompted;
+    await evaluate(`commitDoc(d => { d.quote.eyebrow = 'NOT SAVED'; })`);
+    await sleep(1500);
+    const stillEmpty = await evaluate(`loadDraft().then(d => !d)`);
+    await evaluate(`document.getElementById('btnToggleAutosave').click()`);
+    check('autosave off deletes saved designs, stays off after reload, and can be turned back on', off && noPrompt && stillEmpty && await evaluate(`prefs.autosave === true`));
+
+    // ---------- Phase 2: editable copy (.html) ----------
+    await injectTestPhoto();
+    const editable = await evaluate(`(async () => {
+      commitDoc(d => { d.quote.coupleNames = 'Editable Pair'; d.layoutId = 'vertical-2-split'; });
+      await loadImageIntoSlot(await __testPhoto('#c3c', 'copy-photo.png'), 1);
+      window.__expected = ${normalizedDoc};
+      const html = await buildEditableHtml();
+      return { html, expected: window.__expected, projectId: session.projectId };
+    })()`);
+    // Count real elements (the app's own script mentions these tags in comments/selectors).
+    const embeddedParts = html => evaluate(`(() => { const d = new DOMParser().parseFromString(${JSON.stringify(html)}, 'text/html'); return d.querySelectorAll('script#lumiere-embedded-project').length + '/' + d.querySelectorAll('style[data-offline-tailwind]').length; })()`);
+    check('editable copy embeds the project + offline CSS, once', (await embeddedParts(editable.html)) === '1/1' && editable.html.includes('bg-rose-500\\/25') && !editable.html.includes('__testPhoto'), `size ${editable.html.length}`);
+    memoryPages.set('/__editable.html', editable.html);
+    await evaluate(`clearAllDrafts()`);
+    await load({ page: '__editable.html' });
+    const opened = await evaluate(`({ same: ${normalizedDoc} === ${JSON.stringify(editable.expected)}, photo: !!getPhotoImage(doc.photos[1]), projectId: session.projectId, toast: document.getElementById('toastMessage').textContent })`);
+    check('opening the editable copy loads its design and photos', !lastLoadPrompted && opened.same && opened.photo && opened.projectId === editable.projectId && opened.toast.includes('editable copy'), JSON.stringify(opened));
+
+    await evaluate(`commitDoc(d => { d.quote.eyebrow = 'EDITED IN COPY'; })`);
+    await waitFor(() => evaluate(`loadDraft(session.projectId).then(d => !!d && d.record.doc.quote.eyebrow === 'EDITED IN COPY')`), 8000);
+    await load({ page: '__editable.html', restore: 'continue' });
+    const copyPrompt = lastLoadPrompted;
+    check('reopening the editable copy offers its own edits', copyPrompt && await evaluate(`doc.quote.eyebrow === 'EDITED IN COPY' && document.getElementById('restoreTitle').textContent === 'Continue your edits?'`));
+    const reexport = await evaluate(`buildEditableHtml()`);
+    check('re-exporting an editable copy does not duplicate embedded data', (await embeddedParts(reexport)) === '1/1');
+
+    await send('Network.enable');
+    await send('Network.setBlockedURLs', { urls: ['*cdn.tailwindcss.com*', '*fonts.googleapis.com*', '*fonts.gstatic.com*'] });
+    const errorsBeforeOffline = errors.length;
+    await evaluate(`clearAllDrafts()`);
+    const offlineBoot = await load({ page: '__editable.html' });
+    const offline = await evaluate(`({ tailwindLoaded: !!window.tailwind, bg: getComputedStyle(document.body).backgroundColor, header: getComputedStyle(document.querySelector('header')).position, same: ${normalizedDoc} === ${JSON.stringify(editable.expected)} })`);
+    await send('Network.setBlockedURLs', { urls: [] });
+    check('editable copy works with the CDN and fonts blocked (offline styling, no errors)', offlineBoot && !offline.tailwindLoaded && offline.bg === 'rgb(250, 247, 242)' && offline.header === 'sticky' && offline.same && errors.length === errorsBeforeOffline, JSON.stringify(offline));
+
+    await load();
+    await evaluate(`clearAllDrafts()`);
     await load();
 
     // ---------- Phase 0: export lock (now also undo/redo) ----------

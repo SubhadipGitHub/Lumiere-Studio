@@ -13,6 +13,38 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.2.x | Phase 1: state model, undo/redo, saved preferences |
 | 0.3.x | Phase 2: editable downloads + autosave |
 
+## [0.3.0] - 2026-12-01
+
+Take your design with you: save it, reopen it, share an editable copy, and pick up where you left off
+(roadmap Phase 2).
+
+### Added
+- **Save menu** in the header (replaces *Save PNG*) with:
+  - **PNG image**: the current size, as before.
+  - **All sizes pack (.zip)**: the same design as a 9:16 reel, a 4:5 post and a 1:1 square, in one download.
+  - **Project file (.lumiere)**: your original photos (byte for byte) plus every setting. Open it again to keep editing.
+  - **Editable copy (.html)**: one self-contained file that opens the studio with your design in any browser.
+    It's ideal for sharing, and it works offline (fonts fall back when there's no connection).
+  - **Open a project…**: also works by dropping a `.lumiere` file onto the canvas. Opening is undoable.
+- **Autosave**: your design and photos are kept in this browser (IndexedDB) as you work. Next visit, a
+  *Welcome back* card with a preview offers to continue or start fresh. An editable copy remembers its own
+  edits separately. You can switch autosave off in settings, which deletes what was saved.
+- **Drag & drop**: drop a photo onto a panel to place it there, drop several to fill the slots, or drop a project.
+- **Shuffle pattern** (Sparkles tab): a new random sparkle arrangement, saved with the design and undoable.
+
+### Changed
+- Sparkles and film grain are now seeded from the design, so a reopened project renders identically.
+- Photos are kept as their original files (decoded via object URLs) instead of base64 copies, which lowers memory use.
+- PNG downloads are named after the couple (e.g. `aarav-and-diya-9x16.png`).
+
+### Fixed
+- The sample placeholder portraits are decoded before the first frame, so early frames and exports never show empty panels.
+
+### Security
+- Everything loaded from a project, an editable copy or autosave is treated as untrusted: it is migrated to the
+  current schema and rebuilt field by field against allow-lists and slider ranges. Photo paths and ids are
+  validated, and names render as text. Projects from newer versions open with a warning.
+
 ## [0.2.1] - 2026-12-01
 
 ### Added
@@ -72,6 +104,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.3.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/releases/tag/v0.1.0

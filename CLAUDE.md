@@ -7,8 +7,8 @@ animated sparkles, colour grading, Ken Burns motion and a 4-line quote. It expor
 ## Product intent (owner's goals)
 1. **Host on GitHub Pages**, a static site deployed from this repo by `.github/workflows/pages.yml`.
 2. **Version control on GitHub**, with SemVer tags `vX.Y.Z`, `CHANGELOG.md` and the visible `APP_VERSION`.
-3. **Download an editable variant**, a `.lumiere` project file (and later a self-contained HTML) that can be reopened and edited.
-4. **Save the user's preferences in the browser.** Done in v0.2.0 (localStorage). IndexedDB autosave of photos and the design is Phase 2.
+3. **Download an editable variant.** Done in v0.3.0: a `.lumiere` project file, a self-contained editable `.html` copy, and an all-sizes PNG pack.
+4. **Save the user's work in the browser.** Prefs in localStorage (v0.2.0). Design + photos autosaved in IndexedDB (v0.3.0).
 5. **About dialog with credits.** Done in v0.2.1 (see guardrails).
 
 The full review is in [docs/REVIEW.md](docs/REVIEW.md) and the phased plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -44,14 +44,28 @@ docs/REVIEW.md  docs/ROADMAP.md
 When you add a public asset, add it to `PUBLIC_FILES` in `scripts/build-site.sh`. Nothing else in the repo is published.
 
 ## State model (read this before touching the script)
-- **`doc`**: the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects, motion.
-  Decoded images live in `photoAssets` (Map `assetId → HTMLImageElement`), resolved with `getPhotoImage(photo)`.
-  Samples use the ids `sample-0..4`. Assets unreferenced by the doc or the undo history are pruned.
-- **`session`**: transient state, never saved or undone: `activeTab`, `quoteCategory`, `playback{isPlaying, elapsed, lastTimestamp, isRecording}`.
+- **`doc`**: the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects, motion, `seed`.
+  `photoAssets` maps `assetId → { img, blob, url }`. `blob` is the **original uploaded file** (exported byte for byte) and `url` is its
+  object URL (revoked on prune). Resolve images with `getPhotoImage(photo)`. Uploaded ids are `photo-<uuid>`, samples are `sample-0..4`
+  (`{img}` only). Assets referenced by neither the doc nor the undo history are pruned.
+  `doc.seed` drives sparkles (`initParticles(seed)`) and grain jitter via `mulberry32`. **No `Math.random()` in rendering**: same doc + same time = same frame.
+- **`session`**: transient state, never saved or undone: `activeTab`, `quoteCategory`, `projectId` (lineage id linking autosaves to
+  their project or editable copy), `ready` (boot finished), and `playback{isPlaying, elapsed, lastTimestamp, isRecording}`.
 - **`prefs`**: remembered choices in `localStorage['lumiere:prefs']` = `{schemaVersion, prefs}`.
   `DOC_TRACKED_PREFS` lists the prefs that follow a doc field (ratio, font, text colour, tint, filter).
   `lastTab` and `quoteCategory` are set directly. Loaded via `migratePrefs` → `sanitizePrefs` (per-field allow-list).
   Writes are debounced (`setPref`) and flushed on `pagehide`. Storage failures flip `prefsStorageOk` and never throw.
+  `prefs.autosave` (default on) controls IndexedDB autosave; switching it off deletes all drafts.
+
+## Persistence formats (bump `DOC_SCHEMA_VERSION` + add a `DOC_MIGRATIONS` step when `doc` changes shape)
+- **Project manifest** `{format:'lumiere-project', schemaVersion, appVersion, createdAt, projectId, title, doc, assets:[{id,type,path|dataUrl}]}`.
+- **`.lumiere`**: a ZIP (own writer/reader, §4e) with `manifest.json`, `photos/<id>.<ext>` (original bytes) and `README.txt`.
+- **Editable copy**: `PRISTINE_HTML` (captured as the **first statement** of the script) + `<script type=application/json id=lumiere-embedded-project>`
+  (photos as data URLs, `<` escaped) + `<style data-offline-tailwind>` (Tailwind's generated CSS, so it styles itself offline).
+  `ensureTailwindSafelist()` makes the CDN generate JS-only classes. Add any class you toggle from JS to `DYNAMIC_CLASSES`.
+- **Autosave**: IndexedDB `lumiere-studio`. `drafts` is keyed by projectId (max 5) and `assets` by asset id (ArrayBuffers, garbage-collected).
+  Autosave starts only after `restoreOnBoot()` (the "Welcome back" prompt) is answered.
+- Every load path goes through `parseProject()` → `migrateDoc()` → `sanitizeDoc()` (allow-lists, slider ranges, id/path regexes).
 
 **The one rule:** change the design only with `commitDoc(d => { … }, { key, coalesceMs })`. It snapshots for undo,
 merges same-`key` commits (typing: 1 s window; drags/sliders pass `coalesceMs: Infinity` and call `endCoalescing()` on
@@ -63,21 +77,25 @@ New sliders go in `SLIDER_BINDINGS` (`get(d)` / `set(d, v)` / `fmt`). New text f
 | Area | Where |
 |---|---|
 | Head: meta/OG, pinned Tailwind `3.4.17`, theme tokens | L1–50 |
-| Header: logo = About button, undo/redo, settings menu `#settingsMenu`, Save PNG, Export · `#aboutDialog` (`<dialog>`) | ~L150–310 |
-| Control panel `#controlPanel` (5 tabs) · canvas stage · `#playbackBar` | ~L179–630 |
-| §1–3 `LAYOUT_TEMPLATES`, `QUOTE_PRESETS`, `SPARKLE_TINTS`, `FILTER_PRESETS` | ~L660–890 |
-| §4 `createDefaultDoc`, `session` · §4a assets · §4b prefs · §4c `commitDoc`/`undo`/`redo`/`onDocChanged` | ~L891–1175 |
-| §5–7 sample portraits, shapes, renderer (`renderFrame(opts)`; `{poster:true}` = PNG still) | ~L1178–1878 |
-| §8 rAF loop | ~L1879 |
-| §9 UI from state (`SELECT_STYLES`, `SLIDER_BINDINGS`, `syncUIFromState`), §9a slot cards, §9b photo loading, §9c pickers/presets | ~L1925–2258 |
-| §10 canvas drag/wheel (commit with coalescing) | ~L2260 |
-| §11 export: PNG, `setExportLock`, video record/cancel, `visibilitychange` | ~L2335–2510 |
-| §12 toast, history buttons, settings, `bindAllEvents` · §13 `loadCanvasFonts`, bootstrap | ~L2511–end |
+| Header: logo = About button, undo/redo, `#settingsMenu` (incl. autosave switch), `#saveMenu`, Export | ~L150–260 |
+| `#aboutDialog`, `#restoreDialog` (`<dialog>`s), toast | ~L265–360 |
+| Control panel `#controlPanel` (5 tabs) · canvas stage + `#dropOverlay` · `#playbackBar` | ~L367–830 |
+| `PRISTINE_HTML`, `APP_VERSION`, `randomId`/`randomSeed`/`mulberry32`, `escapeHtml` · §1–3 data tables | ~L850–1118 |
+| §4 `createDefaultDoc`, `session` · §4a assets · §4b prefs · §4c `commitDoc`/`undo`/`redo`/`onDocChanged`/`loadDocWithoutHistory` | ~L1119–1419 |
+| §4d `sanitizeDoc`/`migrateDoc` · §4e ZIP · §4f project files, editable copy, import · §4g autosave + `restoreOnBoot` | ~L1420–2150 |
+| §5–7 sample portraits, shapes, renderer (`renderFrame(opts)`; `{poster:true}` = PNG still) | ~L2152–2857 |
+| §8 rAF loop | ~L2858 |
+| §9 UI from state (`SELECT_STYLES`, `SLIDER_BINDINGS`, `syncUIFromState`), §9a slot cards, §9b photo loading, §9c pickers/presets | ~L2904–3237 |
+| §10 canvas drag/wheel (commit with coalescing) | ~L3238 |
+| §11 export: PNG, all-sizes pack, project file, editable copy, `setExportLock`, video record/cancel | ~L3313–3553 |
+| §12 toast, menus, settings/autosave, safelist, drop handling, `bindAllEvents` · §13 fonts + bootstrap | ~L3554–end |
 
 Export mechanics:
 - Video export is **real-time** (MediaRecorder on `canvas.captureStream(30)`). While recording:
   - `setExportLock(true)` makes the panel and playback bar `inert` and disables settings/undo/redo.
   - `commitDoc`, undo and redo all refuse to run.
+- `exportVariantPack()` is the one sanctioned direct `doc` write outside `commitDoc`: it switches `doc.aspectRatio` and restores it
+  synchronously before any paint. `toBlob` snapshots at call time.
 - **Do not clamp `dt` while recording.** Wall-clock time must drive the timeline, or slow devices get a longer, slow-motion file.
 - A hidden tab pauses the recorder, and returning resets `lastTimestamp`.
 
@@ -99,5 +117,7 @@ Export mechanics:
 - Serve: `npx serve .` or `python -m http.server`, then open `http://localhost:…/`.
 - **Test: `node tests/smoke-test.js`** (set `CHROME_PATH` if Chrome isn't at the default path). It must report all checks passing
   before any commit that touches `index.html`. Add checks to it for new behaviour (Phase 3 migrates it to Playwright).
-- Only top-level `let`/`const`/functions are reachable from the test's `Runtime.evaluate` (`doc`, `session`, `prefs`, `undoHistory`, `commitDoc`…).
-  Keep those names stable or update the test.
+- Only top-level `let`/`const`/functions are reachable from the test's `Runtime.evaluate` (`doc`, `session`, `prefs`, `undoHistory`, `commitDoc`,
+  `buildProjectZip`, `importProjectFile`, `loadDraft`, `clearAllDrafts`, `readZip`, `createZip`…). Keep those names stable or update the test.
+- Pixel-comparison tests must warm up first: Chrome moves a canvas from GPU to CPU rasterisation after a few `getImageData` reads,
+  which changes anti-aliasing slightly.

@@ -60,7 +60,7 @@ cat > "$OUT/releases/index.html" <<EOF
     h1 { font:700 34px/1.1 Georgia,"Times New Roman",serif; margin:0; }
     .sub { color:var(--muted); margin:8px 0 28px; }
     ul { list-style:none; padding:0; margin:0; background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
-    li { display:grid; grid-template-columns:88px 1fr auto auto; gap:12px; align-items:center; padding:14px 18px; border-top:1px solid var(--line); }
+    li { display:grid; grid-template-columns:150px 1fr auto auto; gap:12px; align-items:center; padding:14px 18px; border-top:1px solid var(--line); }
     li:first-child { border-top:0; }
     .v { font:600 14px ui-monospace,Consolas,monospace; color:var(--gold); text-decoration:none; }
     .t { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }

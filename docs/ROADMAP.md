@@ -57,15 +57,17 @@ Tick boxes as items ship and note the release tag beside each phase.
 ## Phase 2: Editable downloads + autosave (target `v0.3.0`)
 *Goal: owner goal #3, the "download a cool editable variant" feature.*
 
-- [ ] `schema.js`: `ProjectDoc` validator + `migrate()` chain. `SCHEMA_VERSION = 1`
-- [ ] Seeded PRNG for particles/grain, with `seed` stored in the doc (#21), so reopened projects render identically
-- [ ] **Export `.lumiere`**: ZIP (JSZip, pinned) with `manifest.json` + original photo bytes
-- [ ] **Import `.lumiere`**: button + drag-and-drop onto the canvas. Validate, migrate, escape. Version-mismatch message
-- [ ] IndexedDB autosave of the current doc + photo Blobs. "Continue your last design?" on load. `navigator.storage.persist()`
-- [ ] **Variant pack**: export 9:16 + 4:5 + 1:1 PNGs as a ZIP from one design
-- [ ] **Editable HTML**: download a self-contained `.html` with the embedded project that opens pre-loaded and works offline
+- [x] §4d `sanitizeDoc()` + `migrateDoc()` chain, `DOC_SCHEMA_VERSION = 1`. It rebuilds untrusted input field by field (allow-lists, slider ranges, asset-id regex)
+- [x] Seeded PRNG (`mulberry32`) for particles and grain jitter, with `doc.seed` (#21). Shuffle button. A determinism check runs in the smoke test
+- [x] **Export `.lumiere`**: ZIP with `manifest.json` + original photo bytes + README. *Changed: a dependency-free ZIP writer/reader (§4e; stored entries, deflate read via `DecompressionStream`) instead of JSZip*
+- [x] **Import `.lumiere`**: Save menu + drop onto the canvas. Undoable. Clear messages for not-a-project, damaged, partial and newer-version files
+- [x] IndexedDB autosave (drafts keyed by projectId, max 5, photo GC, thumbnail). "Welcome back" prompt. `navigator.storage.persist()`. Autosave switch in settings
+- [x] **Variant pack**: 9:16 + 4:5 + 1:1 PNGs as a ZIP
+- [x] **Editable HTML**: self-contained copy, project embedded as JSON. Offline styling via embedded Tailwind CSS (plus a safelist). Remembers its own edits
+- [x] Bonus: drop a single photo onto a specific panel. Photos held as original Blobs + object URLs (helps #11)
+- [x] Smoke test: 53 checks (round-trip byte equality, tampered/foreign/newer files, size pack dimensions, autosave/restore/start-fresh/off, editable copy online + offline)
 
-**Done when:** export → import round-trips the `doc` exactly, and an editable HTML opened from the Downloads folder renders the same design.
+**Done when:** export → import round-trips the `doc` exactly, and an editable HTML opened from the Downloads folder renders the same design. ✅ Verified (offline too).
 
 ---
 
