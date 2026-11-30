@@ -1,5 +1,8 @@
 # Lumière Studio — Design & Architecture Review
 
+> **Status:** Phase 0 (v0.1.0) fixed #1, #3, #5, #6, #7, #9, #10, #13, #16, #19, #24 and the interim part of #4.
+> Line numbers below refer to the original file (the baseline commit), not the current `index.html`.
+
 **Reviewed:** 2026-12-01 · **Subject:** `source_code/Lumiere Pre-Wedding Reel Studio.html` (2,316 lines, single file)
 **Lens:** senior product designer and senior front-end architect, reviewing against the target of a public
 GitHub Pages app with versioned releases, editable project downloads and browser-saved preferences.
@@ -47,7 +50,7 @@ Severity: **P0** blocks shipping · **P1** clearly wrong behaviour users will hi
 | # | Issue | Where | Failure scenario |
 |---|---|---|---|
 | 1 | **Video export never finishes if paused.** Stopping depends on `elapsed >= duration`, and the play/pause button still works during recording. | L1610–1619, L2265 | Start Export → press Pause. `elapsed` freezes, MediaRecorder records a still frame forever, and no file is ever saved. Replay or scrubbing during export likewise stretches or corrupts the clip. |
-| 2 | **WebM output on Chrome/Firefox (desktop and Android).** The MP4 path only works where `video/mp4;codecs=avc1` recording is supported. | L1954–1971 | A user downloads a `.webm` "reel" that Instagram's app and many phones won't import. That is the core job of the product. |
+| 2 | **WebM output where MP4 recording isn't supported (notably Firefox and older Chromium).** The MP4 path only works where `video/mp4;codecs=avc1` recording is supported. *Update 2026-12-01: current desktop Chrome produced an MP4 in testing. Since v0.1.0 the WebM case warns the user.* | L1954–1971 | A user downloads a `.webm` "reel" that Instagram's app and many phones won't import. That is the core job of the product. |
 | 3 | **Self-XSS via file name.** `p.name` comes from `file.name` and is interpolated into `innerHTML`. | L1662, L1741 | A file named `<img src=x onerror=alert(1)>.jpg` runs script. This becomes a real XSS once project files (which carry names) can be shared and imported. |
 | 4 | **Tailwind Play CDN in production.** It is unpinned, runs the JIT in the browser, Tailwind documents it as not for production, and it can't use SRI. | L7 | Upstream changes can break or alter the UI with no deploy on our side. It also causes a flash of unstyled content and a console warning. |
 
@@ -77,7 +80,7 @@ Severity: **P0** blocks shipping · **P1** clearly wrong behaviour users will hi
 | 21 | `Math.random()` particles and grain mean renders aren't reproducible. That blocks visual tests and "reopen project, get identical output". | L967–984, L1350 |
 | 22 | The reel doesn't loop seamlessly. Zoom and text fade snap back at the end, which shows as a jump-cut when Instagram auto-loops. | L1043–1072 |
 | 23 | Header copy says "8 sparkle styles" (7 + None). The hint pill says "scroll wheel" on touch devices. | L103, L548 |
-| 24 | Placeholders use what look like real names. Confirm before publishing publicly. | L291, L797 |
+| 24 | A placeholder and a Bengali preset used real personal names. *Fixed in v0.1.0: replaced with fictional names.* | L291, L797 |
 | 25 | The default colour grade is "Warm Golden Hour" while the copy promises "Original photo untouched". It reads as contradictory. | L865, L175, L1663 |
 | 26 | Hit-test and render each call `template.getRects` separately. That's harmless now but would drift if layouts gain randomness. | L1583, L1856 |
 

@@ -4,7 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lumière — Pre-Wedding Collage & Reel Studio</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="description" content="Turn your pre-wedding photos into an editorial collage and a sparkling Instagram reel, right in your browser. Your photos never leave your device." />
+  <meta name="theme-color" content="#1C1917" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Lumière — Pre-Wedding Collage & Reel Studio" />
+  <meta property="og:description" content="Editorial collages, sparkles and cinematic motion for your pre-wedding reel. 100% in-browser and private." />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <!-- Pinned Tailwind Play CDN (interim until the Phase 3 build step). Do not unpin. -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Editorial, Calligraphy & Bengali Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -99,6 +107,7 @@
         <div class="flex items-center gap-2">
           <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-charcoal leading-none">Lumière Studio</h1>
           <span class="hidden sm:inline-block text-[10px] uppercase tracking-widest font-semibold px-2 py-0.5 rounded-full bg-sand text-champagne border border-champagne/30">Pre-Wedding Reel Creator</span>
+          <span id="appVersion" class="text-[10px] font-mono text-warmGray" title="App version"></span>
         </div>
         <p class="text-[11px] text-warmGray hidden md:block">100% original photo preservation • 10 layouts • 8 sparkle styles • Multi-line custom quotes</p>
       </div>
@@ -122,11 +131,14 @@
   </header>
 
   <!-- Toast Notification Banner -->
-  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+  <div id="toastBanner" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
     <div class="bg-charcoal text-cream px-4 py-3 rounded-2xl shadow-xl border border-champagne/40 flex items-center gap-3 max-w-sm">
-      <div class="w-7 h-7 rounded-full bg-champagne/20 text-champagneLight flex items-center justify-center shrink-0">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+      <div id="toastIconWrap" class="w-7 h-7 rounded-full bg-champagne/20 text-champagneLight flex items-center justify-center shrink-0">
+        <svg id="toastIconSuccess" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <svg id="toastIconError" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v5m0 3.5v.01M10.3 3.9L2.4 17.5A2 2 0 004.1 20.5h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" />
         </svg>
       </div>
       <p id="toastMessage" class="text-xs sm:text-sm font-medium leading-snug"></p>
@@ -137,7 +149,7 @@
   <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
     <!-- LEFT / BOTTOM CONTROL DRAWER -->
-    <aside class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:h-[calc(100vh-61px)]">
+    <aside id="controlPanel" class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:h-[calc(100vh-61px)]">
       <!-- Category Navigation Tabs -->
       <nav class="grid grid-cols-5 border-b border-stone-200 bg-sand/50 p-1.5 gap-1 shrink-0" role="tablist">
         <button data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
@@ -288,7 +300,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-semibold text-warmGray mb-1">3. Couple Names / Signature</label>
-                <input id="coupleNamesInput" type="text" value="Aarav & Diya" placeholder="e.g., Ishaan & Mohini" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne" />
+                <input id="coupleNamesInput" type="text" value="Aarav & Diya" placeholder="e.g., Rahul & Priya" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne" />
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-warmGray mb-1">4. Date / Venue Subtitle</label>
@@ -563,12 +575,14 @@
               <div id="recordProgressBar" class="h-full bg-champagneLight w-0 transition-all duration-100"></div>
             </div>
             <span id="recordTimeLabel" class="text-[11px] font-mono text-stone-300">0.0s / 8.0s</span>
+            <span class="text-[10px] text-stone-400">Keep this tab open until it finishes</span>
+            <button id="btnCancelExport" type="button" class="pointer-events-auto mt-1 px-3 py-1 rounded-lg text-[11px] font-semibold bg-stone-700 hover:bg-stone-600 text-cream border border-stone-500 transition">Cancel export</button>
           </div>
         </div>
       </div>
 
       <!-- Playback & Timeline Bar -->
-      <div class="mt-4 w-full max-w-[390px] bg-white/95 backdrop-blur border border-stone-200/90 rounded-2xl p-2.5 shadow-sm flex items-center gap-3">
+      <div id="playbackBar" class="mt-4 w-full max-w-[390px] bg-white/95 backdrop-blur border border-stone-200/90 rounded-2xl p-2.5 shadow-sm flex items-center gap-3">
         <button id="btnPlayPause" class="w-9 h-9 rounded-xl bg-charcoal text-cream hover:bg-stone-800 flex items-center justify-center shrink-0 transition" title="Play / Pause">
           <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <svg id="iconPlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
@@ -601,6 +615,20 @@
      * - 4-Layer Custom Quote Composer (Eyebrow, Multi-line Main Quote, Couple Names, Date/Venue)
      * - 5 Text Backdrop styles & Categorized Emotional/Countdown/Bengali Quote Presets
      */
+
+    // Bump on every release tag and add a CHANGELOG.md entry (SemVer).
+    const APP_VERSION = '0.1.0';
+
+    // Every user-supplied string (file names, quote text, imported data) must go through this
+    // before it reaches innerHTML.
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
     // --- 1. EXPANDED LAYOUT TEMPLATES (10 CURATED DESIGNS) ---
 
@@ -1041,6 +1069,8 @@
     // --- 7. RENDERING PIPELINE ---
 
     function getMotionTransform(slotIndex, progress) {
+      // Poster renders (PNG snapshot) pass null: show the user's framing with no Ken Burns offset.
+      if (progress === null) return { animScale: 1, animPanX: 0, animPanY: 0 };
       const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
       const maxZoom = state.motion.zoomIntensity;
       let animScale = 1;
@@ -1376,7 +1406,7 @@
       return finalLines;
     }
 
-    function drawEmotionalTypography(w, h, elapsedSec) {
+    function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
       const eyebrow = state.quote.eyebrow.trim();
       const headline = state.quote.headline.trim();
       const coupleNames = state.quote.coupleNames.trim();
@@ -1387,7 +1417,7 @@
       let alpha1 = 1, alpha2 = 1, alpha3 = 1;
       let offsetY1 = 0, offsetY2 = 0, offsetY3 = 0;
 
-      if (state.motion.textFade) {
+      if (state.motion.textFade && !isPoster) {
         const easeOut = t => 1 - Math.pow(1 - t, 3);
         const p1 = easeOut(Math.min(1, Math.max(0, elapsedSec / 0.9)));
         const p2 = easeOut(Math.min(1, Math.max(0, (elapsedSec - 0.3) / 1.0)));
@@ -1544,11 +1574,13 @@
       ctx.restore();
     }
 
-    function renderFrame() {
+    // opts.poster: still frame for PNG export (fully visible text, no motion offset).
+    function renderFrame(opts = {}) {
+      const isPoster = !!opts.poster;
       const w = canvas.width;
       const h = canvas.height;
       const duration = state.motion.duration;
-      const progress = Math.min(1, state.playback.elapsed / duration);
+      const progress = isPoster ? null : Math.min(1, state.playback.elapsed / duration);
 
       const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
 
@@ -1595,7 +1627,7 @@
       drawAtmosphereEffects(w, h, state.playback.elapsed);
 
       // 4. Emotional Multi-Line Typography
-      drawEmotionalTypography(w, h, state.playback.elapsed);
+      drawEmotionalTypography(w, h, state.playback.elapsed, isPoster);
     }
 
     // --- 8. ANIMATION LOOP ---
@@ -1604,7 +1636,11 @@
       if (!state.playback.lastTimestamp) {
         state.playback.lastTimestamp = timestamp;
       }
-      const dt = (timestamp - state.playback.lastTimestamp) / 1000;
+      // Export records in real time, so wall-clock time must drive the timeline (clamping would turn
+      // slow frames into a longer, slow-motion video). Preview is clamped to avoid visible jumps.
+      // Hidden tabs are handled in the visibilitychange listener, which restarts the clock.
+      const rawDt = Math.max(0, (timestamp - state.playback.lastTimestamp) / 1000);
+      const dt = state.playback.isRecording ? rawDt : Math.min(rawDt, 0.25);
       state.playback.lastTimestamp = timestamp;
 
       if (state.playback.isPlaying) {
@@ -1657,9 +1693,9 @@
         card.innerHTML = `
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${thumbSrc}" alt="Slot ${i + 1}" class="w-12 h-12 rounded-xl object-cover border border-stone-300 bg-stone-200 shrink-0" />
+              <img src="${escapeHtml(thumbSrc)}" alt="Slot ${i + 1}" class="w-12 h-12 rounded-xl object-cover border border-stone-300 bg-stone-200 shrink-0" />
               <div class="min-w-0">
-                <div class="text-xs font-bold text-charcoal truncate">Slot ${i + 1}: ${p.name}</div>
+                <div class="text-xs font-bold text-charcoal truncate">Slot ${i + 1}: ${escapeHtml(p.name)}</div>
                 <div class="text-[11px] text-warmGray">Original photo untouched</div>
               </div>
             </div>
@@ -1732,10 +1768,26 @@
       });
     }
 
+    function reportImageLoadFailure(file) {
+      const isHeic = /\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type);
+      showToast(
+        isHeic
+          ? `"${file.name}" is a HEIC photo this browser can't open. Convert it to JPG, or use Safari.`
+          : `Couldn't open "${file.name}". Please choose a JPG, PNG or WebP image.`,
+        'error'
+      );
+    }
+
     function loadImageIntoSlot(file, slotIndex) {
+      if (file.type && !file.type.startsWith('image/')) {
+        showToast(`"${file.name}" isn't an image file.`, 'error');
+        return;
+      }
       const reader = new FileReader();
+      reader.onerror = () => reportImageLoadFailure(file);
       reader.onload = (ev) => {
         const img = new Image();
+        img.onerror = () => reportImageLoadFailure(file);
         img.onload = () => {
           state.photos[slotIndex].img = img;
           state.photos[slotIndex].name = file.name.replace(/\.[^/.]+$/, '');
@@ -1763,10 +1815,10 @@
         }`;
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-bold text-charcoal">${tpl.name}</span>
+            <span class="text-xs font-bold text-charcoal">${escapeHtml(tpl.name)}</span>
             <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sand text-champagne">${tpl.slotsCount}P</span>
           </div>
-          <div class="text-[11px] text-warmGray mt-0.5 leading-snug">${tpl.desc}</div>
+          <div class="text-[11px] text-warmGray mt-0.5 leading-snug">${escapeHtml(tpl.desc)}</div>
         `;
         btn.addEventListener('click', () => {
           state.layoutId = tpl.id;
@@ -1776,6 +1828,9 @@
         container.appendChild(btn);
       });
     }
+
+    const BENGALI_FONT = "'Noto Serif Bengali', serif";
+    let fontBeforeBengaliPreset = null; // set only while a Bengali preset's auto font switch is in effect
 
     let activeQuoteCategory = 'All';
     function renderQuotePresetsUI() {
@@ -1790,11 +1845,11 @@
         btn.className = 'p-2.5 rounded-xl bg-cream hover:bg-sand border border-stone-200/80 text-left transition group';
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[9px] uppercase tracking-widest font-bold text-champagne">${preset.eyebrow}</span>
-            <span class="text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white text-warmGray border border-stone-200 shrink-0">${preset.category}</span>
+            <span class="text-[9px] uppercase tracking-widest font-bold text-champagne">${escapeHtml(preset.eyebrow)}</span>
+            <span class="text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white text-warmGray border border-stone-200 shrink-0">${escapeHtml(preset.category)}</span>
           </div>
-          <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${preset.headline}</div>
-          <div class="text-[11px] text-warmGray truncate mt-0.5">${preset.names} • ${preset.subcaption}</div>
+          <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${escapeHtml(preset.headline)}</div>
+          <div class="text-[11px] text-warmGray truncate mt-0.5">${escapeHtml(preset.names)} • ${escapeHtml(preset.subcaption)}</div>
         `;
         btn.addEventListener('click', () => {
           state.quote.eyebrow = preset.eyebrow;
@@ -1807,10 +1862,18 @@
           document.getElementById('coupleNamesInput').value = preset.names;
           document.getElementById('subcaptionInput').value = preset.subcaption;
 
+          // Bengali presets switch to the Bengali font; the next non-Bengali preset restores
+          // the user's previous font, unless they picked a font themselves in between.
           if (preset.category === 'Bengali') {
-            state.quote.fontFamily = "'Noto Serif Bengali', serif";
-            document.getElementById('fontFamilySelect').value = "'Noto Serif Bengali', serif";
+            if (state.quote.fontFamily !== BENGALI_FONT) {
+              fontBeforeBengaliPreset = state.quote.fontFamily;
+              state.quote.fontFamily = BENGALI_FONT;
+            }
+          } else if (fontBeforeBengaliPreset && state.quote.fontFamily === BENGALI_FONT) {
+            state.quote.fontFamily = fontBeforeBengaliPreset;
+            fontBeforeBengaliPreset = null;
           }
+          document.getElementById('fontFamilySelect').value = state.quote.fontFamily;
           state.playback.elapsed = 0;
           showToast(`Applied ${preset.category} quote preset`);
         });
@@ -1864,6 +1927,7 @@
     }
 
     function handlePointerDown(e) {
+      if (state.playback.isRecording) return;
       const pos = getCanvasCoordinates(e);
       const hit = findSlotAtPoint(pos);
       if (hit) {
@@ -1905,6 +1969,7 @@
     }
 
     function handleCanvasWheel(e) {
+      if (state.playback.isRecording) return;
       e.preventDefault();
       const pos = getCanvasCoordinates(e);
       const hit = findSlotAtPoint(pos);
@@ -1923,33 +1988,85 @@
 
     let mediaRecorder = null;
     let recordedChunks = [];
+    let exportCancelled = false;
+    let recordProgressTimer = null;
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
 
     function exportSnapshotPNG() {
+      if (state.playback.isRecording) return;
       try {
-        renderFrame();
-        const dataUrl = canvas.toDataURL('image/png', 1.0);
-        const link = document.createElement('a');
-        link.download = `lumiere-prewedding-${Date.now()}.png`;
-        link.href = dataUrl;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        showToast('High-resolution PNG snapshot saved!');
+        // Poster frame: the user's own framing and fully visible text, whatever the playhead is.
+        // toBlob snapshots the bitmap synchronously, so the next live frame can't leak in.
+        renderFrame({ poster: true });
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            showToast('Unable to save the snapshot in this browser.', 'error');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          triggerDownload(url, `lumiere-prewedding-${Date.now()}.png`);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast('High-resolution PNG snapshot saved!');
+        }, 'image/png');
       } catch (err) {
-        showToast('Unable to save snapshot in this browser environment.');
+        showToast('Unable to save the snapshot in this browser.', 'error');
       }
+    }
+
+    // While exporting, everything that could change the recorded frames is made inert.
+    function setExportLock(locked) {
+      ['controlPanel', 'playbackBar'].forEach(id => {
+        const el = document.getElementById(id);
+        el.toggleAttribute('inert', locked);
+        el.classList.toggle('opacity-50', locked);
+        el.classList.toggle('pointer-events-none', locked);
+      });
+      const snapBtn = document.getElementById('btnSnapshot');
+      snapBtn.disabled = locked;
+      snapBtn.classList.toggle('opacity-50', locked);
+
+      document.getElementById('recordingOverlay').classList.toggle('hidden', !locked);
+      document.getElementById('exportBtnText').textContent = locked ? 'Cancel Export' : 'Export Video';
+      const dot = document.getElementById('recordDot');
+      dot.classList.toggle('animate-ping', locked);
+      dot.classList.toggle('bg-rose-500', locked);
+      if (!locked) {
+        document.getElementById('recordProgressBar').style.width = '0%';
+      }
+    }
+
+    function updateRecordProgress() {
+      const pct = Math.min(100, (state.playback.elapsed / state.motion.duration) * 100);
+      document.getElementById('recordProgressBar').style.width = `${pct}%`;
+      document.getElementById('recordTimeLabel').textContent =
+        `${state.playback.elapsed.toFixed(1)}s / ${state.motion.duration.toFixed(1)}s`;
+    }
+
+    function finishRecording() {
+      state.playback.isRecording = false;
+      clearInterval(recordProgressTimer);
+      recordProgressTimer = null;
+      setExportLock(false);
     }
 
     function startVideoRecording() {
       if (state.playback.isRecording) return;
 
       if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
-        showToast('Video recording is not supported in this browser. Try Save PNG instead.');
+        showToast('Video recording is not supported in this browser. Try Save PNG instead.', 'error');
         return;
       }
 
+      let supportedMime = '';
       try {
-        recordedChunks = [];
         const stream = canvas.captureStream(30);
         const mimeTypes = [
           'video/mp4;codecs=avc1',
@@ -1957,60 +2074,62 @@
           'video/webm;codecs=vp8',
           'video/webm'
         ];
-        const supportedMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
-
+        supportedMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
         mediaRecorder = supportedMime
           ? new MediaRecorder(stream, { mimeType: supportedMime, videoBitsPerSecond: 7000000 })
           : new MediaRecorder(stream);
-
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-        };
-
-        mediaRecorder.onstop = () => {
-          const ext = supportedMime.includes('mp4') ? 'mp4' : 'webm';
-          const blob = new Blob(recordedChunks, { type: supportedMime || 'video/webm' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `lumiere-prewedding-reel-${Date.now()}.${ext}`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-          state.playback.isRecording = false;
-          document.getElementById('recordingOverlay').classList.add('hidden');
-          document.getElementById('exportBtnText').textContent = 'Export Video';
-          document.getElementById('recordDot').classList.remove('animate-ping', 'bg-rose-500');
-          showToast(`Your ${state.motion.duration}s pre-wedding video reel is ready!`);
-        };
-
-        state.playback.elapsed = 0;
-        state.playback.isPlaying = true;
-        state.playback.isRecording = true;
-        updatePlayPauseIcons();
-
-        document.getElementById('recordingOverlay').classList.remove('hidden');
-        document.getElementById('exportBtnText').textContent = 'Recording...';
-        document.getElementById('recordDot').classList.add('animate-ping', 'bg-rose-500');
-
-        mediaRecorder.start(100);
-
-        const progressInterval = setInterval(() => {
-          if (!state.playback.isRecording) {
-            clearInterval(progressInterval);
-            return;
-          }
-          const pct = Math.min(100, (state.playback.elapsed / state.motion.duration) * 100);
-          document.getElementById('recordProgressBar').style.width = `${pct}%`;
-          document.getElementById('recordTimeLabel').textContent = `${state.playback.elapsed.toFixed(1)}s / ${state.motion.duration.toFixed(1)}s`;
-        }, 80);
-
       } catch (err) {
-        state.playback.isRecording = false;
-        showToast('Could not start video encoder. Try Save PNG instead.');
+        showToast('Could not start the video encoder. Try Save PNG instead.', 'error');
+        return;
       }
+
+      recordedChunks = [];
+      exportCancelled = false;
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onerror = () => {
+        exportCancelled = true;
+        showToast('Video export failed in this browser. Try again, or use Save PNG.', 'error');
+        stopVideoRecording();
+      };
+
+      mediaRecorder.onstop = () => {
+        mediaRecorder.stream.getTracks().forEach(track => track.stop());
+        finishRecording();
+        if (exportCancelled) {
+          recordedChunks = [];
+          return;
+        }
+        const ext = supportedMime.includes('mp4') ? 'mp4' : 'webm';
+        const blob = new Blob(recordedChunks, { type: supportedMime || 'video/webm' });
+        recordedChunks = [];
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, `lumiere-prewedding-reel-${Date.now()}.${ext}`);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast(ext === 'mp4'
+          ? `Your ${state.motion.duration}s pre-wedding reel (MP4) is ready!`
+          : `Your ${state.motion.duration}s reel is ready as WebM. Some apps (e.g. Instagram) need MP4, so you may have to convert it.`);
+      };
+
+      state.playback.elapsed = 0;
+      state.playback.isPlaying = true;
+      state.playback.isRecording = true;
+      updatePlayPauseIcons();
+      syncTimelineUI();
+      setExportLock(true);
+      updateRecordProgress();
+
+      try {
+        mediaRecorder.start(100);
+      } catch (err) {
+        finishRecording();
+        showToast('Could not start the video encoder. Try Save PNG instead.', 'error');
+        return;
+      }
+      recordProgressTimer = setInterval(updateRecordProgress, 80);
     }
 
     function stopVideoRecording() {
@@ -2019,17 +2138,44 @@
       }
     }
 
+    function cancelVideoRecording() {
+      if (!state.playback.isRecording) return;
+      exportCancelled = true;
+      stopVideoRecording();
+      showToast('Video export cancelled.');
+    }
+
+    // rAF stops in hidden tabs. Restart the clock on return so the timeline doesn't jump, and pause
+    // the encoder while hidden so an export doesn't get a frozen segment.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) state.playback.lastTimestamp = 0;
+      if (!state.playback.isRecording || !mediaRecorder) return;
+      if (document.hidden && mediaRecorder.state === 'recording') {
+        mediaRecorder.pause();
+      } else if (!document.hidden && mediaRecorder.state === 'paused') {
+        mediaRecorder.resume();
+      }
+    });
+
     // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
 
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, type = 'success') {
       const banner = document.getElementById('toastBanner');
+      const isError = type === 'error';
       document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIconSuccess').classList.toggle('hidden', isError);
+      document.getElementById('toastIconError').classList.toggle('hidden', !isError);
+      const iconWrap = document.getElementById('toastIconWrap');
+      iconWrap.classList.toggle('bg-rose-500/25', isError);
+      iconWrap.classList.toggle('text-rose-300', isError);
+      iconWrap.classList.toggle('bg-champagne/20', !isError);
+      iconWrap.classList.toggle('text-champagneLight', !isError);
       banner.classList.remove('translate-y-24', 'opacity-0');
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         banner.classList.add('translate-y-24', 'opacity-0');
-      }, 3200);
+      }, isError ? 6000 : 3200);
     }
 
     function updatePlayPauseIcons() {
@@ -2042,6 +2188,42 @@
         iconPause.classList.add('hidden');
         iconPlay.classList.remove('hidden');
       }
+    }
+
+    // Slider <-> state bindings: the single place for each slider's scale factor and label format.
+    // Values are in slider units (e.g. 0-100 for a 0-1 state value).
+    const pct = v => `${v}%`;
+    const px = v => `${v}px`;
+    const SLIDER_BINDINGS = [
+      { id: 'borderWidthSlider', label: 'borderWidthVal', get: () => state.borderWidth, set: v => { state.borderWidth = v; }, fmt: px },
+      { id: 'cornerRadiusSlider', label: 'cornerRadiusVal', get: () => state.cornerRadius, set: v => { state.cornerRadius = v; }, fmt: px },
+      { id: 'textPosYSlider', label: 'textPosYVal', get: () => state.quote.posY * 100, set: v => { state.quote.posY = v / 100; }, fmt: pct },
+      { id: 'fontSizeSlider', label: 'fontSizeVal', get: () => state.quote.sizeScale * 100, set: v => { state.quote.sizeScale = v / 100; }, fmt: pct },
+      { id: 'letterSpacingSlider', label: 'letterSpacingVal', get: () => state.quote.letterSpacing, set: v => { state.quote.letterSpacing = v; }, fmt: px },
+      { id: 'textGlowSlider', label: 'textGlowVal', get: () => state.quote.glow * 100, set: v => { state.quote.glow = v / 100; }, fmt: pct },
+      { id: 'particleCountSlider', label: 'particleCountVal', get: () => state.effects.particleCount, set: v => { state.effects.particleCount = v; }, fmt: String },
+      { id: 'sparkleSizeSlider', label: 'sparkleSizeVal', get: () => state.effects.sparkleSize * 100, set: v => { state.effects.sparkleSize = v / 100; }, fmt: pct },
+      { id: 'lightLeakSlider', label: 'lightLeakVal', get: () => state.effects.lightLeak * 100, set: v => { state.effects.lightLeak = v / 100; }, fmt: pct },
+      { id: 'vignetteSlider', label: 'vignetteVal', get: () => state.effects.vignette * 100, set: v => { state.effects.vignette = v / 100; }, fmt: pct },
+      { id: 'grainSlider', label: 'grainVal', get: () => state.effects.grain * 100, set: v => { state.effects.grain = v / 100; }, fmt: pct },
+      { id: 'zoomIntensitySlider', label: 'zoomIntensityVal', get: () => state.motion.zoomIntensity * 100, set: v => { state.motion.zoomIntensity = v / 100; }, fmt: pct }
+    ];
+
+    // Push state into the form controls so the UI can never disagree with the canvas.
+    // (Button-group selection styles are still static HTML; full UI-from-state is Phase 1.)
+    function syncFormFromState() {
+      document.getElementById('eyebrowInput').value = state.quote.eyebrow;
+      document.getElementById('headlineInput').value = state.quote.headline;
+      document.getElementById('coupleNamesInput').value = state.quote.coupleNames;
+      document.getElementById('subcaptionInput').value = state.quote.subcaption;
+      document.getElementById('fontFamilySelect').value = state.quote.fontFamily;
+      document.getElementById('textBackdropSelect').value = state.quote.backdropStyle;
+      document.getElementById('textFadeToggle').checked = state.motion.textFade;
+      SLIDER_BINDINGS.forEach(binding => {
+        const value = Math.round(binding.get());
+        document.getElementById(binding.id).value = value;
+        document.getElementById(binding.label).textContent = binding.fmt(value);
+      });
     }
 
     function bindAllEvents() {
@@ -2065,6 +2247,7 @@
       document.getElementById('batchUploadInput').addEventListener('change', (e) => {
         const files = Array.from(e.target.files).slice(0, 5);
         files.forEach((file, idx) => loadImageIntoSlot(file, idx));
+        e.target.value = ''; // allow re-selecting the same files
       });
 
       // Aspect Ratio Buttons
@@ -2081,17 +2264,16 @@
         });
       });
 
-      // Border Width, Corner Radius & Frame Color
-      document.getElementById('borderWidthSlider').addEventListener('input', (e) => {
-        state.borderWidth = Number(e.target.value);
-        document.getElementById('borderWidthVal').textContent = `${state.borderWidth}px`;
+      // All global range sliders (see SLIDER_BINDINGS)
+      SLIDER_BINDINGS.forEach(binding => {
+        document.getElementById(binding.id).addEventListener('input', (e) => {
+          const raw = Number(e.target.value);
+          binding.set(raw);
+          document.getElementById(binding.label).textContent = binding.fmt(raw);
+        });
       });
 
-      document.getElementById('cornerRadiusSlider').addEventListener('input', (e) => {
-        state.cornerRadius = Number(e.target.value);
-        document.getElementById('cornerRadiusVal').textContent = `${state.cornerRadius}px`;
-      });
-
+      // Frame Color
       document.querySelectorAll('#frameColorSwatches button').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#frameColorSwatches button').forEach(b => b.classList.remove('border-2', 'border-champagneLight'));
@@ -2141,6 +2323,7 @@
 
       document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
         state.quote.fontFamily = e.target.value;
+        fontBeforeBengaliPreset = null; // an explicit choice wins over the preset auto-switch
       });
 
       document.getElementById('textBackdropSelect').addEventListener('change', (e) => {
@@ -2153,26 +2336,6 @@
           btn.classList.add('border-2', 'border-charcoal');
           state.quote.color = btn.dataset.color;
         });
-      });
-
-      document.getElementById('textPosYSlider').addEventListener('input', (e) => {
-        state.quote.posY = Number(e.target.value) / 100;
-        document.getElementById('textPosYVal').textContent = `${e.target.value}%`;
-      });
-
-      document.getElementById('fontSizeSlider').addEventListener('input', (e) => {
-        state.quote.sizeScale = Number(e.target.value) / 100;
-        document.getElementById('fontSizeVal').textContent = `${e.target.value}%`;
-      });
-
-      document.getElementById('letterSpacingSlider').addEventListener('input', (e) => {
-        state.quote.letterSpacing = Number(e.target.value);
-        document.getElementById('letterSpacingVal').textContent = `${e.target.value}px`;
-      });
-
-      document.getElementById('textGlowSlider').addEventListener('input', (e) => {
-        state.quote.glow = Number(e.target.value) / 100;
-        document.getElementById('textGlowVal').textContent = `${e.target.value}%`;
       });
 
       // Sparkle Styles & Tints
@@ -2198,31 +2361,6 @@
           btn.classList.remove('border', 'border-stone-200', 'font-medium', 'text-warmGray');
           state.effects.sparkleTint = btn.dataset.tint;
         });
-      });
-
-      document.getElementById('particleCountSlider').addEventListener('input', (e) => {
-        state.effects.particleCount = Number(e.target.value);
-        document.getElementById('particleCountVal').textContent = e.target.value;
-      });
-
-      document.getElementById('sparkleSizeSlider').addEventListener('input', (e) => {
-        state.effects.sparkleSize = Number(e.target.value) / 100;
-        document.getElementById('sparkleSizeVal').textContent = `${e.target.value}%`;
-      });
-
-      document.getElementById('lightLeakSlider').addEventListener('input', (e) => {
-        state.effects.lightLeak = Number(e.target.value) / 100;
-        document.getElementById('lightLeakVal').textContent = `${e.target.value}%`;
-      });
-
-      document.getElementById('vignetteSlider').addEventListener('input', (e) => {
-        state.effects.vignette = Number(e.target.value) / 100;
-        document.getElementById('vignetteVal').textContent = `${e.target.value}%`;
-      });
-
-      document.getElementById('grainSlider').addEventListener('input', (e) => {
-        state.effects.grain = Number(e.target.value) / 100;
-        document.getElementById('grainVal').textContent = `${e.target.value}%`;
       });
 
       // Motion & Duration
@@ -2252,28 +2390,30 @@
         });
       });
 
-      document.getElementById('zoomIntensitySlider').addEventListener('input', (e) => {
-        state.motion.zoomIntensity = Number(e.target.value) / 100;
-        document.getElementById('zoomIntensityVal').textContent = `${e.target.value}%`;
-      });
-
       document.getElementById('textFadeToggle').addEventListener('change', (e) => {
         state.motion.textFade = e.target.checked;
       });
 
       // Playback Controls
+      // Playback is owned by the exporter while recording; these guards back up the inert lock.
       document.getElementById('btnPlayPause').addEventListener('click', () => {
+        if (state.playback.isRecording) return;
         state.playback.isPlaying = !state.playback.isPlaying;
         updatePlayPauseIcons();
       });
 
       document.getElementById('btnReplay').addEventListener('click', () => {
+        if (state.playback.isRecording) return;
         state.playback.elapsed = 0;
         state.playback.isPlaying = true;
         updatePlayPauseIcons();
       });
 
       document.getElementById('timelineScrubber').addEventListener('input', (e) => {
+        if (state.playback.isRecording) {
+          syncTimelineUI();
+          return;
+        }
         const ratio = Number(e.target.value) / 1000;
         state.playback.elapsed = ratio * state.motion.duration;
         syncTimelineUI();
@@ -2281,7 +2421,11 @@
 
       // Export Buttons
       document.getElementById('btnSnapshot').addEventListener('click', exportSnapshotPNG);
-      document.getElementById('btnExportVideo').addEventListener('click', startVideoRecording);
+      document.getElementById('btnExportVideo').addEventListener('click', () => {
+        if (state.playback.isRecording) cancelVideoRecording();
+        else startVideoRecording();
+      });
+      document.getElementById('btnCancelExport').addEventListener('click', cancelVideoRecording);
 
       // Canvas Drag-to-Pan & Wheel-to-Zoom
       canvas.addEventListener('mousedown', handlePointerDown);
@@ -2295,7 +2439,31 @@
     }
 
     // --- 13. BOOTSTRAP ON WINDOW LOAD ---
-    window.onload = function () {
+
+    // Canvas text doesn't wait for webfonts on its own, and Bengali glyphs live in an on-demand
+    // subset. Load every face the renderer uses before the first frame. Time out so the app
+    // still starts (with fallback fonts) when offline.
+    const FONT_LOAD_TIMEOUT_MS = 3000;
+    function loadCanvasFonts() {
+      if (!document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
+      const headlineFamilies = Array.from(document.getElementById('fontFamilySelect').options, o => o.value);
+      const loads = [
+        ...headlineFamilies.map(family => document.fonts.load(`italic 600 40px ${family}`, 'Aa')),
+        document.fonts.load(`italic 600 40px ${BENGALI_FONT}`, 'শুভ বিবাহ'),
+        document.fonts.load('700 40px "Plus Jakarta Sans"', 'Aa'),
+        document.fonts.load('500 40px "Plus Jakarta Sans"', 'Aa'),
+        document.fonts.load('italic 600 40px "Playfair Display"', 'Aa'),
+        document.fonts.load('500 40px "Cormorant Garamond"', 'Aa')
+      ];
+      const timeout = new Promise(resolve => setTimeout(resolve, FONT_LOAD_TIMEOUT_MS));
+      return Promise.race([Promise.allSettled(loads), timeout]);
+    }
+
+    window.onload = async function () {
+      document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
+      syncFormFromState();
+      await loadCanvasFonts();
+
       for (let i = 0; i < 5; i++) {
         state.photos[i].img = createSamplePortrait(i);
       }

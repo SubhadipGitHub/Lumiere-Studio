@@ -8,20 +8,28 @@ Tick boxes as items ship and note the release tag beside each phase.
 ## Phase 0: Ship-safe hotfixes + GitHub Pages (target `v0.1.0`)
 *Goal: a public, versioned URL with no known P0s, still a single file.*
 
-- [ ] `git init`, `main` branch, `.gitignore`, move/rename the app to `index.html` at the repo root (no spaces in the path)
-- [ ] Add `.nojekyll`, favicon, `<meta name="description">`, Open Graph/Twitter card image
-- [ ] GitHub Actions workflow deploying to Pages on push to `main` (static upload for now)
-- [ ] `APP_VERSION = '0.1.0'` constant shown in a small footer/about. `CHANGELOG.md`. Tag `v0.1.0` → GitHub Release
-- [ ] **#3** Escape file names and all user strings (`textContent` / `escapeHtml`)
-- [ ] **#1 / #16** Lock controls during export. Ignore pause, replay and scrub while recording. Add a Cancel export button
-- [ ] **#9** Clamp `dt` (e.g. `Math.min(dt, 0.1)`)
-- [ ] **#5** Initialise every input from `state` at boot (fixes the subcaption mismatch)
-- [ ] **#6** The PNG renders at a poster time with text fully visible (temporarily set `elapsed` = duration and restore it)
-- [ ] **#10** Error toasts for failed image decodes (HEIC hint: "convert to JPG or use Safari")
-- [ ] **#7** `await document.fonts.load(...)` for every family (incl. a Bengali sample string) before first render
-- [ ] **#13** The Bengali preset font switch is reversible (non-Bengali presets restore the previous Latin font)
-- [ ] **#4 (interim)** Pin the Tailwind CDN to an exact version, or commit a compiled `tailwind.css`
-- [ ] Confirm the placeholder names are OK to publish (#24)
+- [x] `git init`, `main` branch, `.gitignore`, `.gitattributes`, app moved to `index.html` at the repo root
+- [x] `.nojekyll`, `favicon.svg`, `<meta name="description">`, Open Graph/Twitter tags
+- [x] GitHub Actions workflow `.github/workflows/pages.yml` (publishes only `index.html`, `favicon.svg`, `.nojekyll`)
+- [x] `APP_VERSION = '0.1.0'` shown as a header badge. `CHANGELOG.md`
+- [x] **#3** File names and preset/template strings escaped (`escapeHtml`)
+- [x] **#1 / #16** Controls, playback bar and canvas locked during export (`inert` + handler guards). Cancel button, and the header button becomes "Cancel Export"
+- [x] **#9** Hidden tab: the recorder pauses and the clock restarts on return. Preview `dt` is clamped to 0.25 s. **Export is deliberately not clamped**: real-time capture needs wall-clock time, or slow devices get a longer slow-motion file
+- [x] **#5** `SLIDER_BINDINGS` + `syncFormFromState()` fill every input from `state` at boot
+- [x] **#6** `renderFrame({ poster: true })` for PNG: the user's framing, fully visible text. Saved via `toBlob`
+- [x] **#10** Error toasts (distinct icon) for undecodable images, with a HEIC hint. Non-image files rejected
+- [x] **#7** `loadCanvasFonts()` awaits every face (incl. a Bengali sample) before first render, with a 3 s offline timeout
+- [x] **#13** The Bengali preset auto-switch is reversible. An explicit font choice wins
+- [x] **#4 (interim)** Tailwind Play CDN pinned to `3.4.17`
+- [x] **#24** Placeholder names replaced with fictional ones
+- [x] Headless-Chrome smoke test: 18/18 checks (XSS, fonts, poster PNG, pause/replay/scrub during export, cancel, MP4 download)
+
+**Remaining (needs the owner's GitHub account):**
+- [ ] Create the GitHub repo and push `main`
+- [ ] Repo Settings → Pages → Source: **GitHub Actions**. Confirm the first deploy goes green
+- [ ] Add an `og:image` (1200×630 PNG) with an absolute URL once the Pages URL is known
+- [ ] Manual check on iOS Safari + Android Chrome: export plays in the Instagram app
+- [ ] Date the CHANGELOG entry, tag `v0.1.0`, create the GitHub Release
 
 **Done when:** the Pages URL is live, `v0.1.0` is tagged, and exporting a video while clicking Pause, Replay and switching tabs still produces a correct file.
 
