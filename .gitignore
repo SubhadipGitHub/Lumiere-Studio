@@ -1,0 +1,22 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Tooling (future phases)
+node_modules/
+dist/
+_site/
+coverage/
+playwright-report/
+test-results/
+
+# Secrets & local settings
+.env
+.env.*
+.claude/settings.local.json

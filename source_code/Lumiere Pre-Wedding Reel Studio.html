@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lumière — Pre-Wedding Collage & Reel Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Editorial, Calligraphy & Bengali Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Noto+Serif+Bengali:wght@400;600;700&family=Pinyon+Script&family=Playfair+Display:ital,wght@0,500;0,700;1,400;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAF7F2',
+            sand: '#F2ECE1',
+            champagne: '#B48A5A',
+            champagneLight: '#D4AF37',
+            charcoal: '#1C1917',
+            warmGray: '#6E655F',
+            roseTint: '#E8CFC9'
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'serif'],
+            playfair: ['"Playfair Display"', 'serif'],
+            cinzel: ['"Cinzel"', 'serif'],
+            script: ['"Great Vibes"', 'cursive'],
+            pinyon: ['"Pinyon Script"', 'cursive'],
+            bengali: ['"Noto Serif Bengali"', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F2ECE1;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CFC3B0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B48A5A;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 5px;
+      border-radius: 9999px;
+      background: #E5DDD0;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #1C1917;
+      border: 2px solid #B48A5A;
+      margin-top: -5px;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    .canvas-shadow {
+      box-shadow: 0 25px 60px -15px rgba(28, 25, 23, 0.3), 0 0 0 1px rgba(180, 138, 90, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-cream text-charcoal font-sans antialiased selection:bg-champagne/30 min-h-screen flex flex-col">
+
+  <!-- Top Editorial Header -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-charcoal text-champagneLight flex items-center justify-center shadow-sm">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.5 8.5c1.5-1.5 3.5 0 2 2L12 16l-5.5-5.5c-1.5-2 .5-3.5 2-2L12 12l3.5-3.5z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-charcoal leading-none">Lumière Studio</h1>
+          <span class="hidden sm:inline-block text-[10px] uppercase tracking-widest font-semibold px-2 py-0.5 rounded-full bg-sand text-champagne border border-champagne/30">Pre-Wedding Reel Creator</span>
+        </div>
+        <p class="text-[11px] text-warmGray hidden md:block">100% original photo preservation • 10 layouts • 8 sparkle styles • Multi-line custom quotes</p>
+      </div>
+    </div>
+
+    <!-- Primary Export Actions -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <button id="btnSnapshot" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sand hover:bg-stone-200/80 text-charcoal border border-stone-300/70 transition flex items-center gap-1.5 shadow-sm">
+        <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+          <circle cx="12" cy="13" r="3" />
+        </svg>
+        <span>Save PNG</span>
+      </button>
+
+      <button id="btnExportVideo" class="px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-charcoal hover:bg-stone-800 text-cream transition flex items-center gap-2 shadow-md border border-champagne/40">
+        <span id="recordDot" class="w-2 h-2 rounded-full bg-champagneLight"></span>
+        <span id="exportBtnText">Export Video</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-charcoal text-cream px-4 py-3 rounded-2xl shadow-xl border border-champagne/40 flex items-center gap-3 max-w-sm">
+      <div class="w-7 h-7 rounded-full bg-champagne/20 text-champagneLight flex items-center justify-center shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <p id="toastMessage" class="text-xs sm:text-sm font-medium leading-snug"></p>
+    </div>
+  </div>
+
+  <!-- Main Split Studio Workspace -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / BOTTOM CONTROL DRAWER -->
+    <aside class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:h-[calc(100vh-61px)]">
+      <!-- Category Navigation Tabs -->
+      <nav class="grid grid-cols-5 border-b border-stone-200 bg-sand/50 p-1.5 gap-1 shrink-0" role="tablist">
+        <button data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
+          <svg class="w-4 h-4 mb-1 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+          Photos
+        </button>
+        <button data-tab="layout" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+          <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 12v9"/></svg>
+          Layouts
+        </button>
+        <button data-tab="quotes" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+          <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+          Quotes
+        </button>
+        <button data-tab="effects" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+          <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/><circle cx="12" cy="12" r="4"/></svg>
+          Sparkles & FX
+        </button>
+        <button data-tab="motion" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+          <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Motion
+        </button>
+      </nav>
+
+      <!-- Scrollable Tab Panels -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+
+        <!-- TAB 1: PHOTOS & FRAMING (UP TO 5 SLOTS) -->
+        <section id="panel-photos" class="tab-panel space-y-4">
+          <div class="bg-cream border border-champagne/30 rounded-2xl p-3.5 flex items-start gap-3">
+            <div class="w-8 h-8 rounded-xl bg-champagne/15 text-champagne flex items-center justify-center shrink-0 mt-0.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-charcoal">Original Photo Integrity</h2>
+              <p class="text-xs text-warmGray mt-0.5 leading-relaxed">Your photos are never altered or regenerated. Upload up to 5 photos, drag directly on any canvas panel to pan, or scroll mouse wheel over a panel to zoom.</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span id="activeSlotsLabel" class="text-xs font-semibold uppercase tracking-wider text-warmGray">Active Layout Slots (3)</span>
+            <label class="cursor-pointer text-xs font-semibold text-champagne hover:text-charcoal bg-sand hover:bg-stone-200/70 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 border border-champagne/25">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
+              <span>Upload Multiple (Up to 5)</span>
+              <input id="batchUploadInput" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+          </div>
+
+          <div id="photoSlotsContainer" class="space-y-3.5"></div>
+        </section>
+
+        <!-- TAB 2: EXPANDED COLLAGE & LAYOUT TEMPLATES -->
+        <section id="panel-layout" class="tab-panel hidden space-y-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Canvas Aspect Ratio</label>
+            <div class="grid grid-cols-3 gap-2.5" id="aspectRatioSelector">
+              <button data-ratio="9:16" class="ratio-btn py-2.5 px-3 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-bold flex flex-col items-center gap-1 transition">
+                <span class="w-3.5 h-6 border-2 border-current rounded-sm"></span>
+                <span>9:16 Reel</span>
+              </button>
+              <button data-ratio="4:5" class="ratio-btn py-2.5 px-3 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold flex flex-col items-center gap-1 transition">
+                <span class="w-4 h-5 border-2 border-current rounded-sm"></span>
+                <span>4:5 Post</span>
+              </button>
+              <button data-ratio="1:1" class="ratio-btn py-2.5 px-3 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold flex flex-col items-center gap-1 transition">
+                <span class="w-5 h-5 border-2 border-current rounded-sm"></span>
+                <span>1:1 Square</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <label class="text-xs font-bold uppercase tracking-wider text-warmGray">10 Curated Collage Layouts</label>
+              <span class="text-[11px] text-champagne font-medium">1 to 5 photos</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="layoutTemplateSelector">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <div class="bg-cream p-4 rounded-2xl border border-stone-200/80 space-y-3.5">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-charcoal">Border & Gap Thickness</label>
+                <span id="borderWidthVal" class="text-xs font-mono text-warmGray">10px</span>
+              </div>
+              <input id="borderWidthSlider" type="range" min="0" max="32" value="10" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-semibold text-charcoal">Panel Corner Radius</label>
+                <span id="cornerRadiusVal" class="text-xs font-mono text-warmGray">8px</span>
+              </div>
+              <input id="cornerRadiusSlider" type="range" min="0" max="48" value="8" class="w-full" />
+            </div>
+
+            <div class="pt-1">
+              <label class="block text-xs font-semibold text-charcoal mb-2">Frame Matte / Border Color</label>
+              <div class="flex flex-wrap items-center gap-2.5" id="frameColorSwatches">
+                <button data-color="#1C1917" class="w-7 h-7 rounded-full border-2 border-champagneLight shadow-sm" style="background:#1C1917" title="Editorial Charcoal"></button>
+                <button data-color="#FAF7F2" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#FAF7F2" title="Warm Cream"></button>
+                <button data-color="#FFFFFF" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#FFFFFF" title="Pure White"></button>
+                <button data-color="#D4AF37" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#D4AF37" title="Champagne Gold"></button>
+                <button data-color="#E8CFC9" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#E8CFC9" title="Rose Blush"></button>
+                <button data-color="transparent" class="px-2.5 h-7 rounded-full border border-stone-300 bg-white text-[10px] font-semibold text-charcoal shadow-sm" title="Full Bleed / Blurred Photo Matte">Photo Blur</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: RICH CUSTOM QUOTE & EMOTIONAL TYPOGRAPHY -->
+        <section id="panel-quotes" class="tab-panel hidden space-y-5">
+          <!-- Categorized Presets -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-warmGray">Emotional Quote Presets</label>
+              <div class="flex gap-1" id="quoteCategoryPills">
+                <button data-cat="All" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-charcoal text-cream">All</button>
+                <button data-cat="Countdown" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-medium bg-sand text-warmGray hover:text-charcoal">Countdown</button>
+                <button data-cat="Poetic" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-medium bg-sand text-warmGray hover:text-charcoal">Poetic</button>
+                <button data-cat="Bengali" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-medium bg-sand text-warmGray hover:text-charcoal">Bengali</button>
+              </div>
+            </div>
+            <div id="quotePresetsContainer" class="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <!-- 4-Field Multi-line Custom Quote Editor -->
+          <div class="space-y-3 bg-cream p-4 rounded-2xl border border-stone-200/80">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-charcoal">Custom Quote Composer</span>
+              <button id="btnClearQuote" class="text-[11px] text-warmGray hover:text-charcoal underline">Clear all text</button>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-warmGray mb-1">1. Top Eyebrow / Countdown Tag</label>
+              <input id="eyebrowInput" type="text" value="10 DAYS TO FOREVER" placeholder="e.g., SAVE THE DATE • 10 DAYS TO GO" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-semibold tracking-wider uppercase focus:outline-none focus:border-champagne" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-semibold text-warmGray mb-1">2. Main Emotional Quote (Supports multi-line & Bengali)</label>
+              <textarea id="headlineInput" rows="2" placeholder="Write your custom romantic quote or press Enter for new lines..." class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm font-medium focus:outline-none focus:border-champagne leading-snug">Just 10 Days until “I do”</textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-warmGray mb-1">3. Couple Names / Signature</label>
+                <input id="coupleNamesInput" type="text" value="Aarav & Diya" placeholder="e.g., Ishaan & Mohini" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-warmGray mb-1">4. Date / Venue Subtitle</label>
+                <input id="subcaptionInput" type="text" value="December 2026 • Kolkata" placeholder="e.g., 14.12.2026 • Heritage Rajbari" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs focus:outline-none focus:border-champagne" />
+              </div>
+            </div>
+
+            <!-- Font & Backdrop Style -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <div>
+                <label class="block text-[11px] font-semibold text-charcoal mb-1">Typography Font</label>
+                <select id="fontFamilySelect" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne">
+                  <option value="'Cormorant Garamond', serif">Cormorant Editorial</option>
+                  <option value="'Playfair Display', serif">Playfair Classic</option>
+                  <option value="'Great Vibes', cursive">Great Vibes Script</option>
+                  <option value="'Pinyon Script', cursive">Pinyon Calligraphy</option>
+                  <option value="'Cinzel', serif">Cinzel Royal Serif</option>
+                  <option value="'Noto Serif Bengali', serif">Noto Serif Bengali</option>
+                  <option value="'Plus Jakarta Sans', sans-serif">Modern Minimal Sans</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-charcoal mb-1">Quote Backdrop Style</label>
+                <select id="textBackdropSelect" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne">
+                  <option value="radial">Soft Radial Vignette</option>
+                  <option value="glass">Frosted Glass Card</option>
+                  <option value="gradient">Warm Editorial Fade</option>
+                  <option value="hairline">Gold Hairline Frame</option>
+                  <option value="none">Clean Shadow Only</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Text Color Swatches -->
+            <div class="flex items-center justify-between pt-1">
+              <label class="text-[11px] font-semibold text-charcoal">Text Color Palette</label>
+              <div class="flex items-center gap-2" id="textColorSwatches">
+                <button data-color="#F6D365" class="w-6 h-6 rounded-full border-2 border-charcoal shadow-sm" style="background:#F6D365" title="Champagne Gold"></button>
+                <button data-color="#FFFFFF" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FFFFFF" title="Ivory White"></button>
+                <button data-color="#FADADD" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FADADD" title="Blush Rose"></button>
+                <button data-color="#FFB74D" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FFB74D" title="Warm Amber"></button>
+                <button data-color="#1C1917" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#1C1917" title="Deep Espresso"></button>
+              </div>
+            </div>
+
+            <!-- Placement, Size, Spacing & Glow Sliders -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-medium text-charcoal">Vertical Pos</span>
+                  <span id="textPosYVal" class="font-mono text-warmGray">14%</span>
+                </div>
+                <input id="textPosYSlider" type="range" min="7" max="90" value="14" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-medium text-charcoal">Font Size</span>
+                  <span id="fontSizeVal" class="font-mono text-warmGray">100%</span>
+                </div>
+                <input id="fontSizeSlider" type="range" min="65" max="145" value="100" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-medium text-charcoal">Letter Spacing</span>
+                  <span id="letterSpacingVal" class="font-mono text-warmGray">1px</span>
+                </div>
+                <input id="letterSpacingSlider" type="range" min="0" max="12" value="1" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-medium text-charcoal">Glow & Backdrop</span>
+                  <span id="textGlowVal" class="font-mono text-warmGray">75%</span>
+                </div>
+                <input id="textGlowSlider" type="range" min="0" max="100" value="75" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: EXPANDED SPARKLES, PARTICLES & COLOR GRADING -->
+        <section id="panel-effects" class="tab-panel hidden space-y-5">
+          <!-- 8 Sparkle & Particle Options -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold uppercase tracking-wider text-warmGray">Sparkle & Particle Overlay (8 Styles)</label>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="particlePresetSelector">
+              <button data-particle="sparkles" class="particle-btn py-2 px-2.5 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-semibold flex items-center gap-2 text-left">
+                <span>✨</span><span>Golden Dust Sparkles</span>
+              </button>
+              <button data-particle="stars" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>✦</span><span>4-Point Star Twinkles</span>
+              </button>
+              <button data-particle="glitter" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>🌟</span><span>Champagne Glitter</span>
+              </button>
+              <button data-particle="fireflies" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>🔆</span><span>Firefly Glow Orbs</span>
+              </button>
+              <button data-particle="petals" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>🌸</span><span>Floating Rose Petals</span>
+              </button>
+              <button data-particle="fairylights" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>💡</span><span>Fairy Light Bokeh</span>
+              </button>
+              <button data-particle="hearts" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>💖</span><span>Stardust & Hearts</span>
+              </button>
+              <button data-particle="none" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
+                <span>🚫</span><span>Clean / None</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Granular Sparkle Customization -->
+          <div class="bg-cream p-4 rounded-2xl border border-stone-200/80 space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-charcoal mb-2">Sparkle Color Tint</label>
+              <div class="grid grid-cols-3 gap-1.5" id="sparkleTintSelector">
+                <button data-tint="gold" class="tint-btn py-1.5 px-2 rounded-xl border-2 border-charcoal bg-white text-[11px] font-bold text-charcoal flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:#F6D365"></span>Champagne
+                </button>
+                <button data-tint="white" class="tint-btn py-1.5 px-2 rounded-xl border border-stone-200 bg-white text-[11px] font-medium text-warmGray flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full border border-stone-300 shrink-0" style="background:#FFFFFF"></span>Diamond
+                </button>
+                <button data-tint="rosegold" class="tint-btn py-1.5 px-2 rounded-xl border border-stone-200 bg-white text-[11px] font-medium text-warmGray flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:#F4A7B9"></span>Rose Gold
+                </button>
+                <button data-tint="amber" class="tint-btn py-1.5 px-2 rounded-xl border border-stone-200 bg-white text-[11px] font-medium text-warmGray flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:#FF9E40"></span>Warm Amber
+                </button>
+                <button data-tint="silver" class="tint-btn py-1.5 px-2 rounded-xl border border-stone-200 bg-white text-[11px] font-medium text-warmGray flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:#CFD8DC"></span>Soft Silver
+                </button>
+                <button data-tint="iridescent" class="tint-btn py-1.5 px-2 rounded-xl border border-stone-200 bg-white text-[11px] font-medium text-warmGray flex items-center gap-1.5">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:linear-gradient(135deg,#F6D365,#F4A7B9,#A5D8FF)"></span>Iridescent
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-1">
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-semibold text-charcoal">Particle Density</span>
+                  <span id="particleCountVal" class="font-mono text-warmGray">65</span>
+                </div>
+                <input id="particleCountSlider" type="range" min="10" max="120" value="65" class="w-full" />
+              </div>
+
+              <div>
+                <div class="flex justify-between text-[11px] mb-1">
+                  <span class="font-semibold text-charcoal">Size & Glow</span>
+                  <span id="sparkleSizeVal" class="font-mono text-warmGray">100%</span>
+                </div>
+                <input id="sparkleSizeSlider" type="range" min="50" max="180" value="100" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Color Grading & Light Leaks -->
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2">Non-Destructive Color Grading</label>
+            <div class="grid grid-cols-2 gap-2" id="filterPresetSelector">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+
+          <div class="bg-cream p-4 rounded-2xl border border-stone-200/80 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-charcoal">Sun Flare & Prism Light Leak</span>
+                <span id="lightLeakVal" class="font-mono text-warmGray">45%</span>
+              </div>
+              <input id="lightLeakSlider" type="range" min="0" max="100" value="45" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-charcoal">Soft Romantic Vignette</span>
+                <span id="vignetteVal" class="font-mono text-warmGray">35%</span>
+              </div>
+              <input id="vignetteSlider" type="range" min="0" max="100" value="35" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-charcoal">Analog Film Grain</span>
+                <span id="grainVal" class="font-mono text-warmGray">18%</span>
+              </div>
+              <input id="grainSlider" type="range" min="0" max="80" value="18" class="w-full" />
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: CINEMATIC MOTION & DURATION -->
+        <section id="panel-motion" class="tab-panel hidden space-y-5">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Reel Video Duration</label>
+            <div class="grid grid-cols-4 gap-2" id="durationSelector">
+              <button data-dur="5" class="dur-btn py-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold">5s</button>
+              <button data-dur="8" class="dur-btn py-2.5 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-bold">8s</button>
+              <button data-dur="10" class="dur-btn py-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold">10s</button>
+              <button data-dur="15" class="dur-btn py-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold">15s</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Ken Burns Camera Motion</label>
+            <div class="grid grid-cols-1 gap-2" id="motionStyleSelector">
+              <button data-motion="cinematic-mix" class="motion-btn p-3 rounded-xl border-2 border-charcoal bg-cream text-left transition">
+                <div class="text-xs font-bold text-charcoal">Alternating Panel Zooms (Recommended)</div>
+                <div class="text-[11px] text-warmGray mt-0.5">Each collage panel zooms subtly in alternating directions for dynamic editorial depth</div>
+              </button>
+              <button data-motion="slow-zoom-in" class="motion-btn p-3 rounded-xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                <div class="text-xs font-bold text-charcoal">Slow Push-In (Intimate Zoom In)</div>
+                <div class="text-[11px] text-warmGray mt-0.5">All frames slowly zoom closer to draw emotion onto expressions</div>
+              </button>
+              <button data-motion="slow-zoom-out" class="motion-btn p-3 rounded-xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                <div class="text-xs font-bold text-charcoal">Gentle Pull-Out (Reveal Zoom Out)</div>
+                <div class="text-[11px] text-warmGray mt-0.5">Starts slightly closer and widens smoothly over the reel</div>
+              </button>
+              <button data-motion="gentle-pan" class="motion-btn p-3 rounded-xl border border-stone-200 bg-white hover:border-stone-300 text-left transition">
+                <div class="text-xs font-bold text-charcoal">Dreamy Drift Pan</div>
+                <div class="text-[11px] text-warmGray mt-0.5">Smooth horizontal & vertical cinematic drift across each photo</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-cream p-4 rounded-2xl border border-stone-200/80 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-charcoal">Zoom & Drift Intensity</span>
+                <span id="zoomIntensityVal" class="font-mono text-warmGray">12%</span>
+              </div>
+              <input id="zoomIntensitySlider" type="range" min="0" max="25" value="12" class="w-full" />
+            </div>
+
+            <label class="flex items-center justify-between pt-1 cursor-pointer">
+              <span class="text-xs font-semibold text-charcoal">Staggered Quote Fade-In</span>
+              <input id="textFadeToggle" type="checkbox" checked class="w-4 h-4 accent-charcoal rounded" />
+            </label>
+          </div>
+        </section>
+
+      </div>
+    </aside>
+
+    <!-- RIGHT / TOP LIVE CANVAS STAGE -->
+    <section class="flex-1 bg-sand/60 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 order-1 lg:order-2 relative overflow-y-auto">
+
+      <!-- Interactive Hint Pill -->
+      <div class="mb-3 flex items-center gap-2 text-[11px] text-warmGray bg-white/85 backdrop-blur px-3.5 py-1 rounded-full border border-stone-200/80 shadow-sm">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+        <span>Drag any panel to pan • Scroll wheel over a panel to zoom</span>
+      </div>
+
+      <!-- Canvas Frame Wrapper -->
+      <div id="canvasStageWrapper" class="relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300">
+        <canvas id="reelCanvas" class="rounded-2xl canvas-shadow bg-charcoal w-full h-auto cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+        <!-- Recording Overlay Indicator -->
+        <div id="recordingOverlay" class="hidden absolute inset-0 rounded-2xl bg-charcoal/45 backdrop-blur-[2px] flex flex-col items-center justify-center text-cream pointer-events-none">
+          <div class="bg-charcoal/95 border border-champagne/50 px-5 py-3.5 rounded-2xl flex flex-col items-center gap-2 shadow-2xl">
+            <div class="flex items-center gap-2">
+              <span class="w-3 h-3 rounded-full bg-rose-500 animate-ping"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-champagneLight">Rendering Reel Video...</span>
+            </div>
+            <div class="w-44 h-1.5 bg-stone-700 rounded-full overflow-hidden">
+              <div id="recordProgressBar" class="h-full bg-champagneLight w-0 transition-all duration-100"></div>
+            </div>
+            <span id="recordTimeLabel" class="text-[11px] font-mono text-stone-300">0.0s / 8.0s</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playback & Timeline Bar -->
+      <div class="mt-4 w-full max-w-[390px] bg-white/95 backdrop-blur border border-stone-200/90 rounded-2xl p-2.5 shadow-sm flex items-center gap-3">
+        <button id="btnPlayPause" class="w-9 h-9 rounded-xl bg-charcoal text-cream hover:bg-stone-800 flex items-center justify-center shrink-0 transition" title="Play / Pause">
+          <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+
+        <button id="btnReplay" class="w-9 h-9 rounded-xl bg-sand hover:bg-stone-200 text-charcoal flex items-center justify-center shrink-0 transition" title="Replay from start">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.49 9A9 9 0 005.64 5.64L4 7m16 10l-1.64 1.36A9 9 0 013.51 15"/></svg>
+        </button>
+
+        <!-- Scrubber Timeline -->
+        <div class="flex-1 flex flex-col gap-1">
+          <input id="timelineScrubber" type="range" min="0" max="1000" value="0" class="w-full" />
+          <div class="flex justify-between text-[10px] font-mono text-warmGray px-0.5">
+            <span id="currentTimeDisplay">00:00.0</span>
+            <span id="totalTimeDisplay">00:08.0</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /**
+     * Lumière Pre-Wedding Collage & Reel Studio
+     * Enhanced Edition:
+     * - 10 Curated Collage & Architectural Layouts (1 to 5 photo slots)
+     * - Non-destructive per-slot framing (0.8x to 2.5x zoom, panX, panY, drag-to-pan, wheel-to-zoom)
+     * - 8 Sparkle, Glitter & Particle Overlays + 6 Color Tints + Size/Density controls
+     * - 4-Layer Custom Quote Composer (Eyebrow, Multi-line Main Quote, Couple Names, Date/Venue)
+     * - 5 Text Backdrop styles & Categorized Emotional/Countdown/Bengali Quote Presets
+     */
+
+    // --- 1. EXPANDED LAYOUT TEMPLATES (10 CURATED DESIGNS) ---
+
+    const LAYOUT_TEMPLATES = [
+      {
+        id: 'classic-3-split',
+        name: '3-Panel Classic Split',
+        desc: '1 wide top hero + 2 bottom split',
+        slotsCount: 3,
+        getRects: (w, h, pad) => {
+          const halfH = (h - pad * 3) / 2;
+          const halfW = (w - pad * 3) / 2;
+          return [
+            { x: pad, y: pad, w: w - pad * 2, h: halfH },
+            { x: pad, y: pad * 2 + halfH, w: halfW, h: halfH },
+            { x: pad * 2 + halfW, y: pad * 2 + halfH, w: halfW, h: halfH }
+          ];
+        }
+      },
+      {
+        id: 'vertical-2-split',
+        name: '2-Panel Vertical Split',
+        desc: 'Left & right side-by-side duo',
+        slotsCount: 2,
+        getRects: (w, h, pad) => {
+          const halfW = (w - pad * 3) / 2;
+          return [
+            { x: pad, y: pad, w: halfW, h: h - pad * 2 },
+            { x: pad * 2 + halfW, y: pad, w: halfW, h: h - pad * 2 }
+          ];
+        }
+      },
+      {
+        id: 'horizontal-2-cinema',
+        name: '2-Panel Horizontal Cinema',
+        desc: 'Top & bottom widescreen frames',
+        slotsCount: 2,
+        getRects: (w, h, pad) => {
+          const halfH = (h - pad * 3) / 2;
+          return [
+            { x: pad, y: pad, w: w - pad * 2, h: halfH },
+            { x: pad, y: pad * 2 + halfH, w: w - pad * 2, h: halfH }
+          ];
+        }
+      },
+      {
+        id: 'editorial-4-grid',
+        name: '4-Panel Editorial Grid',
+        desc: 'Balanced 2x2 gallery grid',
+        slotsCount: 4,
+        getRects: (w, h, pad) => {
+          const halfW = (w - pad * 3) / 2;
+          const halfH = (h - pad * 3) / 2;
+          return [
+            { x: pad, y: pad, w: halfW, h: halfH },
+            { x: pad * 2 + halfW, y: pad, w: halfW, h: halfH },
+            { x: pad, y: pad * 2 + halfH, w: halfW, h: halfH },
+            { x: pad * 2 + halfW, y: pad * 2 + halfH, w: halfW, h: halfH }
+          ];
+        }
+      },
+      {
+        id: 'cinema-4-filmstrip',
+        name: '4-Panel Cinema Filmstrip',
+        desc: 'Vertical storyboard with sprocket borders',
+        slotsCount: 4,
+        isFilmstrip: true,
+        getRects: (w, h, pad) => {
+          const sideMargin = Math.max(pad * 2.2, 68);
+          const gap = Math.max(pad * 0.9, 18);
+          const innerW = w - sideMargin * 2;
+          const frameH = (h - gap * 5) / 4;
+          return [0, 1, 2, 3].map(i => ({
+            x: sideMargin,
+            y: gap + i * (frameH + gap),
+            w: innerW,
+            h: frameH
+          }));
+        }
+      },
+      {
+        id: 'mosaic-5-gallery',
+        name: '5-Panel Mosaic Gallery',
+        desc: '1 hero top + 4 supporting memory tiles',
+        slotsCount: 5,
+        getRects: (w, h, pad) => {
+          const heroH = (h - pad * 4) * 0.48;
+          const tileH = (h - pad * 4 - heroH) / 2;
+          const halfW = (w - pad * 3) / 2;
+          const topY2 = pad * 2 + heroH;
+          const topY3 = topY2 + tileH + pad;
+          return [
+            { x: pad, y: pad, w: w - pad * 2, h: heroH },
+            { x: pad, y: topY2, w: halfW, h: tileH },
+            { x: pad * 2 + halfW, y: topY2, w: halfW, h: tileH },
+            { x: pad, y: topY3, w: halfW, h: tileH },
+            { x: pad * 2 + halfW, y: topY3, w: halfW, h: tileH }
+          ];
+        }
+      },
+      {
+        id: 'polaroid-stack',
+        name: 'Polaroid Memory Stack',
+        desc: '3 tilted vintage prints over blurred backdrop',
+        slotsCount: 3,
+        isPolaroid: true,
+        hasBlurredBackdrop: true,
+        getRects: (w, h) => [
+          { x: w * 0.09, y: h * 0.14, w: w * 0.82, h: h * 0.40, angle: -0.028 },
+          { x: w * 0.07, y: h * 0.51, w: w * 0.43, h: h * 0.33, angle: 0.036 },
+          { x: w * 0.50, y: h * 0.53, w: w * 0.43, h: h * 0.33, angle: -0.032 }
+        ]
+      },
+      {
+        id: 'archway-duo',
+        name: 'Archway & Frame Duo',
+        desc: 'Romantic arched top window + bottom strip',
+        slotsCount: 2,
+        getRects: (w, h, pad) => {
+          const topH = (h - pad * 3) * 0.64;
+          const botH = (h - pad * 3) * 0.36;
+          return [
+            { x: pad, y: pad, w: w - pad * 2, h: topH, shape: 'arch' },
+            { x: pad, y: pad * 2 + topH, w: w - pad * 2, h: botH }
+          ];
+        }
+      },
+      {
+        id: 'cameo-inset',
+        name: 'Heart & Circle Cameo',
+        desc: 'Full-bleed hero with floating heart inset',
+        slotsCount: 2,
+        getRects: (w, h, pad) => {
+          const insetSize = Math.min(w, h) * 0.36;
+          return [
+            { x: pad, y: pad, w: w - pad * 2, h: h - pad * 2 },
+            {
+              x: w - insetSize - pad - 24,
+              y: h - insetSize - pad - 32,
+              w: insetSize,
+              h: insetSize,
+              shape: 'heart',
+              isInset: true
+            }
+          ];
+        }
+      },
+      {
+        id: 'single-cinema',
+        name: 'Single Full-Bleed Cinema',
+        desc: '1 dramatic portrait with optional matte',
+        slotsCount: 1,
+        getRects: (w, h, pad) => [
+          { x: pad, y: pad, w: w - pad * 2, h: h - pad * 2 }
+        ]
+      }
+    ];
+
+    // --- 2. EXPANDED CATEGORIZED QUOTE PRESETS ---
+
+    const QUOTE_PRESETS = [
+      {
+        category: 'Countdown',
+        eyebrow: '10 DAYS TO FOREVER',
+        headline: 'Just 10 Days until “I do”',
+        names: 'Aarav & Diya',
+        subcaption: 'Counting every heartbeat till we say I do • Dec 2026'
+      },
+      {
+        category: 'Countdown',
+        eyebrow: 'SAVE THE DATE',
+        headline: 'From “Yes” to “Always” — Almost There',
+        names: 'Rohan & Meera',
+        subcaption: '7 Days Until Our Forever Begins'
+      },
+      {
+        category: 'Poetic',
+        eyebrow: 'OUR LOVE STORY',
+        headline: 'In all the world, there is no heart for me like yours.',
+        names: 'Kabir & Ananya',
+        subcaption: 'Written in the stars, sealed with love'
+      },
+      {
+        category: 'Poetic',
+        eyebrow: 'TOGETHER ALWAYS',
+        headline: 'Two souls, one rhythm,\na lifetime of quiet mornings together.',
+        names: 'Vikram & Tara',
+        subcaption: 'Every love story is beautiful, but ours is my favorite'
+      },
+      {
+        category: 'Bengali',
+        eyebrow: 'শুভ বিবাহ কাউন্টডাউন',
+        headline: 'তুমি রবে নীরবে হৃদয়ে মম\nForever begins with you.',
+        names: 'Ishaan & Mohini',
+        subcaption: 'December 2026 • Kolkata'
+      },
+      {
+        category: 'Bengali',
+        eyebrow: 'নতুন পথচলা',
+        headline: 'অনুরাগের রঙে আঁকা এক নতুন দিগন্ত',
+        names: 'Arjun & Rituparna',
+        subcaption: 'একসাথে পথ চলার নতুন শুরু — Two Hearts, One Home'
+      },
+      {
+        category: 'Poetic',
+        eyebrow: 'ALWAYS & FOREVER',
+        headline: 'Home is wherever I’m with you.',
+        names: 'Dev & Ishita',
+        subcaption: 'Counting down the moments until forever'
+      }
+    ];
+
+    // --- 3. SPARKLE COLOR TINTS & COLOR GRADING FILTERS ---
+
+    const SPARKLE_TINTS = {
+      gold: { primary: [255, 224, 130], secondary: [246, 190, 75], glow: 'rgba(255, 215, 110, ' },
+      white: { primary: [255, 255, 255], secondary: [230, 240, 255], glow: 'rgba(255, 255, 255, ' },
+      rosegold: { primary: [255, 195, 210], secondary: [244, 145, 175], glow: 'rgba(255, 182, 200, ' },
+      amber: { primary: [255, 185, 95], secondary: [245, 130, 45], glow: 'rgba(255, 170, 75, ' },
+      silver: { primary: [225, 235, 242], secondary: [185, 200, 215], glow: 'rgba(215, 228, 240, ' },
+      iridescent: { isIridescent: true }
+    };
+
+    const FILTER_PRESETS = [
+      { id: 'golden-hour', name: 'Warm Golden Hour', css: 'sepia(0.18) saturate(1.22) contrast(1.04) brightness(1.03)', tint: 'rgba(255, 196, 110, 0.12)' },
+      { id: 'vintage-film', name: 'Vintage Kodak Film', css: 'sepia(0.26) saturate(1.1) contrast(0.96) brightness(1.02)', tint: 'rgba(218, 178, 132, 0.14)' },
+      { id: 'soft-rose', name: 'Soft Pastel Rose', css: 'saturate(1.08) contrast(0.98) brightness(1.04)', tint: 'rgba(244, 182, 194, 0.15)' },
+      { id: 'moody-editorial', name: 'Moody Editorial', css: 'contrast(1.14) saturate(0.88) brightness(0.96)', tint: 'rgba(42, 34, 28, 0.14)' },
+      { id: 'classic-bw', name: 'Classic B&W', css: 'grayscale(1) contrast(1.16) brightness(1.02)', tint: 'rgba(0, 0, 0, 0)' },
+      { id: 'natural', name: 'Original (True Color)', css: 'none', tint: 'rgba(0, 0, 0, 0)' }
+    ];
+
+    // --- 4. APPLICATION STATE ---
+
+    const state = {
+      aspectRatio: '9:16',
+      layoutId: 'classic-3-split',
+      borderWidth: 10,
+      cornerRadius: 8,
+      frameColor: '#1C1917',
+      photos: [
+        { img: null, name: 'Hero Portrait', scale: 1.0, panX: 0, panY: 0 },
+        { img: null, name: 'Companion Moment 1', scale: 1.0, panX: 0, panY: 0 },
+        { img: null, name: 'Companion Moment 2', scale: 1.0, panX: 0, panY: 0 },
+        { img: null, name: 'Memory Frame 4', scale: 1.0, panX: 0, panY: 0 },
+        { img: null, name: 'Memory Frame 5', scale: 1.0, panX: 0, panY: 0 }
+      ],
+      quote: {
+        eyebrow: '10 DAYS TO FOREVER',
+        headline: 'Just 10 Days until “I do”',
+        coupleNames: 'Aarav & Diya',
+        subcaption: 'Counting every heartbeat till we say I do • Dec 2026',
+        fontFamily: "'Cormorant Garamond', serif",
+        backdropStyle: 'radial',
+        color: '#F6D365',
+        sizeScale: 1.0,
+        letterSpacing: 1,
+        posY: 0.14,
+        glow: 0.75
+      },
+      effects: {
+        filterId: 'golden-hour',
+        particleType: 'sparkles',
+        sparkleTint: 'gold',
+        particleCount: 65,
+        sparkleSize: 1.0,
+        lightLeak: 0.45,
+        vignette: 0.35,
+        grain: 0.18
+      },
+      motion: {
+        duration: 8,
+        style: 'cinematic-mix',
+        zoomIntensity: 0.12,
+        textFade: true
+      },
+      playback: {
+        isPlaying: true,
+        elapsed: 0,
+        lastTimestamp: 0,
+        isRecording: false
+      }
+    };
+
+    const canvas = document.getElementById('reelCanvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let grainPattern = null;
+
+    let dragState = {
+      active: false,
+      slotIndex: -1,
+      startX: 0,
+      startY: 0,
+      initialPanX: 0,
+      initialPanY: 0,
+      panelW: 1,
+      panelH: 1
+    };
+
+    // --- 5. INITIALIZATION & TASTEFUL SAMPLE PORTRAITS ---
+
+    function createSamplePortrait(index) {
+      const off = document.createElement('canvas');
+      off.width = 900;
+      off.height = 1100;
+      const octx = off.getContext('2d');
+
+      const palettes = [
+        ['#3D281E', '#8C583A', '#D9A773'],
+        ['#2C3531', '#6B7A6E', '#D8C3A5'],
+        ['#4A2532', '#9E5A63', '#E8B49A'],
+        ['#362B38', '#7A5C78', '#DFC2C9'],
+        ['#2F362C', '#707C63', '#D4C7A8']
+      ];
+      const pal = palettes[index % palettes.length];
+
+      const grad = octx.createLinearGradient(0, 0, 900, 1100);
+      grad.addColorStop(0, pal[0]);
+      grad.addColorStop(0.55, pal[1]);
+      grad.addColorStop(1, pal[2]);
+      octx.fillStyle = grad;
+      octx.fillRect(0, 0, 900, 1100);
+
+      for (let i = 0; i < 14; i++) {
+        octx.beginPath();
+        octx.fillStyle = `rgba(255, 240, 210, ${0.06 + (i % 4) * 0.03})`;
+        octx.arc((i * 173) % 900, (i * 257) % 1100, 40 + (i % 5) * 28, 0, Math.PI * 2);
+        octx.fill();
+      }
+
+      octx.fillStyle = 'rgba(255, 250, 242, 0.88)';
+      octx.font = 'italic 600 46px "Cormorant Garamond", serif';
+      octx.textAlign = 'center';
+      octx.fillText(`Pre-Wedding Memory ${index + 1}`, 450, 520);
+
+      octx.fillStyle = 'rgba(255, 250, 242, 0.68)';
+      octx.font = '500 24px "Plus Jakarta Sans", sans-serif';
+      octx.fillText('Upload your photo in the Photos tab', 450, 572);
+
+      const img = new Image();
+      img.src = off.toDataURL('image/jpeg', 0.9);
+      return img;
+    }
+
+    function createGrainPattern() {
+      const gCanvas = document.createElement('canvas');
+      gCanvas.width = 160;
+      gCanvas.height = 160;
+      const gCtx = gCanvas.getContext('2d');
+      const imgData = gCtx.createImageData(160, 160);
+      const data = imgData.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const v = Math.random() * 255;
+        data[i] = v;
+        data[i + 1] = v;
+        data[i + 2] = v;
+        data[i + 3] = 28;
+      }
+      gCtx.putImageData(imgData, 0, 0);
+      grainPattern = ctx.createPattern(gCanvas, 'repeat');
+    }
+
+    function initParticles() {
+      particles = [];
+      const maxPool = 130;
+      for (let i = 0; i < maxPool; i++) {
+        particles.push({
+          x: Math.random(),
+          y: Math.random(),
+          size: 0.45 + Math.random() * 1.15,
+          speedY: -0.015 - Math.random() * 0.038,
+          speedX: (Math.random() - 0.5) * 0.026,
+          phase: Math.random() * Math.PI * 2,
+          twinkleSpeed: 1.6 + Math.random() * 2.8,
+          rotation: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 1.8,
+          hueOffset: (i * 47) % 360
+        });
+      }
+    }
+
+    // --- 6. CANVAS GEOMETRY & SHAPE CLIPPING HELPERS ---
+
+    function updateCanvasResolution() {
+      const wrapper = document.getElementById('canvasStageWrapper');
+      if (state.aspectRatio === '9:16') {
+        canvas.width = 1080;
+        canvas.height = 1920;
+        wrapper.className = 'relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300';
+      } else if (state.aspectRatio === '4:5') {
+        canvas.width = 1080;
+        canvas.height = 1350;
+        wrapper.className = 'relative flex items-center justify-center w-full max-w-[370px] sm:max-w-[410px] transition-all duration-300';
+      } else {
+        canvas.width = 1080;
+        canvas.height = 1080;
+        wrapper.className = 'relative flex items-center justify-center w-full max-w-[390px] sm:max-w-[440px] transition-all duration-300';
+      }
+    }
+
+    function buildPanelPath(rect, radius) {
+      ctx.beginPath();
+      if (rect.shape === 'arch') {
+        const archR = rect.w / 2;
+        const archCenterY = rect.y + archR;
+        if (rect.h > archR) {
+          ctx.moveTo(rect.x, rect.y + rect.h);
+          ctx.lineTo(rect.x, archCenterY);
+          ctx.arc(rect.x + archR, archCenterY, archR, Math.PI, 0, false);
+          ctx.lineTo(rect.x + rect.w, rect.y + rect.h);
+          ctx.closePath();
+        } else {
+          ctx.roundRect(rect.x, rect.y, rect.w, rect.h, radius);
+        }
+      } else if (rect.shape === 'heart') {
+        const cx = rect.x + rect.w / 2;
+        const topY = rect.y + rect.h * 0.28;
+        const w = rect.w;
+        const h = rect.h;
+        ctx.moveTo(cx, rect.y + h * 0.94);
+        ctx.bezierCurveTo(cx - w * 0.56, rect.y + h * 0.58, rect.x, rect.y + h * 0.22, cx - w * 0.25, rect.y + h * 0.1);
+        ctx.bezierCurveTo(cx - w * 0.1, rect.y + h * 0.04, cx, rect.y + h * 0.16, cx, topY);
+        ctx.bezierCurveTo(cx, rect.y + h * 0.16, cx + w * 0.1, rect.y + h * 0.04, cx + w * 0.25, rect.y + h * 0.1);
+        ctx.bezierCurveTo(rect.x + w, rect.y + h * 0.22, cx + w * 0.56, rect.y + h * 0.58, cx, rect.y + h * 0.94);
+        ctx.closePath();
+      } else if (rect.shape === 'circle') {
+        ctx.arc(rect.x + rect.w / 2, rect.y + rect.h / 2, Math.min(rect.w, rect.h) / 2, 0, Math.PI * 2);
+      } else {
+        if (ctx.roundRect && radius > 0) {
+          ctx.roundRect(rect.x, rect.y, rect.w, rect.h, radius);
+        } else {
+          ctx.rect(rect.x, rect.y, rect.w, rect.h);
+        }
+      }
+    }
+
+    // --- 7. RENDERING PIPELINE ---
+
+    function getMotionTransform(slotIndex, progress) {
+      const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+      const maxZoom = state.motion.zoomIntensity;
+      let animScale = 1;
+      let animPanX = 0;
+      let animPanY = 0;
+
+      switch (state.motion.style) {
+        case 'cinematic-mix':
+          if (slotIndex % 2 === 0) {
+            animScale = 1 + maxZoom * eased;
+          } else {
+            animScale = 1 + maxZoom * (1 - eased * 0.85);
+            animPanX = (slotIndex === 1 ? -0.02 : 0.02) * eased;
+          }
+          break;
+        case 'slow-zoom-in':
+          animScale = 1 + maxZoom * eased;
+          break;
+        case 'slow-zoom-out':
+          animScale = 1 + maxZoom * (1 - eased);
+          break;
+        case 'gentle-pan':
+          animScale = 1 + maxZoom * 0.65;
+          const dir = slotIndex % 2 === 0 ? 1 : -1;
+          animPanX = dir * 0.035 * (eased - 0.5);
+          break;
+      }
+      return { animScale, animPanX, animPanY };
+    }
+
+    function drawPhotoInRect(photoObj, rect, slotIndex, progress, isPolaroid) {
+      ctx.save();
+
+      if (rect.angle) {
+        const cx = rect.x + rect.w / 2;
+        const cy = rect.y + rect.h / 2;
+        ctx.translate(cx, cy);
+        ctx.rotate(rect.angle);
+        ctx.translate(-cx, -cy);
+      }
+
+      if (isPolaroid) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 14;
+        ctx.fillStyle = '#FAF7F2';
+        const pPad = 22;
+        const pBottom = 74;
+        ctx.fillRect(rect.x - pPad, rect.y - pPad, rect.w + pPad * 2, rect.h + pPad + pBottom);
+        ctx.restore();
+      }
+
+      if (rect.isInset) {
+        ctx.save();
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 8;
+        buildPanelPath(rect, 0);
+        ctx.fillStyle = state.frameColor === 'transparent' ? '#FAF7F2' : state.frameColor;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const radius = isPolaroid ? 2 : state.cornerRadius * 2;
+      buildPanelPath(rect, radius);
+      ctx.clip();
+
+      ctx.fillStyle = '#241F1C';
+      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+
+      const img = photoObj.img;
+      if (img && img.complete && img.naturalWidth > 0) {
+        const filterObj = FILTER_PRESETS.find(f => f.id === state.effects.filterId);
+        if (filterObj && filterObj.css !== 'none') {
+          ctx.filter = filterObj.css;
+        }
+
+        const imgAspect = img.naturalWidth / img.naturalHeight;
+        const rectAspect = rect.w / rect.h;
+        let baseDrawW, baseDrawH;
+
+        if (imgAspect > rectAspect) {
+          baseDrawH = rect.h;
+          baseDrawW = rect.h * imgAspect;
+        } else {
+          baseDrawW = rect.w;
+          baseDrawH = rect.w / imgAspect;
+        }
+
+        const { animScale, animPanX, animPanY } = getMotionTransform(slotIndex, progress);
+        const totalScale = photoObj.scale * animScale;
+
+        const drawW = baseDrawW * totalScale;
+        const drawH = baseDrawH * totalScale;
+
+        const centerX = rect.x + rect.w / 2 + (photoObj.panX + animPanX) * rect.w;
+        const centerY = rect.y + rect.h / 2 + (photoObj.panY + animPanY) * rect.h;
+
+        ctx.drawImage(img, centerX - drawW / 2, centerY - drawH / 2, drawW, drawH);
+        ctx.filter = 'none';
+
+        if (filterObj && filterObj.tint !== 'rgba(0, 0, 0, 0)') {
+          ctx.fillStyle = filterObj.tint;
+          ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+        }
+      }
+
+      ctx.restore();
+
+      // Draw crisp decorative border for Cameo inset or Archway
+      if (rect.isInset) {
+        ctx.save();
+        buildPanelPath(rect, 0);
+        ctx.lineWidth = Math.max(8, state.borderWidth * 1.4);
+        ctx.strokeStyle = state.frameColor === 'transparent' ? '#FAF7F2' : state.frameColor;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawFilmstripSprockets(w, h) {
+      ctx.save();
+      ctx.fillStyle = '#FAF7F2';
+      const holeW = 24;
+      const holeH = 36;
+      const spacing = 74;
+      for (let y = 32; y < h - 32; y += spacing) {
+        ctx.beginPath();
+        ctx.roundRect(20, y, holeW, holeH, 5);
+        ctx.roundRect(w - 20 - holeW, y, holeW, holeH, 5);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function getSparkleRGBA(p, alpha) {
+      const tintCfg = SPARKLE_TINTS[state.effects.sparkleTint] || SPARKLE_TINTS.gold;
+      if (tintCfg.isIridescent) {
+        return `hsla(${p.hueOffset}, 90%, 78%, ${alpha})`;
+      }
+      const [r, g, b] = tintCfg.primary;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function draw4PointStar(cx, cy, outerR, innerR, rotation, fillStyle) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotation);
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const r = i % 2 === 0 ? outerR : innerR;
+        const angle = (i * Math.PI) / 4;
+        const x = Math.cos(angle) * r;
+        const y = Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawMicroHeart(cx, cy, size, rotation, fillStyle) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotation);
+      ctx.beginPath();
+      ctx.moveTo(0, size * 0.35);
+      ctx.bezierCurveTo(-size * 0.6, -size * 0.25, -size * 0.25, -size * 0.7, 0, -size * 0.25);
+      ctx.bezierCurveTo(size * 0.25, -size * 0.7, size * 0.6, -size * 0.25, 0, size * 0.35);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawAtmosphereEffects(w, h, elapsedSec) {
+      // 1. Warm Sun Flare & Prism Light Leak Overlay
+      if (state.effects.lightLeak > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const leakAlpha = state.effects.lightLeak * 0.5;
+        const pulse = 0.88 + 0.12 * Math.sin(elapsedSec * 1.4);
+
+        const grad1 = ctx.createRadialGradient(w * 0.12, h * 0.08, 10, w * 0.12, h * 0.08, w * 0.82);
+        grad1.addColorStop(0, `rgba(255, 220, 145, ${leakAlpha * pulse})`);
+        grad1.addColorStop(0.45, `rgba(255, 160, 90, ${leakAlpha * 0.45 * pulse})`);
+        grad1.addColorStop(1, 'rgba(255, 140, 60, 0)');
+        ctx.fillStyle = grad1;
+        ctx.fillRect(0, 0, w, h);
+
+        const grad2 = ctx.createRadialGradient(w * 0.9, h * 0.65, 10, w * 0.9, h * 0.65, w * 0.65);
+        grad2.addColorStop(0, `rgba(255, 224, 175, ${leakAlpha * 0.62})`);
+        grad2.addColorStop(1, 'rgba(255, 180, 110, 0)');
+        ctx.fillStyle = grad2;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      // 2. Expanded 8-Style Sparkle & Particle Engine
+      if (state.effects.particleType !== 'none') {
+        const count = Math.min(particles.length, state.effects.particleCount);
+        const sMult = state.effects.sparkleSize;
+        ctx.save();
+
+        for (let i = 0; i < count; i++) {
+          const p = particles[i];
+          const type = state.effects.particleType;
+
+          // Motion trajectory per particle style
+          let pyRaw = p.y + p.speedY * elapsedSec;
+          if (type === 'glitter' || type === 'petals') {
+            pyRaw = p.y - p.speedY * 0.85 * elapsedSec; // Gentle downward drift
+          }
+          const px = ((p.x + p.speedX * elapsedSec + Math.sin(elapsedSec * 0.9 + p.phase) * 0.025) % 1 + 1) % 1 * w;
+          const py = ((pyRaw) % 1 + 1) % 1 * h;
+          const twinkle = 0.4 + 0.6 * Math.sin(elapsedSec * p.twinkleSpeed + p.phase);
+
+          if (type === 'sparkles') {
+            const radius = p.size * 15 * sMult;
+            const grad = ctx.createRadialGradient(px, py, 0, px, py, radius);
+            grad.addColorStop(0, getSparkleRGBA(p, 0.95 * twinkle));
+            grad.addColorStop(0.38, getSparkleRGBA(p, 0.5 * twinkle));
+            grad.addColorStop(1, getSparkleRGBA(p, 0));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (type === 'stars') {
+            const outerR = p.size * 16 * sMult * (0.7 + 0.4 * twinkle);
+            const innerR = outerR * 0.22;
+            const halo = ctx.createRadialGradient(px, py, 0, px, py, outerR * 1.4);
+            halo.addColorStop(0, getSparkleRGBA(p, 0.65 * twinkle));
+            halo.addColorStop(1, getSparkleRGBA(p, 0));
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(px, py, outerR * 1.4, 0, Math.PI * 2);
+            ctx.fill();
+
+            draw4PointStar(px, py, outerR, innerR, p.rotation * 0.25, getSparkleRGBA(p, 0.95 * twinkle));
+          } else if (type === 'glitter') {
+            const sz = p.size * 6.5 * sMult;
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(p.rotation + elapsedSec * p.rotSpeed * 2.5);
+            ctx.fillStyle = getSparkleRGBA(p, 0.92 * twinkle);
+            ctx.fillRect(-sz / 2, -sz / 2, sz, sz * 0.7);
+            ctx.restore();
+          } else if (type === 'fireflies') {
+            const radius = p.size * 38 * sMult;
+            const grad = ctx.createRadialGradient(px, py, 0, px, py, radius);
+            grad.addColorStop(0, getSparkleRGBA(p, 0.75 * twinkle));
+            grad.addColorStop(0.45, getSparkleRGBA(p, 0.28 * twinkle));
+            grad.addColorStop(1, getSparkleRGBA(p, 0));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (type === 'petals') {
+            ctx.save();
+            ctx.translate(px, py);
+            ctx.rotate(p.rotation + elapsedSec * p.rotSpeed);
+            ctx.fillStyle = state.effects.sparkleTint === 'gold'
+              ? `rgba(244, 165, 182, ${0.72 * twinkle})`
+              : getSparkleRGBA(p, 0.72 * twinkle);
+            ctx.beginPath();
+            ctx.ellipse(0, 0, p.size * 14 * sMult, p.size * 7.5 * sMult, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          } else if (type === 'fairylights') {
+            const radius = p.size * 28 * sMult;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fillStyle = getSparkleRGBA(p, 0.16 * twinkle);
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = getSparkleRGBA(p, 0.42 * twinkle);
+            ctx.stroke();
+          } else if (type === 'hearts') {
+            if (i % 2 === 0) {
+              drawMicroHeart(px, py, p.size * 18 * sMult, Math.sin(elapsedSec + p.phase) * 0.25, getSparkleRGBA(p, 0.85 * twinkle));
+            } else {
+              draw4PointStar(px, py, p.size * 11 * sMult, p.size * 2.5 * sMult, 0, getSparkleRGBA(p, 0.9 * twinkle));
+            }
+          }
+        }
+        ctx.restore();
+      }
+
+      // 3. Soft Romantic Vignette
+      if (state.effects.vignette > 0) {
+        ctx.save();
+        const vigGrad = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
+        vigGrad.addColorStop(0, 'rgba(15, 12, 10, 0)');
+        vigGrad.addColorStop(1, `rgba(15, 12, 10, ${state.effects.vignette * 0.78})`);
+        ctx.fillStyle = vigGrad;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      // 4. Analog Film Grain
+      if (state.effects.grain > 0 && grainPattern) {
+        ctx.save();
+        ctx.globalAlpha = state.effects.grain * 0.85;
+        ctx.translate((Math.random() * 80) | 0, (Math.random() * 80) | 0);
+        ctx.fillStyle = grainPattern;
+        ctx.fillRect(-80, -80, w + 160, h + 160);
+        ctx.restore();
+      }
+    }
+
+    function wrapMultilineText(rawText, maxWidth) {
+      const paragraphs = rawText.split('\n');
+      const finalLines = [];
+
+      paragraphs.forEach(para => {
+        const words = para.split(' ');
+        let currentLine = '';
+        for (let i = 0; i < words.length; i++) {
+          const testLine = currentLine ? currentLine + ' ' + words[i] : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+            finalLines.push(currentLine);
+            currentLine = words[i];
+          } else {
+            currentLine = testLine;
+          }
+        }
+        finalLines.push(currentLine);
+      });
+
+      return finalLines;
+    }
+
+    function drawEmotionalTypography(w, h, elapsedSec) {
+      const eyebrow = state.quote.eyebrow.trim();
+      const headline = state.quote.headline.trim();
+      const coupleNames = state.quote.coupleNames.trim();
+      const subcaption = state.quote.subcaption.trim();
+
+      if (!eyebrow && !headline && !coupleNames && !subcaption) return;
+
+      let alpha1 = 1, alpha2 = 1, alpha3 = 1;
+      let offsetY1 = 0, offsetY2 = 0, offsetY3 = 0;
+
+      if (state.motion.textFade) {
+        const easeOut = t => 1 - Math.pow(1 - t, 3);
+        const p1 = easeOut(Math.min(1, Math.max(0, elapsedSec / 0.9)));
+        const p2 = easeOut(Math.min(1, Math.max(0, (elapsedSec - 0.3) / 1.0)));
+        const p3 = easeOut(Math.min(1, Math.max(0, (elapsedSec - 0.65) / 1.0)));
+        alpha1 = p1; offsetY1 = (1 - p1) * 18;
+        alpha2 = p2; offsetY2 = (1 - p2) * 22;
+        alpha3 = p3; offsetY3 = (1 - p3) * 18;
+      }
+
+      const scale = state.quote.sizeScale;
+      const isScript = state.quote.fontFamily.includes('Vibes') || state.quote.fontFamily.includes('Pinyon');
+      const eyeSize = Math.round(24 * scale);
+      const headSize = Math.round((isScript ? 94 : 68) * scale);
+      const nameSize = Math.round(38 * scale);
+      const subSize = Math.round(26 * scale);
+
+      // Pre-calculate block height so backdrop frames it cleanly
+      ctx.font = `italic 600 ${headSize}px ${state.quote.fontFamily}`;
+      if ('letterSpacing' in ctx) {
+        ctx.letterSpacing = `${state.quote.letterSpacing}px`;
+      }
+      const headLines = headline ? wrapMultilineText(headline, w * 0.84) : [];
+      const headLineH = headSize * 1.15;
+
+      let totalBlockH = 0;
+      if (eyebrow) totalBlockH += eyeSize * 1.6;
+      if (headLines.length) totalBlockH += headLines.length * headLineH;
+      if (coupleNames) totalBlockH += nameSize * 1.45;
+      if (subcaption) totalBlockH += subSize * 1.4;
+
+      const anchorCenterY = h * state.quote.posY;
+      const blockTopY = anchorCenterY - totalBlockH / 2;
+
+      ctx.save();
+
+      // Draw Chosen Quote Backdrop Style
+      const backdrop = state.quote.backdropStyle;
+      const glowStrength = state.quote.glow;
+
+      if (backdrop === 'radial' && glowStrength > 0) {
+        const rad = ctx.createRadialGradient(w / 2, anchorCenterY, 20, w / 2, anchorCenterY, w * 0.56);
+        rad.addColorStop(0, `rgba(18, 14, 12, ${glowStrength * 0.62})`);
+        rad.addColorStop(1, 'rgba(18, 14, 12, 0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, Math.max(0, blockTopY - 120), w, totalBlockH + 240);
+      } else if (backdrop === 'glass') {
+        const boxW = w * 0.88;
+        const boxH = totalBlockH + 64;
+        const boxX = (w - boxW) / 2;
+        const boxY = blockTopY - 32;
+        ctx.save();
+        ctx.fillStyle = `rgba(24, 20, 18, ${0.35 + glowStrength * 0.35})`;
+        ctx.strokeStyle = 'rgba(212, 175, 55, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 24);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (backdrop === 'gradient') {
+        const gTop = Math.max(0, blockTopY - 110);
+        const gBot = Math.min(h, blockTopY + totalBlockH + 110);
+        const lin = ctx.createLinearGradient(0, gTop, 0, gBot);
+        lin.addColorStop(0, 'rgba(18, 14, 12, 0)');
+        lin.addColorStop(0.5, `rgba(18, 14, 12, ${0.42 + glowStrength * 0.38})`);
+        lin.addColorStop(1, 'rgba(18, 14, 12, 0)');
+        ctx.fillStyle = lin;
+        ctx.fillRect(0, gTop, w, gBot - gTop);
+      } else if (backdrop === 'hairline') {
+        const boxW = w * 0.86;
+        const boxH = totalBlockH + 56;
+        const boxX = (w - boxW) / 2;
+        const boxY = blockTopY - 28;
+        ctx.save();
+        ctx.fillStyle = `rgba(18, 14, 12, ${glowStrength * 0.36})`;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeStyle = state.quote.color;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(boxX, boxY, boxW, boxH);
+        ctx.strokeRect(boxX + 8, boxY + 8, boxW - 16, boxH - 16);
+        ctx.restore();
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const isDarkText = state.quote.color === '#1C1917';
+      const secondaryColor = isDarkText ? '#2E2925' : '#FFF9EE';
+
+      let cursorY = blockTopY;
+
+      // 1. Top Eyebrow / Countdown Tag
+      if (eyebrow) {
+        ctx.save();
+        ctx.globalAlpha = alpha1 * 0.92;
+        ctx.font = `700 ${eyeSize}px "Plus Jakarta Sans", sans-serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.max(3, state.quote.letterSpacing + 3)}px`;
+        ctx.fillStyle = secondaryColor;
+        ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
+        ctx.shadowBlur = 10;
+        cursorY += eyeSize * 0.7;
+        ctx.fillText(eyebrow, w / 2, cursorY + offsetY1);
+        cursorY += eyeSize * 0.9;
+        ctx.restore();
+      }
+
+      // 2. Main Emotional Multi-Line Quote
+      if (headLines.length) {
+        ctx.save();
+        ctx.globalAlpha = alpha2;
+        ctx.font = `italic 600 ${headSize}px ${state.quote.fontFamily}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.quote.letterSpacing}px`;
+        ctx.fillStyle = state.quote.color;
+        ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.42})`;
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 4;
+
+        headLines.forEach((line, i) => {
+          cursorY += headLineH * 0.5;
+          ctx.fillText(line, w / 2, cursorY + offsetY2);
+          cursorY += headLineH * 0.5;
+        });
+        ctx.restore();
+      }
+
+      // 3. Couple Names / Signature Line
+      if (coupleNames) {
+        ctx.save();
+        ctx.globalAlpha = alpha3;
+        ctx.font = `italic 600 ${nameSize}px "Playfair Display", serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
+        ctx.fillStyle = state.quote.color;
+        ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
+        ctx.shadowBlur = 12;
+        cursorY += nameSize * 0.85;
+        ctx.fillText(`— ${coupleNames} —`, w / 2, cursorY + offsetY3);
+        cursorY += nameSize * 0.6;
+        ctx.restore();
+      }
+
+      // 4. Date / Venue Subtitle
+      if (subcaption) {
+        ctx.save();
+        ctx.globalAlpha = alpha3 * 0.92;
+        ctx.font = `500 ${subSize}px "Cormorant Garamond", serif`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '1px';
+        ctx.fillStyle = secondaryColor;
+        ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
+        ctx.shadowBlur = 10;
+        cursorY += subSize * 0.85;
+        ctx.fillText(subcaption, w / 2, cursorY + offsetY3);
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function renderFrame() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const duration = state.motion.duration;
+      const progress = Math.min(1, state.playback.elapsed / duration);
+
+      const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
+
+      // 1. Matte Background (supports Blurred Photo Backdrop when 'Photo Blur' or Polaroid Stack is active)
+      if (state.frameColor === 'transparent' || template.hasBlurredBackdrop) {
+        ctx.fillStyle = '#1C1917';
+        ctx.fillRect(0, 0, w, h);
+        const bgImg = state.photos[0].img;
+        if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+          ctx.save();
+          ctx.filter = 'blur(36px) brightness(0.62) saturate(1.15)';
+          const aspect = bgImg.naturalWidth / bgImg.naturalHeight;
+          const cAspect = w / h;
+          let bw, bh;
+          if (aspect > cAspect) {
+            bh = h * 1.15;
+            bw = bh * aspect;
+          } else {
+            bw = w * 1.15;
+            bh = bw / aspect;
+          }
+          ctx.drawImage(bgImg, (w - bw) / 2, (h - bh) / 2, bw, bh);
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = state.frameColor;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Collage Panels
+      const pad = state.borderWidth * 2.4;
+      const rects = template.getRects(w, h, pad);
+
+      rects.forEach((rect, idx) => {
+        const photoObj = state.photos[idx] || state.photos[0];
+        drawPhotoInRect(photoObj, rect, idx, progress, !!template.isPolaroid);
+      });
+
+      if (template.isFilmstrip) {
+        drawFilmstripSprockets(w, h);
+      }
+
+      // 3. Atmospheric Effects & Sparkles
+      drawAtmosphereEffects(w, h, state.playback.elapsed);
+
+      // 4. Emotional Multi-Line Typography
+      drawEmotionalTypography(w, h, state.playback.elapsed);
+    }
+
+    // --- 8. ANIMATION LOOP ---
+
+    function animationLoop(timestamp) {
+      if (!state.playback.lastTimestamp) {
+        state.playback.lastTimestamp = timestamp;
+      }
+      const dt = (timestamp - state.playback.lastTimestamp) / 1000;
+      state.playback.lastTimestamp = timestamp;
+
+      if (state.playback.isPlaying) {
+        state.playback.elapsed += dt;
+        if (state.playback.elapsed >= state.motion.duration) {
+          if (state.playback.isRecording) {
+            state.playback.elapsed = state.motion.duration;
+            stopVideoRecording();
+          } else {
+            state.playback.elapsed = 0;
+          }
+        }
+        syncTimelineUI();
+      }
+
+      renderFrame();
+      requestAnimationFrame(animationLoop);
+    }
+
+    function syncTimelineUI() {
+      const scrubber = document.getElementById('timelineScrubber');
+      const curDisp = document.getElementById('currentTimeDisplay');
+      const totDisp = document.getElementById('totalTimeDisplay');
+      const ratio = state.playback.elapsed / state.motion.duration;
+      scrubber.value = Math.round(ratio * 1000);
+      curDisp.textContent = formatSeconds(state.playback.elapsed);
+      totDisp.textContent = formatSeconds(state.motion.duration);
+    }
+
+    function formatSeconds(sec) {
+      const mins = Math.floor(sec / 60);
+      const rem = (sec % 60).toFixed(1);
+      return `${String(mins).padStart(2, '0')}:${rem.padStart(4, '0')}`;
+    }
+
+    // --- 9. UI BUILDERS & EVENT WIRING ---
+
+    function renderPhotoSlotControls() {
+      const container = document.getElementById('photoSlotsContainer');
+      const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
+      document.getElementById('activeSlotsLabel').textContent = `Active Layout Slots (${template.slotsCount})`;
+      container.innerHTML = '';
+
+      for (let i = 0; i < template.slotsCount; i++) {
+        const p = state.photos[i];
+        const card = document.createElement('div');
+        card.className = 'bg-cream border border-stone-200/90 rounded-2xl p-3.5 space-y-3 transition hover:border-champagne/50';
+
+        const thumbSrc = p.img ? p.img.src : '';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${thumbSrc}" alt="Slot ${i + 1}" class="w-12 h-12 rounded-xl object-cover border border-stone-300 bg-stone-200 shrink-0" />
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-charcoal truncate">Slot ${i + 1}: ${p.name}</div>
+                <div class="text-[11px] text-warmGray">Original photo untouched</div>
+              </div>
+            </div>
+            <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-xs font-semibold shrink-0 transition shadow-sm">
+              <span>Choose Photo</span>
+              <input type="file" accept="image/*" data-slot="${i}" class="slot-file-input hidden" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 pt-1">
+            <div>
+              <div class="flex justify-between text-[10px] text-warmGray mb-1">
+                <span>Zoom</span>
+                <span id="slotZoomVal-${i}">${p.scale.toFixed(2)}x</span>
+              </div>
+              <input type="range" min="80" max="250" value="${Math.round(p.scale * 100)}" data-slot="${i}" data-prop="scale" class="slot-slider w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-warmGray mb-1">
+                <span>Pan X</span>
+                <span id="slotPanXVal-${i}">${Math.round(p.panX * 100)}%</span>
+              </div>
+              <input type="range" min="-50" max="50" value="${Math.round(p.panX * 100)}" data-slot="${i}" data-prop="panX" class="slot-slider w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-warmGray mb-1">
+                <span>Pan Y</span>
+                <span id="slotPanYVal-${i}">${Math.round(p.panY * 100)}%</span>
+              </div>
+              <input type="range" min="-50" max="50" value="${Math.round(p.panY * 100)}" data-slot="${i}" data-prop="panY" class="slot-slider w-full" />
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button data-slot="${i}" class="reset-slot-btn text-[11px] font-medium text-warmGray hover:text-charcoal underline">Reset framing</button>
+          </div>
+        `;
+        container.appendChild(card);
+      }
+
+      container.querySelectorAll('.slot-file-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const idx = Number(e.target.dataset.slot);
+          const file = e.target.files[0];
+          if (file) loadImageIntoSlot(file, idx);
+        });
+      });
+
+      container.querySelectorAll('.slot-slider').forEach(slider => {
+        slider.addEventListener('input', (e) => {
+          const idx = Number(e.target.dataset.slot);
+          const prop = e.target.dataset.prop;
+          const val = Number(e.target.value) / 100;
+          state.photos[idx][prop] = val;
+          if (prop === 'scale') document.getElementById(`slotZoomVal-${idx}`).textContent = `${val.toFixed(2)}x`;
+          if (prop === 'panX') document.getElementById(`slotPanXVal-${idx}`).textContent = `${e.target.value}%`;
+          if (prop === 'panY') document.getElementById(`slotPanYVal-${idx}`).textContent = `${e.target.value}%`;
+        });
+      });
+
+      container.querySelectorAll('.reset-slot-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = Number(e.target.dataset.slot);
+          state.photos[idx].scale = 1.0;
+          state.photos[idx].panX = 0;
+          state.photos[idx].panY = 0;
+          renderPhotoSlotControls();
+          showToast(`Reset framing for Slot ${idx + 1}`);
+        });
+      });
+    }
+
+    function loadImageIntoSlot(file, slotIndex) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.photos[slotIndex].img = img;
+          state.photos[slotIndex].name = file.name.replace(/\.[^/.]+$/, '');
+          state.photos[slotIndex].scale = 1.0;
+          state.photos[slotIndex].panX = 0;
+          state.photos[slotIndex].panY = 0;
+          renderPhotoSlotControls();
+          showToast(`Loaded "${state.photos[slotIndex].name}" into Slot ${slotIndex + 1}`);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderLayoutTemplatesUI() {
+      const container = document.getElementById('layoutTemplateSelector');
+      container.innerHTML = '';
+      LAYOUT_TEMPLATES.forEach(tpl => {
+        const isSelected = tpl.id === state.layoutId;
+        const btn = document.createElement('button');
+        btn.className = `p-3 rounded-2xl text-left transition border ${
+          isSelected
+            ? 'border-2 border-charcoal bg-cream shadow-sm'
+            : 'border-stone-200 bg-white hover:border-stone-300'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-bold text-charcoal">${tpl.name}</span>
+            <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sand text-champagne">${tpl.slotsCount}P</span>
+          </div>
+          <div class="text-[11px] text-warmGray mt-0.5 leading-snug">${tpl.desc}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.layoutId = tpl.id;
+          renderLayoutTemplatesUI();
+          renderPhotoSlotControls();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    let activeQuoteCategory = 'All';
+    function renderQuotePresetsUI() {
+      const container = document.getElementById('quotePresetsContainer');
+      container.innerHTML = '';
+      const filtered = activeQuoteCategory === 'All'
+        ? QUOTE_PRESETS
+        : QUOTE_PRESETS.filter(q => q.category === activeQuoteCategory);
+
+      filtered.forEach(preset => {
+        const btn = document.createElement('button');
+        btn.className = 'p-2.5 rounded-xl bg-cream hover:bg-sand border border-stone-200/80 text-left transition group';
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[9px] uppercase tracking-widest font-bold text-champagne">${preset.eyebrow}</span>
+            <span class="text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white text-warmGray border border-stone-200 shrink-0">${preset.category}</span>
+          </div>
+          <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${preset.headline}</div>
+          <div class="text-[11px] text-warmGray truncate mt-0.5">${preset.names} • ${preset.subcaption}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.quote.eyebrow = preset.eyebrow;
+          state.quote.headline = preset.headline;
+          state.quote.coupleNames = preset.names;
+          state.quote.subcaption = preset.subcaption;
+
+          document.getElementById('eyebrowInput').value = preset.eyebrow;
+          document.getElementById('headlineInput').value = preset.headline;
+          document.getElementById('coupleNamesInput').value = preset.names;
+          document.getElementById('subcaptionInput').value = preset.subcaption;
+
+          if (preset.category === 'Bengali') {
+            state.quote.fontFamily = "'Noto Serif Bengali', serif";
+            document.getElementById('fontFamilySelect').value = "'Noto Serif Bengali', serif";
+          }
+          state.playback.elapsed = 0;
+          showToast(`Applied ${preset.category} quote preset`);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderFilterPresetsUI() {
+      const container = document.getElementById('filterPresetSelector');
+      container.innerHTML = '';
+      FILTER_PRESETS.forEach(filter => {
+        const isSelected = filter.id === state.effects.filterId;
+        const btn = document.createElement('button');
+        btn.className = `py-2 px-3 rounded-xl text-xs text-left transition border ${
+          isSelected
+            ? 'border-2 border-charcoal bg-cream font-bold text-charcoal'
+            : 'border-stone-200 bg-white font-medium text-warmGray hover:text-charcoal'
+        }`;
+        btn.textContent = filter.name;
+        btn.addEventListener('click', () => {
+          state.effects.filterId = filter.id;
+          renderFilterPresetsUI();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // --- 10. INTERACTIVE CANVAS DRAG-TO-PAN & WHEEL-TO-ZOOM ---
+
+    function getCanvasCoordinates(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    function findSlotAtPoint(pos) {
+      const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
+      const pad = state.borderWidth * 2.4;
+      const rects = template.getRects(canvas.width, canvas.height, pad);
+      for (let i = rects.length - 1; i >= 0; i--) {
+        const r = rects[i];
+        if (pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h) {
+          return { index: i, rect: r };
+        }
+      }
+      return null;
+    }
+
+    function handlePointerDown(e) {
+      const pos = getCanvasCoordinates(e);
+      const hit = findSlotAtPoint(pos);
+      if (hit) {
+        dragState = {
+          active: true,
+          slotIndex: hit.index,
+          startX: pos.x,
+          startY: pos.y,
+          initialPanX: state.photos[hit.index].panX,
+          initialPanY: state.photos[hit.index].panY,
+          panelW: hit.rect.w,
+          panelH: hit.rect.h
+        };
+      }
+    }
+
+    function handlePointerMove(e) {
+      if (!dragState.active) return;
+      e.preventDefault();
+      const pos = getCanvasCoordinates(e);
+      const dx = (pos.x - dragState.startX) / dragState.panelW;
+      const dy = (pos.y - dragState.startY) / dragState.panelH;
+
+      const idx = dragState.slotIndex;
+      state.photos[idx].panX = Math.max(-0.5, Math.min(0.5, dragState.initialPanX + dx));
+      state.photos[idx].panY = Math.max(-0.5, Math.min(0.5, dragState.initialPanY + dy));
+
+      const panXEl = document.getElementById(`slotPanXVal-${idx}`);
+      const panYEl = document.getElementById(`slotPanYVal-${idx}`);
+      if (panXEl) panXEl.textContent = `${Math.round(state.photos[idx].panX * 100)}%`;
+      if (panYEl) panYEl.textContent = `${Math.round(state.photos[idx].panY * 100)}%`;
+    }
+
+    function handlePointerUp() {
+      if (dragState.active) {
+        dragState.active = false;
+        renderPhotoSlotControls();
+      }
+    }
+
+    function handleCanvasWheel(e) {
+      e.preventDefault();
+      const pos = getCanvasCoordinates(e);
+      const hit = findSlotAtPoint(pos);
+      if (!hit) return;
+
+      const idx = hit.index;
+      const delta = e.deltaY < 0 ? 0.06 : -0.06;
+      const nextScale = Math.max(0.8, Math.min(2.5, state.photos[idx].scale + delta));
+      state.photos[idx].scale = nextScale;
+
+      const zoomEl = document.getElementById(`slotZoomVal-${idx}`);
+      if (zoomEl) zoomEl.textContent = `${nextScale.toFixed(2)}x`;
+    }
+
+    // --- 11. VIDEO RECORDING & SNAPSHOT EXPORT ---
+
+    let mediaRecorder = null;
+    let recordedChunks = [];
+
+    function exportSnapshotPNG() {
+      try {
+        renderFrame();
+        const dataUrl = canvas.toDataURL('image/png', 1.0);
+        const link = document.createElement('a');
+        link.download = `lumiere-prewedding-${Date.now()}.png`;
+        link.href = dataUrl;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        showToast('High-resolution PNG snapshot saved!');
+      } catch (err) {
+        showToast('Unable to save snapshot in this browser environment.');
+      }
+    }
+
+    function startVideoRecording() {
+      if (state.playback.isRecording) return;
+
+      if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+        showToast('Video recording is not supported in this browser. Try Save PNG instead.');
+        return;
+      }
+
+      try {
+        recordedChunks = [];
+        const stream = canvas.captureStream(30);
+        const mimeTypes = [
+          'video/mp4;codecs=avc1',
+          'video/webm;codecs=vp9',
+          'video/webm;codecs=vp8',
+          'video/webm'
+        ];
+        const supportedMime = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+
+        mediaRecorder = supportedMime
+          ? new MediaRecorder(stream, { mimeType: supportedMime, videoBitsPerSecond: 7000000 })
+          : new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const ext = supportedMime.includes('mp4') ? 'mp4' : 'webm';
+          const blob = new Blob(recordedChunks, { type: supportedMime || 'video/webm' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `lumiere-prewedding-reel-${Date.now()}.${ext}`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+          state.playback.isRecording = false;
+          document.getElementById('recordingOverlay').classList.add('hidden');
+          document.getElementById('exportBtnText').textContent = 'Export Video';
+          document.getElementById('recordDot').classList.remove('animate-ping', 'bg-rose-500');
+          showToast(`Your ${state.motion.duration}s pre-wedding video reel is ready!`);
+        };
+
+        state.playback.elapsed = 0;
+        state.playback.isPlaying = true;
+        state.playback.isRecording = true;
+        updatePlayPauseIcons();
+
+        document.getElementById('recordingOverlay').classList.remove('hidden');
+        document.getElementById('exportBtnText').textContent = 'Recording...';
+        document.getElementById('recordDot').classList.add('animate-ping', 'bg-rose-500');
+
+        mediaRecorder.start(100);
+
+        const progressInterval = setInterval(() => {
+          if (!state.playback.isRecording) {
+            clearInterval(progressInterval);
+            return;
+          }
+          const pct = Math.min(100, (state.playback.elapsed / state.motion.duration) * 100);
+          document.getElementById('recordProgressBar').style.width = `${pct}%`;
+          document.getElementById('recordTimeLabel').textContent = `${state.playback.elapsed.toFixed(1)}s / ${state.motion.duration.toFixed(1)}s`;
+        }, 80);
+
+      } catch (err) {
+        state.playback.isRecording = false;
+        showToast('Could not start video encoder. Try Save PNG instead.');
+      }
+    }
+
+    function stopVideoRecording() {
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop();
+      }
+    }
+
+    // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      banner.classList.remove('translate-y-24', 'opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('translate-y-24', 'opacity-0');
+      }, 3200);
+    }
+
+    function updatePlayPauseIcons() {
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      if (state.playback.isPlaying) {
+        iconPause.classList.remove('hidden');
+        iconPlay.classList.add('hidden');
+      } else {
+        iconPause.classList.add('hidden');
+        iconPlay.classList.remove('hidden');
+      }
+    }
+
+    function bindAllEvents() {
+      // Navigation Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => {
+            b.classList.remove('bg-white', 'text-charcoal', 'shadow-sm', 'border', 'border-stone-200/80', 'font-semibold');
+            b.classList.add('text-warmGray', 'font-medium');
+          });
+          btn.classList.add('bg-white', 'text-charcoal', 'shadow-sm', 'border', 'border-stone-200/80', 'font-semibold');
+          btn.classList.remove('text-warmGray', 'font-medium');
+
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+          document.getElementById(`panel-${target}`).classList.remove('hidden');
+        });
+      });
+
+      // Batch Multi-Photo Upload (Up to 5)
+      document.getElementById('batchUploadInput').addEventListener('change', (e) => {
+        const files = Array.from(e.target.files).slice(0, 5);
+        files.forEach((file, idx) => loadImageIntoSlot(file, idx));
+      });
+
+      // Aspect Ratio Buttons
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.ratio-btn').forEach(b => {
+            b.classList.remove('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
+            b.classList.add('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
+          });
+          btn.classList.add('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
+          btn.classList.remove('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
+          state.aspectRatio = btn.dataset.ratio;
+          updateCanvasResolution();
+        });
+      });
+
+      // Border Width, Corner Radius & Frame Color
+      document.getElementById('borderWidthSlider').addEventListener('input', (e) => {
+        state.borderWidth = Number(e.target.value);
+        document.getElementById('borderWidthVal').textContent = `${state.borderWidth}px`;
+      });
+
+      document.getElementById('cornerRadiusSlider').addEventListener('input', (e) => {
+        state.cornerRadius = Number(e.target.value);
+        document.getElementById('cornerRadiusVal').textContent = `${state.cornerRadius}px`;
+      });
+
+      document.querySelectorAll('#frameColorSwatches button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#frameColorSwatches button').forEach(b => b.classList.remove('border-2', 'border-champagneLight'));
+          btn.classList.add('border-2', 'border-champagneLight');
+          state.frameColor = btn.dataset.color;
+        });
+      });
+
+      // Quote Category Filter Pills
+      document.querySelectorAll('.qcat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.qcat-btn').forEach(b => {
+            b.classList.remove('bg-charcoal', 'text-cream', 'font-bold');
+            b.classList.add('bg-sand', 'text-warmGray', 'font-medium');
+          });
+          btn.classList.add('bg-charcoal', 'text-cream', 'font-bold');
+          btn.classList.remove('bg-sand', 'text-warmGray', 'font-medium');
+          activeQuoteCategory = btn.dataset.cat;
+          renderQuotePresetsUI();
+        });
+      });
+
+      // 4-Layer Quote Inputs
+      document.getElementById('eyebrowInput').addEventListener('input', (e) => {
+        state.quote.eyebrow = e.target.value;
+      });
+      document.getElementById('headlineInput').addEventListener('input', (e) => {
+        state.quote.headline = e.target.value;
+      });
+      document.getElementById('coupleNamesInput').addEventListener('input', (e) => {
+        state.quote.coupleNames = e.target.value;
+      });
+      document.getElementById('subcaptionInput').addEventListener('input', (e) => {
+        state.quote.subcaption = e.target.value;
+      });
+
+      document.getElementById('btnClearQuote').addEventListener('click', () => {
+        state.quote.eyebrow = '';
+        state.quote.headline = '';
+        state.quote.coupleNames = '';
+        state.quote.subcaption = '';
+        document.getElementById('eyebrowInput').value = '';
+        document.getElementById('headlineInput').value = '';
+        document.getElementById('coupleNamesInput').value = '';
+        document.getElementById('subcaptionInput').value = '';
+      });
+
+      document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
+        state.quote.fontFamily = e.target.value;
+      });
+
+      document.getElementById('textBackdropSelect').addEventListener('change', (e) => {
+        state.quote.backdropStyle = e.target.value;
+      });
+
+      document.querySelectorAll('#textColorSwatches button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#textColorSwatches button').forEach(b => b.classList.remove('border-2', 'border-charcoal'));
+          btn.classList.add('border-2', 'border-charcoal');
+          state.quote.color = btn.dataset.color;
+        });
+      });
+
+      document.getElementById('textPosYSlider').addEventListener('input', (e) => {
+        state.quote.posY = Number(e.target.value) / 100;
+        document.getElementById('textPosYVal').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('fontSizeSlider').addEventListener('input', (e) => {
+        state.quote.sizeScale = Number(e.target.value) / 100;
+        document.getElementById('fontSizeVal').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('letterSpacingSlider').addEventListener('input', (e) => {
+        state.quote.letterSpacing = Number(e.target.value);
+        document.getElementById('letterSpacingVal').textContent = `${e.target.value}px`;
+      });
+
+      document.getElementById('textGlowSlider').addEventListener('input', (e) => {
+        state.quote.glow = Number(e.target.value) / 100;
+        document.getElementById('textGlowVal').textContent = `${e.target.value}%`;
+      });
+
+      // Sparkle Styles & Tints
+      document.querySelectorAll('.particle-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.particle-btn').forEach(b => {
+            b.classList.remove('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-semibold');
+            b.classList.add('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-medium');
+          });
+          btn.classList.add('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-semibold');
+          btn.classList.remove('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-medium');
+          state.effects.particleType = btn.dataset.particle;
+        });
+      });
+
+      document.querySelectorAll('.tint-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tint-btn').forEach(b => {
+            b.classList.remove('border-2', 'border-charcoal', 'font-bold', 'text-charcoal');
+            b.classList.add('border', 'border-stone-200', 'font-medium', 'text-warmGray');
+          });
+          btn.classList.add('border-2', 'border-charcoal', 'font-bold', 'text-charcoal');
+          btn.classList.remove('border', 'border-stone-200', 'font-medium', 'text-warmGray');
+          state.effects.sparkleTint = btn.dataset.tint;
+        });
+      });
+
+      document.getElementById('particleCountSlider').addEventListener('input', (e) => {
+        state.effects.particleCount = Number(e.target.value);
+        document.getElementById('particleCountVal').textContent = e.target.value;
+      });
+
+      document.getElementById('sparkleSizeSlider').addEventListener('input', (e) => {
+        state.effects.sparkleSize = Number(e.target.value) / 100;
+        document.getElementById('sparkleSizeVal').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('lightLeakSlider').addEventListener('input', (e) => {
+        state.effects.lightLeak = Number(e.target.value) / 100;
+        document.getElementById('lightLeakVal').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('vignetteSlider').addEventListener('input', (e) => {
+        state.effects.vignette = Number(e.target.value) / 100;
+        document.getElementById('vignetteVal').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('grainSlider').addEventListener('input', (e) => {
+        state.effects.grain = Number(e.target.value) / 100;
+        document.getElementById('grainVal').textContent = `${e.target.value}%`;
+      });
+
+      // Motion & Duration
+      document.querySelectorAll('.dur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.dur-btn').forEach(b => {
+            b.classList.remove('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
+            b.classList.add('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
+          });
+          btn.classList.add('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
+          btn.classList.remove('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
+          state.motion.duration = Number(btn.dataset.dur);
+          state.playback.elapsed = 0;
+          syncTimelineUI();
+        });
+      });
+
+      document.querySelectorAll('.motion-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.motion-btn').forEach(b => {
+            b.classList.remove('border-2', 'border-charcoal', 'bg-cream');
+            b.classList.add('border', 'border-stone-200', 'bg-white');
+          });
+          btn.classList.add('border-2', 'border-charcoal', 'bg-cream');
+          btn.classList.remove('border', 'border-stone-200', 'bg-white');
+          state.motion.style = btn.dataset.motion;
+        });
+      });
+
+      document.getElementById('zoomIntensitySlider').addEventListener('input', (e) => {
+        state.motion.zoomIntensity = Number(e.target.value) / 100;
+        document.getElementById('zoomIntensityVal').textContent = `${e.target.value}%`;
+      });
+
+      document.getElementById('textFadeToggle').addEventListener('change', (e) => {
+        state.motion.textFade = e.target.checked;
+      });
+
+      // Playback Controls
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        state.playback.isPlaying = !state.playback.isPlaying;
+        updatePlayPauseIcons();
+      });
+
+      document.getElementById('btnReplay').addEventListener('click', () => {
+        state.playback.elapsed = 0;
+        state.playback.isPlaying = true;
+        updatePlayPauseIcons();
+      });
+
+      document.getElementById('timelineScrubber').addEventListener('input', (e) => {
+        const ratio = Number(e.target.value) / 1000;
+        state.playback.elapsed = ratio * state.motion.duration;
+        syncTimelineUI();
+      });
+
+      // Export Buttons
+      document.getElementById('btnSnapshot').addEventListener('click', exportSnapshotPNG);
+      document.getElementById('btnExportVideo').addEventListener('click', startVideoRecording);
+
+      // Canvas Drag-to-Pan & Wheel-to-Zoom
+      canvas.addEventListener('mousedown', handlePointerDown);
+      window.addEventListener('mousemove', handlePointerMove);
+      window.addEventListener('mouseup', handlePointerUp);
+      canvas.addEventListener('wheel', handleCanvasWheel, { passive: false });
+
+      canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
+      window.addEventListener('touchmove', handlePointerMove, { passive: false });
+      window.addEventListener('touchend', handlePointerUp);
+    }
+
+    // --- 13. BOOTSTRAP ON WINDOW LOAD ---
+    window.onload = function () {
+      for (let i = 0; i < 5; i++) {
+        state.photos[i].img = createSamplePortrait(i);
+      }
+
+      createGrainPattern();
+      initParticles();
+      updateCanvasResolution();
+
+      renderPhotoSlotControls();
+      renderLayoutTemplatesUI();
+      renderQuotePresetsUI();
+      renderFilterPresetsUI();
+      bindAllEvents();
+
+      requestAnimationFrame(animationLoop);
+    };
+  </script>
+</body>
+</html>
