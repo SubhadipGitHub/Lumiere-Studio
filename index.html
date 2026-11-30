@@ -207,8 +207,8 @@
         <h2 id="restoreTitle" class="mt-2 font-serif text-2xl font-bold leading-tight"></h2>
         <p id="restoreDetail" class="mt-2 text-sm text-warmGray"></p>
         <div class="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
-          <button id="btnRestoreContinue" type="button" autofocus class="px-5 py-2.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-sm font-semibold border border-champagne/40 shadow-sm transition"></button>
-          <button id="btnRestoreFresh" type="button" class="px-5 py-2.5 rounded-xl bg-sand hover:bg-stone-200 text-charcoal text-sm font-medium border border-stone-300/70 transition"></button>
+          <button id="btnRestoreContinue" type="button" autofocus class="px-5 py-2.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-sm font-semibold border border-champagne/40 shadow-sm transition">Continue</button>
+          <button id="btnRestoreFresh" type="button" class="px-5 py-2.5 rounded-xl bg-sand hover:bg-stone-200 text-charcoal text-sm font-medium border border-stone-300/70 transition">Start fresh</button>
         </div>
         <p id="restoreNote" class="mt-3 text-[11px] text-warmGray leading-snug"></p>
       </div>
@@ -236,24 +236,24 @@
     <!-- LEFT / BOTTOM CONTROL DRAWER -->
     <aside id="controlPanel" class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:h-[calc(100vh-61px)]">
       <!-- Category Navigation Tabs -->
-      <nav class="grid grid-cols-5 border-b border-stone-200 bg-sand/50 p-1.5 gap-1 shrink-0" role="tablist">
-        <button role="tab" data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
+      <nav aria-label="Studio sections" class="grid grid-cols-5 border-b border-stone-200 bg-sand/50 p-1.5 gap-1 shrink-0" role="tablist">
+        <button role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
           <svg class="w-4 h-4 mb-1 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
           Photos
         </button>
-        <button role="tab" data-tab="layout" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" id="tab-layout" aria-controls="panel-layout" data-tab="layout" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 12v9"/></svg>
           Layouts
         </button>
-        <button role="tab" data-tab="quotes" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" id="tab-quotes" aria-controls="panel-quotes" data-tab="quotes" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
           Quotes
         </button>
-        <button role="tab" data-tab="effects" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" id="tab-effects" aria-controls="panel-effects" data-tab="effects" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/><circle cx="12" cy="12" r="4"/></svg>
           Sparkles & FX
         </button>
-        <button role="tab" data-tab="motion" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" id="tab-motion" aria-controls="panel-motion" data-tab="motion" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           Motion
         </button>
@@ -263,7 +263,7 @@
       <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
 
         <!-- TAB 1: PHOTOS & FRAMING (UP TO 5 SLOTS) -->
-        <section id="panel-photos" class="tab-panel space-y-4">
+        <section id="panel-photos" role="tabpanel" aria-labelledby="tab-photos" tabindex="0" class="tab-panel space-y-4">
           <div class="bg-cream border border-champagne/30 rounded-2xl p-3.5 flex items-start gap-3">
             <div class="w-8 h-8 rounded-xl bg-champagne/15 text-champagne flex items-center justify-center shrink-0 mt-0.5">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
@@ -276,10 +276,10 @@
 
           <div class="flex items-center justify-between">
             <span id="activeSlotsLabel" class="text-xs font-semibold uppercase tracking-wider text-warmGray">Active Layout Slots (3)</span>
-            <label class="cursor-pointer text-xs font-semibold text-champagne hover:text-charcoal bg-sand hover:bg-stone-200/70 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 border border-champagne/25">
+            <label class="cursor-pointer text-xs font-semibold text-champagne hover:text-charcoal bg-sand hover:bg-stone-200/70 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 border border-champagne/25 focus-within:ring-2 focus-within:ring-champagne focus-within:ring-offset-2">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
               <span>Upload Multiple (Up to 5)</span>
-              <input id="batchUploadInput" type="file" accept="image/*" multiple class="hidden" />
+              <input id="batchUploadInput" type="file" accept="image/*" multiple class="sr-only" />
             </label>
           </div>
 
@@ -287,10 +287,10 @@
         </section>
 
         <!-- TAB 2: EXPANDED COLLAGE & LAYOUT TEMPLATES -->
-        <section id="panel-layout" class="tab-panel hidden space-y-5">
+        <section id="panel-layout" role="tabpanel" aria-labelledby="tab-layout" tabindex="0" class="tab-panel hidden space-y-5">
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Canvas Aspect Ratio</label>
-            <div class="grid grid-cols-3 gap-2.5" id="aspectRatioSelector">
+            <label id="grp-ratio" class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Canvas Aspect Ratio</label>
+            <div class="grid grid-cols-3 gap-2.5" id="aspectRatioSelector" role="group" aria-labelledby="grp-ratio">
               <button data-ratio="9:16" class="ratio-btn py-2.5 px-3 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-bold flex flex-col items-center gap-1 transition">
                 <span class="w-3.5 h-6 border-2 border-current rounded-sm"></span>
                 <span>9:16 Reel</span>
@@ -308,10 +308,10 @@
 
           <div>
             <div class="flex items-center justify-between mb-2.5">
-              <label class="text-xs font-bold uppercase tracking-wider text-warmGray">10 Curated Collage Layouts</label>
+              <label id="grp-layout" class="text-xs font-bold uppercase tracking-wider text-warmGray">10 Curated Collage Layouts</label>
               <span class="text-[11px] text-champagne font-medium">1 to 5 photos</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="layoutTemplateSelector">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" id="layoutTemplateSelector" role="group" aria-labelledby="grp-layout">
               <!-- Populated via JS -->
             </div>
           </div>
@@ -319,7 +319,7 @@
           <div class="bg-cream p-4 rounded-2xl border border-stone-200/80 space-y-3.5">
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-xs font-semibold text-charcoal">Border & Gap Thickness</label>
+                <label for="borderWidthSlider" class="text-xs font-semibold text-charcoal">Border & Gap Thickness</label>
                 <span id="borderWidthVal" class="text-xs font-mono text-warmGray">10px</span>
               </div>
               <input id="borderWidthSlider" type="range" min="0" max="32" value="10" class="w-full" />
@@ -327,32 +327,32 @@
 
             <div>
               <div class="flex items-center justify-between mb-1">
-                <label class="text-xs font-semibold text-charcoal">Panel Corner Radius</label>
+                <label for="cornerRadiusSlider" class="text-xs font-semibold text-charcoal">Panel Corner Radius</label>
                 <span id="cornerRadiusVal" class="text-xs font-mono text-warmGray">8px</span>
               </div>
               <input id="cornerRadiusSlider" type="range" min="0" max="48" value="8" class="w-full" />
             </div>
 
             <div class="pt-1">
-              <label class="block text-xs font-semibold text-charcoal mb-2">Frame Matte / Border Color</label>
-              <div class="flex flex-wrap items-center gap-2.5" id="frameColorSwatches">
-                <button data-color="#1C1917" class="w-7 h-7 rounded-full border-2 border-champagneLight shadow-sm" style="background:#1C1917" title="Editorial Charcoal"></button>
-                <button data-color="#FAF7F2" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#FAF7F2" title="Warm Cream"></button>
-                <button data-color="#FFFFFF" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#FFFFFF" title="Pure White"></button>
-                <button data-color="#D4AF37" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#D4AF37" title="Champagne Gold"></button>
-                <button data-color="#E8CFC9" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#E8CFC9" title="Rose Blush"></button>
-                <button data-color="transparent" class="px-2.5 h-7 rounded-full border border-stone-300 bg-white text-[10px] font-semibold text-charcoal shadow-sm" title="Full Bleed / Blurred Photo Matte">Photo Blur</button>
+              <label id="grp-frame" class="block text-xs font-semibold text-charcoal mb-2">Frame Matte / Border Color</label>
+              <div class="flex flex-wrap items-center gap-2.5" id="frameColorSwatches" role="group" aria-labelledby="grp-frame">
+                <button data-color="#1C1917" class="w-7 h-7 rounded-full border-2 border-champagneLight shadow-sm" style="background:#1C1917" title="Editorial Charcoal" aria-label="Editorial Charcoal"></button>
+                <button data-color="#FAF7F2" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#FAF7F2" title="Warm Cream" aria-label="Warm Cream"></button>
+                <button data-color="#FFFFFF" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#FFFFFF" title="Pure White" aria-label="Pure White"></button>
+                <button data-color="#D4AF37" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#D4AF37" title="Champagne Gold" aria-label="Champagne Gold"></button>
+                <button data-color="#E8CFC9" class="w-7 h-7 rounded-full border border-stone-300 shadow-sm" style="background:#E8CFC9" title="Rose Blush" aria-label="Rose Blush"></button>
+                <button data-color="transparent" class="px-2.5 h-7 rounded-full border border-stone-300 bg-white text-[10px] font-semibold text-charcoal shadow-sm" title="Full Bleed / Blurred Photo Matte" aria-label="Full Bleed / Blurred Photo Matte">Photo Blur</button>
               </div>
             </div>
           </div>
         </section>
 
         <!-- TAB 3: RICH CUSTOM QUOTE & EMOTIONAL TYPOGRAPHY -->
-        <section id="panel-quotes" class="tab-panel hidden space-y-5">
+        <section id="panel-quotes" role="tabpanel" aria-labelledby="tab-quotes" tabindex="0" class="tab-panel hidden space-y-5">
           <!-- Categorized Presets -->
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-bold uppercase tracking-wider text-warmGray">Emotional Quote Presets</label>
+              <label id="grp-presets" class="text-xs font-bold uppercase tracking-wider text-warmGray">Emotional Quote Presets</label>
               <div class="flex gap-1" id="quoteCategoryPills">
                 <button data-cat="All" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-bold bg-charcoal text-cream">All</button>
                 <button data-cat="Countdown" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-medium bg-sand text-warmGray hover:text-charcoal">Countdown</button>
@@ -360,7 +360,7 @@
                 <button data-cat="Bengali" class="qcat-btn px-2 py-0.5 rounded-full text-[10px] font-medium bg-sand text-warmGray hover:text-charcoal">Bengali</button>
               </div>
             </div>
-            <div id="quotePresetsContainer" class="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
+            <div id="quotePresetsContainer" role="group" aria-labelledby="grp-presets" class="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
               <!-- Populated via JS -->
             </div>
           </div>
@@ -373,31 +373,31 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-semibold text-warmGray mb-1">1. Top Eyebrow / Countdown Tag</label>
-              <input id="eyebrowInput" type="text" value="10 DAYS TO FOREVER" placeholder="e.g., SAVE THE DATE • 10 DAYS TO GO" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-semibold tracking-wider uppercase focus:outline-none focus:border-champagne" />
+              <label for="eyebrowInput" class="block text-[11px] font-semibold text-warmGray mb-1">1. Top Eyebrow / Countdown Tag</label>
+              <input id="eyebrowInput" type="text" value="10 DAYS TO FOREVER" placeholder="e.g., SAVE THE DATE • 10 DAYS TO GO" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-semibold tracking-wider uppercase focus:border-champagne" />
             </div>
 
             <div>
-              <label class="block text-[11px] font-semibold text-warmGray mb-1">2. Main Emotional Quote (Supports multi-line & Bengali)</label>
-              <textarea id="headlineInput" rows="2" placeholder="Write your custom romantic quote or press Enter for new lines..." class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm font-medium focus:outline-none focus:border-champagne leading-snug">Just 10 Days until “I do”</textarea>
+              <label for="headlineInput" class="block text-[11px] font-semibold text-warmGray mb-1">2. Main Emotional Quote (Supports multi-line & Bengali)</label>
+              <textarea id="headlineInput" rows="2" placeholder="Write your custom romantic quote or press Enter for new lines..." class="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-sm font-medium focus:border-champagne leading-snug">Just 10 Days until “I do”</textarea>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-semibold text-warmGray mb-1">3. Couple Names / Signature</label>
-                <input id="coupleNamesInput" type="text" value="Aarav & Diya" placeholder="e.g., Rahul & Priya" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne" />
+                <label for="coupleNamesInput" class="block text-[11px] font-semibold text-warmGray mb-1">3. Couple Names / Signature</label>
+                <input id="coupleNamesInput" type="text" value="Aarav & Diya" placeholder="e.g., Rahul & Priya" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:border-champagne" />
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-warmGray mb-1">4. Date / Venue Subtitle</label>
-                <input id="subcaptionInput" type="text" value="December 2026 • Kolkata" placeholder="e.g., 14.12.2026 • Heritage Rajbari" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs focus:outline-none focus:border-champagne" />
+                <label for="subcaptionInput" class="block text-[11px] font-semibold text-warmGray mb-1">4. Date / Venue Subtitle</label>
+                <input id="subcaptionInput" type="text" value="December 2026 • Kolkata" placeholder="e.g., 14.12.2026 • Heritage Rajbari" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs focus:border-champagne" />
               </div>
             </div>
 
             <!-- Font & Backdrop Style -->
             <div class="grid grid-cols-2 gap-2.5 pt-1">
               <div>
-                <label class="block text-[11px] font-semibold text-charcoal mb-1">Typography Font</label>
-                <select id="fontFamilySelect" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne">
+                <label for="fontFamilySelect" class="block text-[11px] font-semibold text-charcoal mb-1">Typography Font</label>
+                <select id="fontFamilySelect" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:border-champagne">
                   <option value="'Cormorant Garamond', serif">Cormorant Editorial</option>
                   <option value="'Playfair Display', serif">Playfair Classic</option>
                   <option value="'Great Vibes', cursive">Great Vibes Script</option>
@@ -408,8 +408,8 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-semibold text-charcoal mb-1">Quote Backdrop Style</label>
-                <select id="textBackdropSelect" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:outline-none focus:border-champagne">
+                <label for="textBackdropSelect" class="block text-[11px] font-semibold text-charcoal mb-1">Quote Backdrop Style</label>
+                <select id="textBackdropSelect" class="w-full px-2.5 py-2 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:border-champagne">
                   <option value="radial">Soft Radial Vignette</option>
                   <option value="glass">Frosted Glass Card</option>
                   <option value="gradient">Warm Editorial Fade</option>
@@ -421,13 +421,13 @@
 
             <!-- Text Color Swatches -->
             <div class="flex items-center justify-between pt-1">
-              <label class="text-[11px] font-semibold text-charcoal">Text Color Palette</label>
-              <div class="flex items-center gap-2" id="textColorSwatches">
-                <button data-color="#F6D365" class="w-6 h-6 rounded-full border-2 border-charcoal shadow-sm" style="background:#F6D365" title="Champagne Gold"></button>
-                <button data-color="#FFFFFF" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FFFFFF" title="Ivory White"></button>
-                <button data-color="#FADADD" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FADADD" title="Blush Rose"></button>
-                <button data-color="#FFB74D" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FFB74D" title="Warm Amber"></button>
-                <button data-color="#1C1917" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#1C1917" title="Deep Espresso"></button>
+              <label id="grp-textcolor" class="text-[11px] font-semibold text-charcoal">Text Color Palette</label>
+              <div class="flex items-center gap-2" id="textColorSwatches" role="group" aria-labelledby="grp-textcolor">
+                <button data-color="#F6D365" class="w-6 h-6 rounded-full border-2 border-charcoal shadow-sm" style="background:#F6D365" title="Champagne Gold" aria-label="Champagne Gold"></button>
+                <button data-color="#FFFFFF" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FFFFFF" title="Ivory White" aria-label="Ivory White"></button>
+                <button data-color="#FADADD" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FADADD" title="Blush Rose" aria-label="Blush Rose"></button>
+                <button data-color="#FFB74D" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#FFB74D" title="Warm Amber" aria-label="Warm Amber"></button>
+                <button data-color="#1C1917" class="w-6 h-6 rounded-full border border-stone-300 shadow-sm" style="background:#1C1917" title="Deep Espresso" aria-label="Deep Espresso"></button>
               </div>
             </div>
 
@@ -438,7 +438,7 @@
                   <span class="font-medium text-charcoal">Vertical Pos</span>
                   <span id="textPosYVal" class="font-mono text-warmGray">14%</span>
                 </div>
-                <input id="textPosYSlider" type="range" min="7" max="90" value="14" class="w-full" />
+                <input id="textPosYSlider" type="range" aria-label="Quote vertical position" min="7" max="90" value="14" class="w-full" />
               </div>
 
               <div>
@@ -446,7 +446,7 @@
                   <span class="font-medium text-charcoal">Font Size</span>
                   <span id="fontSizeVal" class="font-mono text-warmGray">100%</span>
                 </div>
-                <input id="fontSizeSlider" type="range" min="65" max="145" value="100" class="w-full" />
+                <input id="fontSizeSlider" type="range" aria-label="Quote font size" min="65" max="145" value="100" class="w-full" />
               </div>
 
               <div>
@@ -454,7 +454,7 @@
                   <span class="font-medium text-charcoal">Letter Spacing</span>
                   <span id="letterSpacingVal" class="font-mono text-warmGray">1px</span>
                 </div>
-                <input id="letterSpacingSlider" type="range" min="0" max="12" value="1" class="w-full" />
+                <input id="letterSpacingSlider" type="range" aria-label="Letter spacing" min="0" max="12" value="1" class="w-full" />
               </div>
 
               <div>
@@ -462,47 +462,47 @@
                   <span class="font-medium text-charcoal">Glow & Backdrop</span>
                   <span id="textGlowVal" class="font-mono text-warmGray">75%</span>
                 </div>
-                <input id="textGlowSlider" type="range" min="0" max="100" value="75" class="w-full" />
+                <input id="textGlowSlider" type="range" aria-label="Glow and backdrop strength" min="0" max="100" value="75" class="w-full" />
               </div>
             </div>
           </div>
         </section>
 
         <!-- TAB 4: EXPANDED SPARKLES, PARTICLES & COLOR GRADING -->
-        <section id="panel-effects" class="tab-panel hidden space-y-5">
+        <section id="panel-effects" role="tabpanel" aria-labelledby="tab-effects" tabindex="0" class="tab-panel hidden space-y-5">
           <!-- 8 Sparkle & Particle Options -->
           <div>
             <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-bold uppercase tracking-wider text-warmGray">Sparkle & Particle Overlay (8 Styles)</label>
+              <label id="grp-particles" class="text-xs font-bold uppercase tracking-wider text-warmGray">Sparkle & Particle Overlay (8 Styles)</label>
               <button id="btnShuffleSparkles" type="button" title="New random sparkle pattern (undoable)" class="text-[11px] font-semibold text-champagne hover:text-charcoal flex items-center gap-1 transition">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
                 Shuffle pattern
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-2" id="particlePresetSelector">
+            <div class="grid grid-cols-2 gap-2" id="particlePresetSelector" role="group" aria-labelledby="grp-particles">
               <button data-particle="sparkles" class="particle-btn py-2 px-2.5 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-semibold flex items-center gap-2 text-left">
-                <span>✨</span><span>Golden Dust Sparkles</span>
+                <span aria-hidden="true">✨</span><span>Golden Dust Sparkles</span>
               </button>
               <button data-particle="stars" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>✦</span><span>4-Point Star Twinkles</span>
+                <span aria-hidden="true">✦</span><span>4-Point Star Twinkles</span>
               </button>
               <button data-particle="glitter" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>🌟</span><span>Champagne Glitter</span>
+                <span aria-hidden="true">🌟</span><span>Champagne Glitter</span>
               </button>
               <button data-particle="fireflies" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>🔆</span><span>Firefly Glow Orbs</span>
+                <span aria-hidden="true">🔆</span><span>Firefly Glow Orbs</span>
               </button>
               <button data-particle="petals" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>🌸</span><span>Floating Rose Petals</span>
+                <span aria-hidden="true">🌸</span><span>Floating Rose Petals</span>
               </button>
               <button data-particle="fairylights" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>💡</span><span>Fairy Light Bokeh</span>
+                <span aria-hidden="true">💡</span><span>Fairy Light Bokeh</span>
               </button>
               <button data-particle="hearts" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>💖</span><span>Stardust & Hearts</span>
+                <span aria-hidden="true">💖</span><span>Stardust & Hearts</span>
               </button>
               <button data-particle="none" class="particle-btn py-2 px-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-medium flex items-center gap-2 text-left">
-                <span>🚫</span><span>Clean / None</span>
+                <span aria-hidden="true">🚫</span><span>Clean / None</span>
               </button>
             </div>
           </div>
@@ -510,8 +510,8 @@
           <!-- Granular Sparkle Customization -->
           <div class="bg-cream p-4 rounded-2xl border border-stone-200/80 space-y-3.5">
             <div>
-              <label class="block text-xs font-semibold text-charcoal mb-2">Sparkle Color Tint</label>
-              <div class="grid grid-cols-3 gap-1.5" id="sparkleTintSelector">
+              <label id="grp-tint" class="block text-xs font-semibold text-charcoal mb-2">Sparkle Color Tint</label>
+              <div class="grid grid-cols-3 gap-1.5" id="sparkleTintSelector" role="group" aria-labelledby="grp-tint">
                 <button data-tint="gold" class="tint-btn py-1.5 px-2 rounded-xl border-2 border-charcoal bg-white text-[11px] font-bold text-charcoal flex items-center gap-1.5">
                   <span class="w-3 h-3 rounded-full shrink-0" style="background:#F6D365"></span>Champagne
                 </button>
@@ -539,7 +539,7 @@
                   <span class="font-semibold text-charcoal">Particle Density</span>
                   <span id="particleCountVal" class="font-mono text-warmGray">65</span>
                 </div>
-                <input id="particleCountSlider" type="range" min="10" max="120" value="65" class="w-full" />
+                <input id="particleCountSlider" type="range" aria-label="Particle density" min="10" max="120" value="65" class="w-full" />
               </div>
 
               <div>
@@ -547,15 +547,15 @@
                   <span class="font-semibold text-charcoal">Size & Glow</span>
                   <span id="sparkleSizeVal" class="font-mono text-warmGray">100%</span>
                 </div>
-                <input id="sparkleSizeSlider" type="range" min="50" max="180" value="100" class="w-full" />
+                <input id="sparkleSizeSlider" type="range" aria-label="Sparkle size and glow" min="50" max="180" value="100" class="w-full" />
               </div>
             </div>
           </div>
 
           <!-- Color Grading & Light Leaks -->
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2">Non-Destructive Color Grading</label>
-            <div class="grid grid-cols-2 gap-2" id="filterPresetSelector">
+            <label id="grp-filter" class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2">Non-Destructive Color Grading</label>
+            <div class="grid grid-cols-2 gap-2" id="filterPresetSelector" role="group" aria-labelledby="grp-filter">
               <!-- Populated via JS -->
             </div>
           </div>
@@ -566,7 +566,7 @@
                 <span class="font-semibold text-charcoal">Sun Flare & Prism Light Leak</span>
                 <span id="lightLeakVal" class="font-mono text-warmGray">45%</span>
               </div>
-              <input id="lightLeakSlider" type="range" min="0" max="100" value="45" class="w-full" />
+              <input id="lightLeakSlider" type="range" aria-label="Sun flare and prism light leak" min="0" max="100" value="45" class="w-full" />
             </div>
 
             <div>
@@ -574,7 +574,7 @@
                 <span class="font-semibold text-charcoal">Soft Romantic Vignette</span>
                 <span id="vignetteVal" class="font-mono text-warmGray">35%</span>
               </div>
-              <input id="vignetteSlider" type="range" min="0" max="100" value="35" class="w-full" />
+              <input id="vignetteSlider" type="range" aria-label="Soft romantic vignette" min="0" max="100" value="35" class="w-full" />
             </div>
 
             <div>
@@ -582,16 +582,16 @@
                 <span class="font-semibold text-charcoal">Analog Film Grain</span>
                 <span id="grainVal" class="font-mono text-warmGray">18%</span>
               </div>
-              <input id="grainSlider" type="range" min="0" max="80" value="18" class="w-full" />
+              <input id="grainSlider" type="range" aria-label="Analog film grain" min="0" max="80" value="18" class="w-full" />
             </div>
           </div>
         </section>
 
         <!-- TAB 5: CINEMATIC MOTION & DURATION -->
-        <section id="panel-motion" class="tab-panel hidden space-y-5">
+        <section id="panel-motion" role="tabpanel" aria-labelledby="tab-motion" tabindex="0" class="tab-panel hidden space-y-5">
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Reel Video Duration</label>
-            <div class="grid grid-cols-4 gap-2" id="durationSelector">
+            <label id="grp-duration" class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Reel Video Duration</label>
+            <div class="grid grid-cols-4 gap-2" id="durationSelector" role="group" aria-labelledby="grp-duration">
               <button data-dur="5" class="dur-btn py-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold">5s</button>
               <button data-dur="8" class="dur-btn py-2.5 rounded-xl border-2 border-charcoal bg-cream text-charcoal text-xs font-bold">8s</button>
               <button data-dur="10" class="dur-btn py-2.5 rounded-xl border border-stone-200 bg-white text-warmGray hover:text-charcoal text-xs font-semibold">10s</button>
@@ -600,8 +600,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Ken Burns Camera Motion</label>
-            <div class="grid grid-cols-1 gap-2" id="motionStyleSelector">
+            <label id="grp-motion" class="block text-xs font-bold uppercase tracking-wider text-warmGray mb-2.5">Ken Burns Camera Motion</label>
+            <div class="grid grid-cols-1 gap-2" id="motionStyleSelector" role="group" aria-labelledby="grp-motion">
               <button data-motion="cinematic-mix" class="motion-btn p-3 rounded-xl border-2 border-charcoal bg-cream text-left transition">
                 <div class="text-xs font-bold text-charcoal">Alternating Panel Zooms (Recommended)</div>
                 <div class="text-[11px] text-warmGray mt-0.5">Each collage panel zooms subtly in alternating directions for dynamic editorial depth</div>
@@ -627,7 +627,7 @@
                 <span class="font-semibold text-charcoal">Zoom & Drift Intensity</span>
                 <span id="zoomIntensityVal" class="font-mono text-warmGray">12%</span>
               </div>
-              <input id="zoomIntensitySlider" type="range" min="0" max="25" value="12" class="w-full" />
+              <input id="zoomIntensitySlider" type="range" aria-label="Zoom and drift intensity" min="0" max="25" value="12" class="w-full" />
             </div>
 
             <label class="flex items-center justify-between pt-1 cursor-pointer">
@@ -651,7 +651,7 @@
 
       <!-- Canvas Frame Wrapper -->
       <div id="canvasStageWrapper" class="relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300">
-        <canvas id="reelCanvas" class="rounded-2xl canvas-shadow bg-charcoal w-full h-auto cursor-grab active:cursor-grabbing touch-none"></canvas>
+        <canvas id="reelCanvas" role="img" aria-label="Design preview" class="rounded-2xl canvas-shadow bg-charcoal w-full h-auto cursor-grab active:cursor-grabbing touch-none"></canvas>
 
         <!-- Drag-and-drop target hint -->
         <div id="dropOverlay" class="hidden absolute inset-0 rounded-2xl border-2 border-dashed border-champagneLight bg-charcoal/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-cream text-center px-6 pointer-events-none">
@@ -679,18 +679,18 @@
 
       <!-- Playback & Timeline Bar -->
       <div id="playbackBar" class="mt-4 w-full max-w-[390px] bg-white/95 backdrop-blur border border-stone-200/90 rounded-2xl p-2.5 shadow-sm flex items-center gap-3">
-        <button id="btnPlayPause" class="w-9 h-9 rounded-xl bg-charcoal text-cream hover:bg-stone-800 flex items-center justify-center shrink-0 transition" title="Play / Pause">
+        <button id="btnPlayPause" type="button" aria-label="Pause preview" class="w-9 h-9 rounded-xl bg-charcoal text-cream hover:bg-stone-800 flex items-center justify-center shrink-0 transition" title="Play / Pause">
           <svg id="iconPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
           <svg id="iconPlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>
         </button>
 
-        <button id="btnReplay" class="w-9 h-9 rounded-xl bg-sand hover:bg-stone-200 text-charcoal flex items-center justify-center shrink-0 transition" title="Replay from start">
+        <button id="btnReplay" type="button" aria-label="Replay from start" class="w-9 h-9 rounded-xl bg-sand hover:bg-stone-200 text-charcoal flex items-center justify-center shrink-0 transition" title="Replay from start">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.49 9A9 9 0 005.64 5.64L4 7m16 10l-1.64 1.36A9 9 0 013.51 15"/></svg>
         </button>
 
         <!-- Scrubber Timeline -->
         <div class="flex-1 flex flex-col gap-1">
-          <input id="timelineScrubber" type="range" min="0" max="1000" value="0" class="w-full" />
+          <input id="timelineScrubber" type="range" aria-label="Timeline position" min="0" max="1000" value="0" class="w-full" />
           <div class="flex justify-between text-[10px] font-mono text-warmGray px-0.5">
             <span id="currentTimeDisplay">00:00.0</span>
             <span id="totalTimeDisplay">00:08.0</span>

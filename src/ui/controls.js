@@ -2,7 +2,7 @@ import { escapeHtml } from '../core/util.js';
 import { FILTER_PRESETS, LAYOUT_TEMPLATES, QUOTE_PRESETS } from '../data/catalog.js';
 import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { addPhotoAsset, commitDoc, doc, photoAssets, session } from '../model/store.js';
-import { syncTimelineUI } from '../render/stage.js';
+import { canvas, syncTimelineUI } from '../render/stage.js';
 import { showToast } from './app.js';
 
 // --- 9. UI: RENDERED FROM STATE ---
@@ -51,7 +51,9 @@ export function syncFormFromState() {
   setControlValue(document.getElementById('textFadeToggle'), doc.motion.textFade);
   SLIDER_BINDINGS.forEach(binding => {
     const value = Math.round(binding.get(doc));
-    setControlValue(document.getElementById(binding.id), value);
+    const slider = document.getElementById(binding.id);
+    setControlValue(slider, value);
+    slider.setAttribute('aria-valuetext', binding.fmt(value)); // "12%", not "12"
     document.getElementById(binding.label).textContent = binding.fmt(value);
   });
 }
@@ -69,10 +71,22 @@ export function syncUIFromState() {
   applySelection('.motion-btn', 'motion', doc.motion.style, SELECT_STYLES.motion);
   syncPhotoSlotControls();
   syncTimelineUI();
+  canvas.setAttribute('aria-label', describeDesign(doc));
+}
+
+// Text alternative for the preview canvas, kept current as the design changes.
+export function describeDesign(d) {
+  const layout = LAYOUT_TEMPLATES.find(t => t.id === d.layoutId);
+  const photos = d.photos.slice(0, layout ? layout.slotsCount : 1);
+  const uploaded = photos.filter(p => !p.assetId.startsWith('sample-')).length;
+  const words = [d.quote.eyebrow, d.quote.headline, d.quote.coupleNames, d.quote.subcaption].map(s => s.trim()).filter(Boolean).join(' · ');
+  return `Design preview, ${d.aspectRatio}: ${layout ? layout.name : 'collage'} with ${photos.length} photo panel${photos.length === 1 ? '' : 's'} (${uploaded} uploaded)${words ? `. Text: ${words}` : ''}.`;
 }
 
 export function syncSessionUI() {
   applySelection('.tab-btn', 'tab', session.activeTab, SELECT_STYLES.tab);
+  // Roving tabindex: Tab reaches only the selected tab; arrow keys move between tabs.
+  document.querySelectorAll('.tab-btn').forEach(tab => { tab.tabIndex = tab.dataset.tab === session.activeTab ? 0 : -1; });
   document.querySelectorAll('.tab-panel').forEach(panel => {
     panel.classList.toggle('hidden', panel.id !== `panel-${session.activeTab}`);
   });
@@ -127,9 +141,9 @@ export function renderPhotoSlotControls() {
             <div class="text-[11px] text-warmGray">Original photo untouched</div>
           </div>
         </div>
-        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-xs font-semibold shrink-0 transition shadow-sm">
+        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-charcoal hover:bg-stone-800 text-cream text-xs font-semibold shrink-0 transition shadow-sm focus-within:ring-2 focus-within:ring-champagne focus-within:ring-offset-2">
           <span>Choose Photo</span>
-          <input type="file" accept="image/*" data-slot="${i}" class="slot-file-input hidden" />
+          <input type="file" accept="image/*" data-slot="${i}" aria-label="Choose a photo for slot ${i + 1}" class="slot-file-input sr-only" />
         </label>
       </div>
 
@@ -159,6 +173,7 @@ export function syncPhotoSlotControls() {
     const prop = slider.dataset.prop;
     const value = Math.round(doc.photos[i][prop] * 100);
     setControlValue(slider, value);
+    slider.setAttribute('aria-valuetext', formatSlotValue(prop, value));
     document.getElementById(`slot-${i}-${prop}-val`).textContent = formatSlotValue(prop, value);
   });
 }

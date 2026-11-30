@@ -34,6 +34,7 @@ export function updatePlayPauseIcons() {
   const playing = session.playback.isPlaying;
   document.getElementById('iconPause').classList.toggle('hidden', !playing);
   document.getElementById('iconPlay').classList.toggle('hidden', playing);
+  document.getElementById('btnPlayPause').setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
 }
 
 export function updateHistoryButtons() {
@@ -73,8 +74,14 @@ export const MENUS = {
 export function setMenuOpen(name, open) {
   Object.entries(MENUS).forEach(([key, ids]) => {
     const isOpen = key === name && open;
-    document.getElementById(ids.menu).classList.toggle('hidden', !isOpen);
+    const menu = document.getElementById(ids.menu);
+    const wasOpen = !menu.classList.contains('hidden');
+    menu.classList.toggle('hidden', !isOpen);
     document.getElementById(ids.button).setAttribute('aria-expanded', String(isOpen));
+    if (isOpen && !wasOpen) {
+      const first = menu.querySelector('[role^="menuitem"]'); // keyboard users land inside the menu
+      if (first) first.focus();
+    }
   });
 }
 
@@ -128,6 +135,17 @@ export function bindAllEvents() {
   // Navigation Tabs (session state, remembered as a preference)
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => selectTab(btn.dataset.tab));
+  });
+  // WAI-ARIA tabs pattern: Left/Right (wrapping), Home/End move to and activate a tab.
+  document.querySelector('[role="tablist"]').addEventListener('keydown', (e) => {
+    const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+    const current = tabs.findIndex(t => t.dataset.tab === session.activeTab);
+    const next = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: tabs.length - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    selectTab(tab.dataset.tab);
+    tab.focus();
   });
 
   // Photos: batch upload (one undo step) and per-slot cards (event delegation, since cards re-render)
@@ -275,6 +293,21 @@ export function bindAllEvents() {
     document.getElementById(ids.button).addEventListener('click', (e) => {
       e.stopPropagation();
       setMenuOpen(name, document.getElementById(ids.menu).classList.contains('hidden'));
+    });
+    // Menu keyboard: Up/Down move between items, Escape closes and returns focus, Tab leaves.
+    document.getElementById(ids.menu).addEventListener('keydown', (e) => {
+      const items = Array.from(e.currentTarget.querySelectorAll('[role^="menuitem"]'));
+      const at = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+      } else if (e.key === 'Escape') {
+        e.stopPropagation();
+        closeMenus();
+        document.getElementById(ids.button).focus();
+      } else if (e.key === 'Tab') {
+        closeMenus();
+      }
     });
   });
   document.addEventListener('click', (e) => {

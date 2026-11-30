@@ -185,6 +185,52 @@ const server = http.createServer((req, res) => {
     })()`);
     check('About dialog: opens from logo and menu, shows credits + version, closes', Object.values(about).every(Boolean), JSON.stringify(about));
 
+    // ---------- Phase 3: accessibility (WCAG 2.2 AA basics) ----------
+    const a11y = await evaluate(`(() => {
+      const hasName = el => !!(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.labels && el.labels.length));
+      const fields = Array.from(document.querySelectorAll('input, select, textarea')).filter(el => el.type !== 'hidden' && el.id !== 'projectFileInput');
+      const buttons = Array.from(document.querySelectorAll('button'));
+      const tabs = Array.from(document.querySelectorAll('[role=tab]'));
+      return {
+        unnamedFields: fields.filter(el => !hasName(el)).map(el => el.id || el.className.slice(0, 24)),
+        unnamedButtons: buttons.filter(b => !(b.getAttribute('aria-label') || b.textContent.trim())).map(b => b.id || b.className.slice(0, 24)),
+        uploadsKeyboardReachable: Array.from(document.querySelectorAll('#batchUploadInput, .slot-file-input')).every(el => getComputedStyle(el).display !== 'none' && el.tabIndex >= 0),
+        tabs: tabs.length === 5 && tabs.filter(t => t.getAttribute('aria-selected') === 'true').length === 1
+          && tabs.every(t => document.getElementById(t.getAttribute('aria-controls'))?.getAttribute('role') === 'tabpanel')
+          && tabs.filter(t => t.tabIndex === 0).length === 1,
+        namedGroups: Array.from(document.querySelectorAll('[role=group]')).filter(g => document.getElementById(g.getAttribute('aria-labelledby'))).length,
+        canvasLabel: document.getElementById('reelCanvas').getAttribute('aria-label'),
+        sliderValueText: document.getElementById('lightLeakSlider').getAttribute('aria-valuetext')
+      };
+    })()`);
+    check('every control has an accessible name; uploads reachable by keyboard; tabs and groups wired',
+      a11y.unnamedFields.length === 0 && a11y.unnamedButtons.length === 0 && a11y.uploadsKeyboardReachable && a11y.tabs && a11y.namedGroups >= 10,
+      JSON.stringify({ ...a11y, canvasLabel: undefined }));
+    check('canvas has a live text description; sliders announce formatted values',
+      /^Design preview, 9:16: 3-Panel Classic Split with 3 photo panels/.test(a11y.canvasLabel) && a11y.sliderValueText === '45%', `${a11y.canvasLabel} | ${a11y.sliderValueText}`);
+
+    const keyboard = await evaluate(`(() => {
+      const tablist = document.querySelector('[role=tablist]');
+      const press = (el, key) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      selectTab('photos');
+      document.getElementById('tab-photos').focus();
+      press(tablist, 'ArrowRight');
+      const right = session.activeTab + '/' + document.activeElement.id;
+      press(tablist, 'End');
+      const end = session.activeTab;
+      press(tablist, 'ArrowRight');
+      const wrapped = session.activeTab;
+      document.getElementById('btnSaveMenu').click();
+      const first = document.activeElement.id;
+      press(document.getElementById('saveMenu'), 'ArrowDown');
+      const second = document.activeElement.id;
+      press(document.getElementById('saveMenu'), 'Escape');
+      return { right, end, wrapped, first, second, closed: document.getElementById('saveMenu').classList.contains('hidden'), focusBack: document.activeElement.id };
+    })()`);
+    check('keyboard: arrow/Home/End tabs (wrapping); menus focus, arrow-navigate and return focus on Escape',
+      keyboard.right === 'layout/tab-layout' && keyboard.end === 'motion' && keyboard.wrapped === 'photos'
+      && keyboard.first === 'btnSnapshot' && keyboard.second === 'btnVariantPack' && keyboard.closed && keyboard.focusBack === 'btnSaveMenu', JSON.stringify(keyboard));
+
     // ---------- Phase 1: UI derived from state ----------
     const uiSync = await evaluate(`(() => {
       commitDoc(d => { d.aspectRatio = '4:5'; d.layoutId = 'editorial-4-grid'; d.effects.particleType = 'petals'; d.quote.color = '#FFFFFF'; });
