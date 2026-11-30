@@ -4,6 +4,28 @@ All notable changes to Lumière Studio are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/). Bump `APP_VERSION` in `index.html` with every release tag.
 
+## [0.2.0] - Unreleased
+
+The studio remembers your preferences, and every design change can be undone (roadmap Phase 1).
+
+### Added
+- **Undo / Redo** for every design change, from the header buttons or with Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z and Ctrl+Y.
+  A slider drag, a canvas drag or a burst of typing counts as a single step. Up to 100 steps.
+- **Remembered preferences** (saved only in this browser): aspect ratio, quote font, text colour, sparkle tint,
+  colour grade, last open tab and quote category. New designs start with them.
+- **Studio settings menu** (gear icon): *Reset design* (undoable), *Reset preferences*, and a note on what is saved where.
+- A batch upload of several photos is now a single undo step, with a summary when some files can't be opened.
+- `tests/smoke-test.js`: a dependency-free headless-Chrome smoke test (34 checks).
+
+### Changed
+- On phones, the header shows the logo mark and an icon-only Save PNG button, so the Export button and settings menu fit on screen.
+- Internals: the design (`doc`), transient state (`session`) and preferences (`prefs`) are now separate. Every
+  control repaints from state, so what you see in the panel always matches the canvas.
+
+### Fixed
+- If storage is blocked or full (some private modes, strict privacy settings), the app keeps working and explains
+  that preferences won't be remembered. Corrupt or hand-edited saved preferences are ignored field by field.
+
 ## [0.1.0] - Unreleased
 
 First public release on GitHub Pages (roadmap Phase 0).

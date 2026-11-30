@@ -38,16 +38,19 @@ Tick boxes as items ship and note the release tag beside each phase.
 ## Phase 1: State architecture + saved preferences (target `v0.2.0`)
 *Goal: the UI is derived from state, which unlocks everything after it. Delivers owner goal #4.*
 
-- [ ] Split `state` into `doc` (design), `prefs` (UI preferences) and `session` (playback/drag)
-- [ ] Add a small store (`get / set / subscribe`). Panels re-render their selected states from the store (remove class-toggling in handlers)
-- [ ] `syncUIFromState()`: every control reflects the store on load and after any external change
-- [ ] `prefs.js`: `localStorage['lumiere:prefs']` with `schemaVersion`, a 300 ms debounce, try/catch fallback
-  - Persist: last tab, default ratio, favourite font/colour/tint/filter, quote category, safe-zone toggle
-- [ ] Settings: "Reset preferences" and "Reset design" actions
-- [ ] Undo/redo (Ctrl/Cmd+Z, Shift+Z) over `doc` changes, coalescing slider drags
-- [ ] Privacy note in the UI: "Saved only in this browser"
+- [x] `state` split into `doc` (design, plain JSON, photos by `assetId`), `session` (playback, tab) and `prefs`
+- [x] Single write path `commitDoc(mutate, { key, coalesceMs })` instead of a subscribe-store. Handlers only commit; no class-toggling
+- [x] `syncUIFromState()` / `syncSessionUI()` repaint every control (with `aria-pressed` / `aria-selected`). Slot cards update in place unless their structure changes
+- [x] Prefs in `localStorage['lumiere:prefs']` as `{schemaVersion, prefs}`, with a migration hook, per-field validation, a 300 ms debounce, a flush on `pagehide`, and a try/catch fallback
+  - Persisted: ratio, font, text colour, sparkle tint, colour grade (these follow the doc), last tab, quote category
+  - *Safe-zone toggle deferred to Phase 5, where the overlay itself is built*
+- [x] Settings menu: "Reset design" (undoable) and "Reset preferences"
+- [x] Undo/redo (buttons, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y), 100 steps. Slider/canvas drags and typing bursts merge into one step. Disabled during export
+- [x] Privacy note in the settings menu, with a "storage blocked" variant
+- [x] Mobile header fits at 375 px (logo-only brand, icon-only Save PNG)
+- [x] `tests/smoke-test.js`: 34 headless-Chrome checks incl. reload persistence, tampered/corrupt/blocked storage, undo for text/layout/framing
 
-**Done when:** a reload restores preferences, private-mode browsing doesn't throw, and undo works for text, layout and framing.
+**Done when:** a reload restores preferences, private-mode browsing doesn't throw, and undo works for text, layout and framing. ✅ Verified by the smoke test.
 
 ---
 

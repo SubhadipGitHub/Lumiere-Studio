@@ -96,14 +96,15 @@
 
   <!-- Top Editorial Header -->
   <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-charcoal text-champagneLight flex items-center justify-center shadow-sm">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="w-9 h-9 shrink-0 rounded-xl bg-charcoal text-champagneLight flex items-center justify-center shadow-sm">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.5 8.5c1.5-1.5 3.5 0 2 2L12 16l-5.5-5.5c-1.5-2 .5-3.5 2-2L12 12l3.5-3.5z" />
         </svg>
       </div>
-      <div>
+      <!-- On phones the brand collapses to the logo mark (title stays available to screen readers) -->
+      <div class="sr-only sm:not-sr-only">
         <div class="flex items-center gap-2">
           <h1 class="font-serif text-xl sm:text-2xl font-bold tracking-tight text-charcoal leading-none">Lumière Studio</h1>
           <span class="hidden sm:inline-block text-[10px] uppercase tracking-widest font-semibold px-2 py-0.5 rounded-full bg-sand text-champagne border border-champagne/30">Pre-Wedding Reel Creator</span>
@@ -113,14 +114,40 @@
       </div>
     </div>
 
-    <!-- Primary Export Actions -->
-    <div class="flex items-center gap-2 sm:gap-3">
-      <button id="btnSnapshot" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sand hover:bg-stone-200/80 text-charcoal border border-stone-300/70 transition flex items-center gap-1.5 shadow-sm">
+    <!-- History, Settings & Primary Export Actions -->
+    <!-- relative here anchors the settings menu to the whole group on phones (sm:relative below takes over on wider screens) -->
+    <div class="relative flex items-center gap-2 sm:gap-3 shrink-0">
+      <div class="flex items-center">
+        <button id="btnUndo" type="button" disabled title="Undo (Ctrl+Z)" aria-label="Undo" class="w-8 h-9 sm:w-9 rounded-xl text-charcoal hover:bg-sand disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed flex items-center justify-center transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 14L4 9l5-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>
+        </button>
+        <button id="btnRedo" type="button" disabled title="Redo (Ctrl+Shift+Z)" aria-label="Redo" class="w-8 h-9 sm:w-9 rounded-xl text-charcoal hover:bg-sand disabled:opacity-30 disabled:hover:bg-transparent disabled:cursor-not-allowed flex items-center justify-center transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 14l5-5-5-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg>
+        </button>
+        <div class="sm:relative">
+          <button id="btnSettings" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="settingsMenu" title="Studio settings" aria-label="Studio settings" class="w-8 h-9 sm:w-9 rounded-xl text-charcoal hover:bg-sand disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <div id="settingsMenu" role="menu" aria-label="Studio settings" class="hidden absolute right-0 top-11 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-2xl border border-stone-200 shadow-xl p-2 z-40">
+            <button id="btnResetDesign" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+              <div class="text-xs font-semibold text-charcoal">Reset design</div>
+              <div class="text-[11px] text-warmGray leading-snug">Start over with the sample photos and your preferences. You can undo this.</div>
+            </button>
+            <button id="btnResetPrefs" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+              <div class="text-xs font-semibold text-charcoal">Reset preferences</div>
+              <div class="text-[11px] text-warmGray leading-snug">Forget your remembered ratio, font, colours, filter and tabs.</div>
+            </button>
+            <p id="storageNote" class="px-3 pt-2 pb-1 mt-1 border-t border-stone-100 text-[11px] text-warmGray leading-snug"></p>
+          </div>
+        </div>
+      </div>
+
+      <button id="btnSnapshot" aria-label="Save PNG" title="Save PNG" class="px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sand hover:bg-stone-200/80 text-charcoal border border-stone-300/70 transition flex items-center gap-1.5 shadow-sm">
         <svg class="w-4 h-4 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
           <circle cx="12" cy="13" r="3" />
         </svg>
-        <span>Save PNG</span>
+        <span class="hidden sm:inline">Save PNG</span>
       </button>
 
       <button id="btnExportVideo" class="px-3.5 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-charcoal hover:bg-stone-800 text-cream transition flex items-center gap-2 shadow-md border border-champagne/40">
@@ -152,23 +179,23 @@
     <aside id="controlPanel" class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:h-[calc(100vh-61px)]">
       <!-- Category Navigation Tabs -->
       <nav class="grid grid-cols-5 border-b border-stone-200 bg-sand/50 p-1.5 gap-1 shrink-0" role="tablist">
-        <button data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
+        <button role="tab" data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
           <svg class="w-4 h-4 mb-1 text-champagne" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
           Photos
         </button>
-        <button data-tab="layout" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" data-tab="layout" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 12v9"/></svg>
           Layouts
         </button>
-        <button data-tab="quotes" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" data-tab="quotes" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
           Quotes
         </button>
-        <button data-tab="effects" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" data-tab="effects" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/><circle cx="12" cy="12" r="4"/></svg>
           Sparkles & FX
         </button>
-        <button data-tab="motion" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
+        <button role="tab" data-tab="motion" class="tab-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-medium text-warmGray hover:text-charcoal transition">
           <svg class="w-4 h-4 mb-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
           Motion
         </button>
@@ -617,7 +644,7 @@
      */
 
     // Bump on every release tag and add a CHANGELOG.md entry (SemVer).
-    const APP_VERSION = '0.1.0';
+    const APP_VERSION = '0.2.0';
 
     // Every user-supplied string (file names, quote text, imported data) must go through this
     // before it reaches innerHTML.
@@ -862,49 +889,59 @@
     ];
 
     // --- 4. APPLICATION STATE ---
+    //
+    // doc     The design: everything an export depends on. Plain JSON (photos reference decoded
+    //         images by assetId), so it can be snapshotted for undo and, in Phase 2, saved as a
+    //         project file. Change it ONLY through commitDoc() (4c).
+    // session Transient UI and playback doc. Never persisted, never undone.
+    // prefs   The user's remembered choices, kept in localStorage (4b).
 
-    const state = {
-      aspectRatio: '9:16',
-      layoutId: 'classic-3-split',
-      borderWidth: 10,
-      cornerRadius: 8,
-      frameColor: '#1C1917',
-      photos: [
-        { img: null, name: 'Hero Portrait', scale: 1.0, panX: 0, panY: 0 },
-        { img: null, name: 'Companion Moment 1', scale: 1.0, panX: 0, panY: 0 },
-        { img: null, name: 'Companion Moment 2', scale: 1.0, panX: 0, panY: 0 },
-        { img: null, name: 'Memory Frame 4', scale: 1.0, panX: 0, panY: 0 },
-        { img: null, name: 'Memory Frame 5', scale: 1.0, panX: 0, panY: 0 }
-      ],
-      quote: {
-        eyebrow: '10 DAYS TO FOREVER',
-        headline: 'Just 10 Days until “I do”',
-        coupleNames: 'Aarav & Diya',
-        subcaption: 'Counting every heartbeat till we say I do • Dec 2026',
-        fontFamily: "'Cormorant Garamond', serif",
-        backdropStyle: 'radial',
-        color: '#F6D365',
-        sizeScale: 1.0,
-        letterSpacing: 1,
-        posY: 0.14,
-        glow: 0.75
-      },
-      effects: {
-        filterId: 'golden-hour',
-        particleType: 'sparkles',
-        sparkleTint: 'gold',
-        particleCount: 65,
-        sparkleSize: 1.0,
-        lightLeak: 0.45,
-        vignette: 0.35,
-        grain: 0.18
-      },
-      motion: {
-        duration: 8,
-        style: 'cinematic-mix',
-        zoomIntensity: 0.12,
-        textFade: true
-      },
+    const SAMPLE_PHOTO_NAMES = ['Hero Portrait', 'Companion Moment 1', 'Companion Moment 2', 'Memory Frame 4', 'Memory Frame 5'];
+
+    // A fresh design, with the user's remembered preferences applied.
+    function createDefaultDoc(p = DEFAULT_PREFS) {
+      return {
+        aspectRatio: p.aspectRatio,
+        layoutId: 'classic-3-split',
+        borderWidth: 10,
+        cornerRadius: 8,
+        frameColor: '#1C1917',
+        photos: SAMPLE_PHOTO_NAMES.map((name, i) => ({ assetId: `sample-${i}`, name, scale: 1.0, panX: 0, panY: 0 })),
+        quote: {
+          eyebrow: '10 DAYS TO FOREVER',
+          headline: 'Just 10 Days until “I do”',
+          coupleNames: 'Aarav & Diya',
+          subcaption: 'Counting every heartbeat till we say I do • Dec 2026',
+          fontFamily: p.fontFamily,
+          backdropStyle: 'radial',
+          color: p.textColor,
+          sizeScale: 1.0,
+          letterSpacing: 1,
+          posY: 0.14,
+          glow: 0.75
+        },
+        effects: {
+          filterId: p.filterId,
+          particleType: 'sparkles',
+          sparkleTint: p.sparkleTint,
+          particleCount: 65,
+          sparkleSize: 1.0,
+          lightLeak: 0.45,
+          vignette: 0.35,
+          grain: 0.18
+        },
+        motion: {
+          duration: 8,
+          style: 'cinematic-mix',
+          zoomIntensity: 0.12,
+          textFade: true
+        }
+      };
+    }
+
+    const session = {
+      activeTab: 'photos',
+      quoteCategory: 'All',
       playback: {
         isPlaying: true,
         elapsed: 0,
@@ -912,6 +949,215 @@
         isRecording: false
       }
     };
+
+    let prefs; // assigned at boot by loadPrefs()
+    let doc;   // assigned at boot by createDefaultDoc(prefs)
+
+    // --- 4a. PHOTO ASSETS ---
+    // Decoded images live outside the doc so the doc stays plain JSON. Unreferenced assets
+    // (not in the doc or the undo history) are released after every change.
+    const photoAssets = new Map(); // assetId -> HTMLImageElement
+    let assetSeq = 0;
+
+    function addPhotoAsset(img) {
+      const id = `photo-${++assetSeq}`;
+      photoAssets.set(id, img);
+      return id;
+    }
+
+    function getPhotoImage(photo) {
+      const img = photo && photoAssets.get(photo.assetId);
+      return img && img.complete && img.naturalWidth > 0 ? img : null;
+    }
+
+    function pruneUnusedAssets() {
+      const inUse = new Set();
+      [doc, ...undoHistory.past, ...undoHistory.future].forEach(d => d.photos.forEach(p => inUse.add(p.assetId)));
+      photoAssets.forEach((_, id) => {
+        if (!id.startsWith('sample-') && !inUse.has(id)) photoAssets.delete(id);
+      });
+    }
+
+    // --- 4b. PREFERENCES (localStorage) ---
+    // Stored as { schemaVersion, prefs }. Everything read back is untrusted (stale, written by a
+    // newer version, or hand-edited), so it is migrated and then validated against allowed values.
+    const PREFS_KEY = 'lumiere:prefs';
+    const PREFS_SCHEMA_VERSION = 1;
+    const PREFS_SAVE_DEBOUNCE_MS = 300;
+    const DEFAULT_PREFS = Object.freeze({
+      aspectRatio: '9:16',
+      fontFamily: "'Cormorant Garamond', serif",
+      textColor: '#F6D365',
+      sparkleTint: 'gold',
+      filterId: 'golden-hour',
+      lastTab: 'photos',
+      quoteCategory: 'All'
+    });
+
+    // Preferences that follow the design: when the doc field changes (by the user, a preset or
+    // undo), the remembered preference updates to match.
+    const DOC_TRACKED_PREFS = {
+      aspectRatio: d => d.aspectRatio,
+      fontFamily: d => d.quote.fontFamily,
+      textColor: d => d.quote.color,
+      sparkleTint: d => d.effects.sparkleTint,
+      filterId: d => d.effects.filterId
+    };
+
+    // Migrations upgrade stored data one schema version at a time: { 1: data => v2Data, ... }.
+    const PREFS_MIGRATIONS = {};
+
+    let prefsStorageOk = true;
+    let prefsSaveTimer = null;
+
+    function allowedPrefValues() {
+      const fromData = (selector, key) => Array.from(document.querySelectorAll(selector), el => el.dataset[key]);
+      return {
+        aspectRatio: fromData('.ratio-btn', 'ratio'),
+        fontFamily: Array.from(document.querySelectorAll('#fontFamilySelect option'), o => o.value),
+        textColor: fromData('#textColorSwatches button', 'color'),
+        sparkleTint: Object.keys(SPARKLE_TINTS),
+        filterId: FILTER_PRESETS.map(f => f.id),
+        lastTab: fromData('.tab-btn', 'tab'),
+        quoteCategory: fromData('.qcat-btn', 'cat')
+      };
+    }
+
+    function migratePrefs(stored) {
+      if (!stored || typeof stored !== 'object' || typeof stored.prefs !== 'object') return null;
+      let data = stored.prefs;
+      let version = Number(stored.schemaVersion) || 1;
+      while (version < PREFS_SCHEMA_VERSION && PREFS_MIGRATIONS[version]) {
+        data = PREFS_MIGRATIONS[version](data);
+        version++;
+      }
+      return data; // newer-version data falls through; sanitizePrefs keeps only fields we understand
+    }
+
+    function sanitizePrefs(raw) {
+      const allowed = allowedPrefValues();
+      const clean = { ...DEFAULT_PREFS };
+      if (raw && typeof raw === 'object') {
+        Object.keys(DEFAULT_PREFS).forEach(key => {
+          if (allowed[key].includes(raw[key])) clean[key] = raw[key];
+        });
+      }
+      return clean;
+    }
+
+    function loadPrefs() {
+      let raw = null;
+      try {
+        raw = window.localStorage.getItem(PREFS_KEY);
+      } catch (err) {
+        prefsStorageOk = false; // blocked storage (some private modes, strict privacy settings)
+        return { ...DEFAULT_PREFS };
+      }
+      if (!raw) return { ...DEFAULT_PREFS };
+      try {
+        return sanitizePrefs(migratePrefs(JSON.parse(raw)));
+      } catch (err) {
+        return { ...DEFAULT_PREFS }; // corrupt JSON: start fresh, overwrite on next save
+      }
+    }
+
+    function flushPrefs() {
+      clearTimeout(prefsSaveTimer);
+      prefsSaveTimer = null;
+      if (!prefsStorageOk) return;
+      try {
+        window.localStorage.setItem(PREFS_KEY, JSON.stringify({ schemaVersion: PREFS_SCHEMA_VERSION, prefs }));
+      } catch (err) {
+        prefsStorageOk = false; // quota exceeded or storage revoked; keep working in memory
+        updateStorageNote();
+      }
+    }
+
+    function setPref(key, value) {
+      if (prefs[key] === value) return;
+      prefs[key] = value;
+      clearTimeout(prefsSaveTimer);
+      prefsSaveTimer = setTimeout(flushPrefs, PREFS_SAVE_DEBOUNCE_MS);
+    }
+
+    function resetPrefs() {
+      clearTimeout(prefsSaveTimer);
+      prefsSaveTimer = null;
+      prefs = { ...DEFAULT_PREFS };
+      if (!prefsStorageOk) return;
+      try {
+        window.localStorage.removeItem(PREFS_KEY);
+      } catch (err) {
+        prefsStorageOk = false;
+        updateStorageNote();
+      }
+    }
+
+    // --- 4c. DOC CHANGES & UNDO/REDO ---
+    const HISTORY_LIMIT = 100;
+    const COALESCE_WINDOW_MS = 1000;
+    const undoHistory = { past: [], future: [], coalesceKey: null, lastCommitAt: 0 };
+
+    /**
+     * The only way to change the design. Records undo history, updates tracked preferences and
+     * re-syncs the UI from doc.
+     * key: consecutive commits with the same key less than COALESCE_WINDOW_MS apart merge into one
+     *      undo step (typing bursts, wheel zooms). Call endCoalescing() when a gesture ends.
+     * coalesceMs: pass Infinity for gestures with an explicit end (slider change, pointerup) so a
+     *      pause mid-drag does not split the step.
+     */
+    function commitDoc(mutate, { key = null, coalesceMs = COALESCE_WINDOW_MS } = {}) {
+      if (session.playback.isRecording) return false;
+      const beforeJson = JSON.stringify(doc);
+      const before = JSON.parse(beforeJson);
+      mutate(doc);
+      if (JSON.stringify(doc) === beforeJson) return false;
+
+      const now = performance.now();
+      const merges = key !== null && key === undoHistory.coalesceKey && now - undoHistory.lastCommitAt < coalesceMs;
+      if (!merges) {
+        undoHistory.past.push(before);
+        if (undoHistory.past.length > HISTORY_LIMIT) undoHistory.past.shift();
+      }
+      undoHistory.future = [];
+      undoHistory.coalesceKey = key;
+      undoHistory.lastCommitAt = now;
+      onDocChanged(before);
+      return true;
+    }
+
+    function endCoalescing() {
+      undoHistory.coalesceKey = null;
+    }
+
+    function undo() {
+      if (session.playback.isRecording || !undoHistory.past.length) return;
+      const before = doc;
+      undoHistory.future.push(doc);
+      doc = undoHistory.past.pop();
+      endCoalescing();
+      onDocChanged(before);
+    }
+
+    function redo() {
+      if (session.playback.isRecording || !undoHistory.future.length) return;
+      const before = doc;
+      undoHistory.past.push(doc);
+      doc = undoHistory.future.pop();
+      endCoalescing();
+      onDocChanged(before);
+    }
+
+    function onDocChanged(before) {
+      if (before.aspectRatio !== doc.aspectRatio) updateCanvasResolution();
+      if (before.motion.duration !== doc.motion.duration) session.playback.elapsed = 0;
+      Object.entries(DOC_TRACKED_PREFS).forEach(([key, read]) => {
+        if (read(before) !== read(doc)) setPref(key, read(doc));
+      });
+      pruneUnusedAssets();
+      syncUIFromState();
+      updateHistoryButtons();
+    }
 
     const canvas = document.getElementById('reelCanvas');
     const ctx = canvas.getContext('2d');
@@ -1015,11 +1261,11 @@
 
     function updateCanvasResolution() {
       const wrapper = document.getElementById('canvasStageWrapper');
-      if (state.aspectRatio === '9:16') {
+      if (doc.aspectRatio === '9:16') {
         canvas.width = 1080;
         canvas.height = 1920;
         wrapper.className = 'relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300';
-      } else if (state.aspectRatio === '4:5') {
+      } else if (doc.aspectRatio === '4:5') {
         canvas.width = 1080;
         canvas.height = 1350;
         wrapper.className = 'relative flex items-center justify-center w-full max-w-[370px] sm:max-w-[410px] transition-all duration-300';
@@ -1072,12 +1318,12 @@
       // Poster renders (PNG snapshot) pass null: show the user's framing with no Ken Burns offset.
       if (progress === null) return { animScale: 1, animPanX: 0, animPanY: 0 };
       const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
-      const maxZoom = state.motion.zoomIntensity;
+      const maxZoom = doc.motion.zoomIntensity;
       let animScale = 1;
       let animPanX = 0;
       let animPanY = 0;
 
-      switch (state.motion.style) {
+      switch (doc.motion.style) {
         case 'cinematic-mix':
           if (slotIndex % 2 === 0) {
             animScale = 1 + maxZoom * eased;
@@ -1130,21 +1376,21 @@
         ctx.shadowBlur = 24;
         ctx.shadowOffsetY = 8;
         buildPanelPath(rect, 0);
-        ctx.fillStyle = state.frameColor === 'transparent' ? '#FAF7F2' : state.frameColor;
+        ctx.fillStyle = doc.frameColor === 'transparent' ? '#FAF7F2' : doc.frameColor;
         ctx.fill();
         ctx.restore();
       }
 
-      const radius = isPolaroid ? 2 : state.cornerRadius * 2;
+      const radius = isPolaroid ? 2 : doc.cornerRadius * 2;
       buildPanelPath(rect, radius);
       ctx.clip();
 
       ctx.fillStyle = '#241F1C';
       ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
 
-      const img = photoObj.img;
-      if (img && img.complete && img.naturalWidth > 0) {
-        const filterObj = FILTER_PRESETS.find(f => f.id === state.effects.filterId);
+      const img = getPhotoImage(photoObj);
+      if (img) {
+        const filterObj = FILTER_PRESETS.find(f => f.id === doc.effects.filterId);
         if (filterObj && filterObj.css !== 'none') {
           ctx.filter = filterObj.css;
         }
@@ -1185,8 +1431,8 @@
       if (rect.isInset) {
         ctx.save();
         buildPanelPath(rect, 0);
-        ctx.lineWidth = Math.max(8, state.borderWidth * 1.4);
-        ctx.strokeStyle = state.frameColor === 'transparent' ? '#FAF7F2' : state.frameColor;
+        ctx.lineWidth = Math.max(8, doc.borderWidth * 1.4);
+        ctx.strokeStyle = doc.frameColor === 'transparent' ? '#FAF7F2' : doc.frameColor;
         ctx.stroke();
         ctx.restore();
       }
@@ -1208,7 +1454,7 @@
     }
 
     function getSparkleRGBA(p, alpha) {
-      const tintCfg = SPARKLE_TINTS[state.effects.sparkleTint] || SPARKLE_TINTS.gold;
+      const tintCfg = SPARKLE_TINTS[doc.effects.sparkleTint] || SPARKLE_TINTS.gold;
       if (tintCfg.isIridescent) {
         return `hsla(${p.hueOffset}, 90%, 78%, ${alpha})`;
       }
@@ -1251,10 +1497,10 @@
 
     function drawAtmosphereEffects(w, h, elapsedSec) {
       // 1. Warm Sun Flare & Prism Light Leak Overlay
-      if (state.effects.lightLeak > 0) {
+      if (doc.effects.lightLeak > 0) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        const leakAlpha = state.effects.lightLeak * 0.5;
+        const leakAlpha = doc.effects.lightLeak * 0.5;
         const pulse = 0.88 + 0.12 * Math.sin(elapsedSec * 1.4);
 
         const grad1 = ctx.createRadialGradient(w * 0.12, h * 0.08, 10, w * 0.12, h * 0.08, w * 0.82);
@@ -1273,14 +1519,14 @@
       }
 
       // 2. Expanded 8-Style Sparkle & Particle Engine
-      if (state.effects.particleType !== 'none') {
-        const count = Math.min(particles.length, state.effects.particleCount);
-        const sMult = state.effects.sparkleSize;
+      if (doc.effects.particleType !== 'none') {
+        const count = Math.min(particles.length, doc.effects.particleCount);
+        const sMult = doc.effects.sparkleSize;
         ctx.save();
 
         for (let i = 0; i < count; i++) {
           const p = particles[i];
-          const type = state.effects.particleType;
+          const type = doc.effects.particleType;
 
           // Motion trajectory per particle style
           let pyRaw = p.y + p.speedY * elapsedSec;
@@ -1335,7 +1581,7 @@
             ctx.save();
             ctx.translate(px, py);
             ctx.rotate(p.rotation + elapsedSec * p.rotSpeed);
-            ctx.fillStyle = state.effects.sparkleTint === 'gold'
+            ctx.fillStyle = doc.effects.sparkleTint === 'gold'
               ? `rgba(244, 165, 182, ${0.72 * twinkle})`
               : getSparkleRGBA(p, 0.72 * twinkle);
             ctx.beginPath();
@@ -1363,20 +1609,20 @@
       }
 
       // 3. Soft Romantic Vignette
-      if (state.effects.vignette > 0) {
+      if (doc.effects.vignette > 0) {
         ctx.save();
         const vigGrad = ctx.createRadialGradient(w / 2, h / 2, w * 0.28, w / 2, h / 2, Math.max(w, h) * 0.72);
         vigGrad.addColorStop(0, 'rgba(15, 12, 10, 0)');
-        vigGrad.addColorStop(1, `rgba(15, 12, 10, ${state.effects.vignette * 0.78})`);
+        vigGrad.addColorStop(1, `rgba(15, 12, 10, ${doc.effects.vignette * 0.78})`);
         ctx.fillStyle = vigGrad;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
 
       // 4. Analog Film Grain
-      if (state.effects.grain > 0 && grainPattern) {
+      if (doc.effects.grain > 0 && grainPattern) {
         ctx.save();
-        ctx.globalAlpha = state.effects.grain * 0.85;
+        ctx.globalAlpha = doc.effects.grain * 0.85;
         ctx.translate((Math.random() * 80) | 0, (Math.random() * 80) | 0);
         ctx.fillStyle = grainPattern;
         ctx.fillRect(-80, -80, w + 160, h + 160);
@@ -1407,17 +1653,17 @@
     }
 
     function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
-      const eyebrow = state.quote.eyebrow.trim();
-      const headline = state.quote.headline.trim();
-      const coupleNames = state.quote.coupleNames.trim();
-      const subcaption = state.quote.subcaption.trim();
+      const eyebrow = doc.quote.eyebrow.trim();
+      const headline = doc.quote.headline.trim();
+      const coupleNames = doc.quote.coupleNames.trim();
+      const subcaption = doc.quote.subcaption.trim();
 
       if (!eyebrow && !headline && !coupleNames && !subcaption) return;
 
       let alpha1 = 1, alpha2 = 1, alpha3 = 1;
       let offsetY1 = 0, offsetY2 = 0, offsetY3 = 0;
 
-      if (state.motion.textFade && !isPoster) {
+      if (doc.motion.textFade && !isPoster) {
         const easeOut = t => 1 - Math.pow(1 - t, 3);
         const p1 = easeOut(Math.min(1, Math.max(0, elapsedSec / 0.9)));
         const p2 = easeOut(Math.min(1, Math.max(0, (elapsedSec - 0.3) / 1.0)));
@@ -1427,17 +1673,17 @@
         alpha3 = p3; offsetY3 = (1 - p3) * 18;
       }
 
-      const scale = state.quote.sizeScale;
-      const isScript = state.quote.fontFamily.includes('Vibes') || state.quote.fontFamily.includes('Pinyon');
+      const scale = doc.quote.sizeScale;
+      const isScript = doc.quote.fontFamily.includes('Vibes') || doc.quote.fontFamily.includes('Pinyon');
       const eyeSize = Math.round(24 * scale);
       const headSize = Math.round((isScript ? 94 : 68) * scale);
       const nameSize = Math.round(38 * scale);
       const subSize = Math.round(26 * scale);
 
       // Pre-calculate block height so backdrop frames it cleanly
-      ctx.font = `italic 600 ${headSize}px ${state.quote.fontFamily}`;
+      ctx.font = `italic 600 ${headSize}px ${doc.quote.fontFamily}`;
       if ('letterSpacing' in ctx) {
-        ctx.letterSpacing = `${state.quote.letterSpacing}px`;
+        ctx.letterSpacing = `${doc.quote.letterSpacing}px`;
       }
       const headLines = headline ? wrapMultilineText(headline, w * 0.84) : [];
       const headLineH = headSize * 1.15;
@@ -1448,14 +1694,14 @@
       if (coupleNames) totalBlockH += nameSize * 1.45;
       if (subcaption) totalBlockH += subSize * 1.4;
 
-      const anchorCenterY = h * state.quote.posY;
+      const anchorCenterY = h * doc.quote.posY;
       const blockTopY = anchorCenterY - totalBlockH / 2;
 
       ctx.save();
 
       // Draw Chosen Quote Backdrop Style
-      const backdrop = state.quote.backdropStyle;
-      const glowStrength = state.quote.glow;
+      const backdrop = doc.quote.backdropStyle;
+      const glowStrength = doc.quote.glow;
 
       if (backdrop === 'radial' && glowStrength > 0) {
         const rad = ctx.createRadialGradient(w / 2, anchorCenterY, 20, w / 2, anchorCenterY, w * 0.56);
@@ -1494,7 +1740,7 @@
         ctx.save();
         ctx.fillStyle = `rgba(18, 14, 12, ${glowStrength * 0.36})`;
         ctx.fillRect(boxX, boxY, boxW, boxH);
-        ctx.strokeStyle = state.quote.color;
+        ctx.strokeStyle = doc.quote.color;
         ctx.lineWidth = 2;
         ctx.strokeRect(boxX, boxY, boxW, boxH);
         ctx.strokeRect(boxX + 8, boxY + 8, boxW - 16, boxH - 16);
@@ -1503,7 +1749,7 @@
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const isDarkText = state.quote.color === '#1C1917';
+      const isDarkText = doc.quote.color === '#1C1917';
       const secondaryColor = isDarkText ? '#2E2925' : '#FFF9EE';
 
       let cursorY = blockTopY;
@@ -1513,7 +1759,7 @@
         ctx.save();
         ctx.globalAlpha = alpha1 * 0.92;
         ctx.font = `700 ${eyeSize}px "Plus Jakarta Sans", sans-serif`;
-        if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.max(3, state.quote.letterSpacing + 3)}px`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.max(3, doc.quote.letterSpacing + 3)}px`;
         ctx.fillStyle = secondaryColor;
         ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
         ctx.shadowBlur = 10;
@@ -1527,9 +1773,9 @@
       if (headLines.length) {
         ctx.save();
         ctx.globalAlpha = alpha2;
-        ctx.font = `italic 600 ${headSize}px ${state.quote.fontFamily}`;
-        if ('letterSpacing' in ctx) ctx.letterSpacing = `${state.quote.letterSpacing}px`;
-        ctx.fillStyle = state.quote.color;
+        ctx.font = `italic 600 ${headSize}px ${doc.quote.fontFamily}`;
+        if ('letterSpacing' in ctx) ctx.letterSpacing = `${doc.quote.letterSpacing}px`;
+        ctx.fillStyle = doc.quote.color;
         ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.42})`;
         ctx.shadowBlur = 18;
         ctx.shadowOffsetY = 4;
@@ -1548,7 +1794,7 @@
         ctx.globalAlpha = alpha3;
         ctx.font = `italic 600 ${nameSize}px "Playfair Display", serif`;
         if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px';
-        ctx.fillStyle = state.quote.color;
+        ctx.fillStyle = doc.quote.color;
         ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
         ctx.shadowBlur = 12;
         cursorY += nameSize * 0.85;
@@ -1579,17 +1825,17 @@
       const isPoster = !!opts.poster;
       const w = canvas.width;
       const h = canvas.height;
-      const duration = state.motion.duration;
-      const progress = isPoster ? null : Math.min(1, state.playback.elapsed / duration);
+      const duration = doc.motion.duration;
+      const progress = isPoster ? null : Math.min(1, session.playback.elapsed / duration);
 
-      const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
+      const template = LAYOUT_TEMPLATES.find(t => t.id === doc.layoutId) || LAYOUT_TEMPLATES[0];
 
       // 1. Matte Background (supports Blurred Photo Backdrop when 'Photo Blur' or Polaroid Stack is active)
-      if (state.frameColor === 'transparent' || template.hasBlurredBackdrop) {
+      if (doc.frameColor === 'transparent' || template.hasBlurredBackdrop) {
         ctx.fillStyle = '#1C1917';
         ctx.fillRect(0, 0, w, h);
-        const bgImg = state.photos[0].img;
-        if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        const bgImg = getPhotoImage(doc.photos[0]);
+        if (bgImg) {
           ctx.save();
           ctx.filter = 'blur(36px) brightness(0.62) saturate(1.15)';
           const aspect = bgImg.naturalWidth / bgImg.naturalHeight;
@@ -1606,16 +1852,16 @@
           ctx.restore();
         }
       } else {
-        ctx.fillStyle = state.frameColor;
+        ctx.fillStyle = doc.frameColor;
         ctx.fillRect(0, 0, w, h);
       }
 
       // 2. Collage Panels
-      const pad = state.borderWidth * 2.4;
+      const pad = doc.borderWidth * 2.4;
       const rects = template.getRects(w, h, pad);
 
       rects.forEach((rect, idx) => {
-        const photoObj = state.photos[idx] || state.photos[0];
+        const photoObj = doc.photos[idx] || doc.photos[0];
         drawPhotoInRect(photoObj, rect, idx, progress, !!template.isPolaroid);
       });
 
@@ -1624,33 +1870,33 @@
       }
 
       // 3. Atmospheric Effects & Sparkles
-      drawAtmosphereEffects(w, h, state.playback.elapsed);
+      drawAtmosphereEffects(w, h, session.playback.elapsed);
 
       // 4. Emotional Multi-Line Typography
-      drawEmotionalTypography(w, h, state.playback.elapsed, isPoster);
+      drawEmotionalTypography(w, h, session.playback.elapsed, isPoster);
     }
 
     // --- 8. ANIMATION LOOP ---
 
     function animationLoop(timestamp) {
-      if (!state.playback.lastTimestamp) {
-        state.playback.lastTimestamp = timestamp;
+      if (!session.playback.lastTimestamp) {
+        session.playback.lastTimestamp = timestamp;
       }
       // Export records in real time, so wall-clock time must drive the timeline (clamping would turn
       // slow frames into a longer, slow-motion video). Preview is clamped to avoid visible jumps.
       // Hidden tabs are handled in the visibilitychange listener, which restarts the clock.
-      const rawDt = Math.max(0, (timestamp - state.playback.lastTimestamp) / 1000);
-      const dt = state.playback.isRecording ? rawDt : Math.min(rawDt, 0.25);
-      state.playback.lastTimestamp = timestamp;
+      const rawDt = Math.max(0, (timestamp - session.playback.lastTimestamp) / 1000);
+      const dt = session.playback.isRecording ? rawDt : Math.min(rawDt, 0.25);
+      session.playback.lastTimestamp = timestamp;
 
-      if (state.playback.isPlaying) {
-        state.playback.elapsed += dt;
-        if (state.playback.elapsed >= state.motion.duration) {
-          if (state.playback.isRecording) {
-            state.playback.elapsed = state.motion.duration;
+      if (session.playback.isPlaying) {
+        session.playback.elapsed += dt;
+        if (session.playback.elapsed >= doc.motion.duration) {
+          if (session.playback.isRecording) {
+            session.playback.elapsed = doc.motion.duration;
             stopVideoRecording();
           } else {
-            state.playback.elapsed = 0;
+            session.playback.elapsed = 0;
           }
         }
         syncTimelineUI();
@@ -1664,10 +1910,10 @@
       const scrubber = document.getElementById('timelineScrubber');
       const curDisp = document.getElementById('currentTimeDisplay');
       const totDisp = document.getElementById('totalTimeDisplay');
-      const ratio = state.playback.elapsed / state.motion.duration;
+      const ratio = session.playback.elapsed / doc.motion.duration;
       scrubber.value = Math.round(ratio * 1000);
-      curDisp.textContent = formatSeconds(state.playback.elapsed);
-      totDisp.textContent = formatSeconds(state.motion.duration);
+      curDisp.textContent = formatSeconds(session.playback.elapsed);
+      totDisp.textContent = formatSeconds(doc.motion.duration);
     }
 
     function formatSeconds(sec) {
@@ -1676,24 +1922,147 @@
       return `${String(mins).padStart(2, '0')}:${rem.padStart(4, '0')}`;
     }
 
-    // --- 9. UI BUILDERS & EVENT WIRING ---
+    // --- 9. UI: RENDERED FROM STATE ---
+    //
+    // Handlers never toggle classes or write values into controls. They call commitDoc() (design)
+    // or change session/prefs, and syncUIFromState() / syncSessionUI() repaint every control.
+
+    // Selected / unselected class sets for each control group.
+    const SELECT_STYLES = {
+      tab: { on: ['bg-white', 'text-charcoal', 'shadow-sm', 'border', 'border-stone-200/80', 'font-semibold'], off: ['text-warmGray', 'font-medium'], aria: 'aria-selected' },
+      card: { on: ['border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold'], off: ['border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold'] },
+      layout: { on: ['border-2', 'border-charcoal', 'bg-cream', 'shadow-sm'], off: ['border', 'border-stone-200', 'bg-white', 'hover:border-stone-300'] },
+      frameSwatch: { on: ['border-2', 'border-champagneLight'], off: ['border', 'border-stone-300'] },
+      textSwatch: { on: ['border-2', 'border-charcoal'], off: ['border', 'border-stone-300'] },
+      pill: { on: ['bg-charcoal', 'text-cream', 'font-bold'], off: ['bg-sand', 'text-warmGray', 'font-medium'] },
+      particle: { on: ['border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-semibold'], off: ['border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-medium'] },
+      tint: { on: ['border-2', 'border-charcoal', 'font-bold', 'text-charcoal'], off: ['border', 'border-stone-200', 'font-medium', 'text-warmGray'] },
+      filter: { on: ['border-2', 'border-charcoal', 'bg-cream', 'font-bold', 'text-charcoal'], off: ['border', 'border-stone-200', 'bg-white', 'font-medium', 'text-warmGray', 'hover:text-charcoal'] },
+      motion: { on: ['border-2', 'border-charcoal', 'bg-cream'], off: ['border', 'border-stone-200', 'bg-white', 'hover:border-stone-300'] }
+    };
+
+    function applySelection(selector, dataKey, value, style) {
+      document.querySelectorAll(selector).forEach(el => {
+        const on = el.dataset[dataKey] === String(value);
+        style.on.forEach(c => el.classList.toggle(c, on));
+        style.off.forEach(c => el.classList.toggle(c, !on));
+        el.setAttribute(style.aria || 'aria-pressed', String(on));
+      });
+    }
+
+    // Slider <-> doc bindings: the single place for each slider's scale factor and label format.
+    // Values are in slider units (e.g. 0-100 for a 0-1 doc value).
+    const pct = v => `${v}%`;
+    const px = v => `${v}px`;
+    const SLIDER_BINDINGS = [
+      { id: 'borderWidthSlider', label: 'borderWidthVal', get: d => d.borderWidth, set: (d, v) => { d.borderWidth = v; }, fmt: px },
+      { id: 'cornerRadiusSlider', label: 'cornerRadiusVal', get: d => d.cornerRadius, set: (d, v) => { d.cornerRadius = v; }, fmt: px },
+      { id: 'textPosYSlider', label: 'textPosYVal', get: d => d.quote.posY * 100, set: (d, v) => { d.quote.posY = v / 100; }, fmt: pct },
+      { id: 'fontSizeSlider', label: 'fontSizeVal', get: d => d.quote.sizeScale * 100, set: (d, v) => { d.quote.sizeScale = v / 100; }, fmt: pct },
+      { id: 'letterSpacingSlider', label: 'letterSpacingVal', get: d => d.quote.letterSpacing, set: (d, v) => { d.quote.letterSpacing = v; }, fmt: px },
+      { id: 'textGlowSlider', label: 'textGlowVal', get: d => d.quote.glow * 100, set: (d, v) => { d.quote.glow = v / 100; }, fmt: pct },
+      { id: 'particleCountSlider', label: 'particleCountVal', get: d => d.effects.particleCount, set: (d, v) => { d.effects.particleCount = v; }, fmt: String },
+      { id: 'sparkleSizeSlider', label: 'sparkleSizeVal', get: d => d.effects.sparkleSize * 100, set: (d, v) => { d.effects.sparkleSize = v / 100; }, fmt: pct },
+      { id: 'lightLeakSlider', label: 'lightLeakVal', get: d => d.effects.lightLeak * 100, set: (d, v) => { d.effects.lightLeak = v / 100; }, fmt: pct },
+      { id: 'vignetteSlider', label: 'vignetteVal', get: d => d.effects.vignette * 100, set: (d, v) => { d.effects.vignette = v / 100; }, fmt: pct },
+      { id: 'grainSlider', label: 'grainVal', get: d => d.effects.grain * 100, set: (d, v) => { d.effects.grain = v / 100; }, fmt: pct },
+      { id: 'zoomIntensitySlider', label: 'zoomIntensityVal', get: d => d.motion.zoomIntensity * 100, set: (d, v) => { d.motion.zoomIntensity = v / 100; }, fmt: pct }
+    ];
+
+    // Quote text inputs -> doc.quote field.
+    const TEXT_FIELDS = {
+      eyebrowInput: 'eyebrow',
+      headlineInput: 'headline',
+      coupleNamesInput: 'coupleNames',
+      subcaptionInput: 'subcaption'
+    };
+
+    // Writes only when the value differs, so the caret isn't disturbed while typing.
+    function setControlValue(el, value) {
+      if (el.type === 'checkbox') {
+        if (el.checked !== value) el.checked = value;
+      } else if (el.value !== String(value)) {
+        el.value = value;
+      }
+    }
+
+    function syncFormFromState() {
+      Object.entries(TEXT_FIELDS).forEach(([id, field]) => setControlValue(document.getElementById(id), doc.quote[field]));
+      setControlValue(document.getElementById('fontFamilySelect'), doc.quote.fontFamily);
+      setControlValue(document.getElementById('textBackdropSelect'), doc.quote.backdropStyle);
+      setControlValue(document.getElementById('textFadeToggle'), doc.motion.textFade);
+      SLIDER_BINDINGS.forEach(binding => {
+        const value = Math.round(binding.get(doc));
+        setControlValue(document.getElementById(binding.id), value);
+        document.getElementById(binding.label).textContent = binding.fmt(value);
+      });
+    }
+
+    function syncUIFromState() {
+      syncFormFromState();
+      applySelection('.ratio-btn', 'ratio', doc.aspectRatio, SELECT_STYLES.card);
+      applySelection('#layoutTemplateSelector button', 'layout', doc.layoutId, SELECT_STYLES.layout);
+      applySelection('#frameColorSwatches button', 'color', doc.frameColor, SELECT_STYLES.frameSwatch);
+      applySelection('#textColorSwatches button', 'color', doc.quote.color, SELECT_STYLES.textSwatch);
+      applySelection('.particle-btn', 'particle', doc.effects.particleType, SELECT_STYLES.particle);
+      applySelection('.tint-btn', 'tint', doc.effects.sparkleTint, SELECT_STYLES.tint);
+      applySelection('#filterPresetSelector button', 'filter', doc.effects.filterId, SELECT_STYLES.filter);
+      applySelection('.dur-btn', 'dur', doc.motion.duration, SELECT_STYLES.card);
+      applySelection('.motion-btn', 'motion', doc.motion.style, SELECT_STYLES.motion);
+      syncPhotoSlotControls();
+      syncTimelineUI();
+    }
+
+    function syncSessionUI() {
+      applySelection('.tab-btn', 'tab', session.activeTab, SELECT_STYLES.tab);
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${session.activeTab}`);
+      });
+      applySelection('.qcat-btn', 'cat', session.quoteCategory, SELECT_STYLES.pill);
+    }
+
+    function currentTemplate() {
+      return LAYOUT_TEMPLATES.find(t => t.id === doc.layoutId) || LAYOUT_TEMPLATES[0];
+    }
+
+    // --- 9a. PHOTO SLOT CARDS ---
+
+    const formatSlotValue = (prop, sliderValue) => (prop === 'scale' ? `${(sliderValue / 100).toFixed(2)}x` : `${sliderValue}%`);
+
+    // Cards are rebuilt only when the slot structure changes (layout, photo or name). Otherwise
+    // values are updated in place, so a slider being dragged is never replaced mid-drag.
+    function photoSlotSignature() {
+      const template = currentTemplate();
+      return [template.id, ...doc.photos.slice(0, template.slotsCount).map(p => `${p.assetId}:${p.name}`)].join('|');
+    }
 
     function renderPhotoSlotControls() {
       const container = document.getElementById('photoSlotsContainer');
-      const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
+      const template = currentTemplate();
       document.getElementById('activeSlotsLabel').textContent = `Active Layout Slots (${template.slotsCount})`;
-      container.innerHTML = '';
 
+      const sliderMarkup = (i, prop, label, min, max) => {
+        const value = Math.round(doc.photos[i][prop] * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-[10px] text-warmGray mb-1">
+              <span>${label}</span>
+              <span id="slot-${i}-${prop}-val">${formatSlotValue(prop, value)}</span>
+            </div>
+            <input type="range" min="${min}" max="${max}" value="${value}" data-slot="${i}" data-prop="${prop}" aria-label="Slot ${i + 1} ${label}" class="slot-slider w-full" />
+          </div>`;
+      };
+
+      container.innerHTML = '';
       for (let i = 0; i < template.slotsCount; i++) {
-        const p = state.photos[i];
+        const p = doc.photos[i];
+        const img = photoAssets.get(p.assetId);
         const card = document.createElement('div');
         card.className = 'bg-cream border border-stone-200/90 rounded-2xl p-3.5 space-y-3 transition hover:border-champagne/50';
-
-        const thumbSrc = p.img ? p.img.src : '';
         card.innerHTML = `
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
-              <img src="${escapeHtml(thumbSrc)}" alt="Slot ${i + 1}" class="w-12 h-12 rounded-xl object-cover border border-stone-300 bg-stone-200 shrink-0" />
+              <img src="${escapeHtml(img ? img.src : '')}" alt="Slot ${i + 1}" class="w-12 h-12 rounded-xl object-cover border border-stone-300 bg-stone-200 shrink-0" />
               <div class="min-w-0">
                 <div class="text-xs font-bold text-charcoal truncate">Slot ${i + 1}: ${escapeHtml(p.name)}</div>
                 <div class="text-[11px] text-warmGray">Original photo untouched</div>
@@ -1706,67 +2075,38 @@
           </div>
 
           <div class="grid grid-cols-3 gap-2.5 pt-1">
-            <div>
-              <div class="flex justify-between text-[10px] text-warmGray mb-1">
-                <span>Zoom</span>
-                <span id="slotZoomVal-${i}">${p.scale.toFixed(2)}x</span>
-              </div>
-              <input type="range" min="80" max="250" value="${Math.round(p.scale * 100)}" data-slot="${i}" data-prop="scale" class="slot-slider w-full" />
-            </div>
-            <div>
-              <div class="flex justify-between text-[10px] text-warmGray mb-1">
-                <span>Pan X</span>
-                <span id="slotPanXVal-${i}">${Math.round(p.panX * 100)}%</span>
-              </div>
-              <input type="range" min="-50" max="50" value="${Math.round(p.panX * 100)}" data-slot="${i}" data-prop="panX" class="slot-slider w-full" />
-            </div>
-            <div>
-              <div class="flex justify-between text-[10px] text-warmGray mb-1">
-                <span>Pan Y</span>
-                <span id="slotPanYVal-${i}">${Math.round(p.panY * 100)}%</span>
-              </div>
-              <input type="range" min="-50" max="50" value="${Math.round(p.panY * 100)}" data-slot="${i}" data-prop="panY" class="slot-slider w-full" />
-            </div>
+            ${sliderMarkup(i, 'scale', 'Zoom', 80, 250)}
+            ${sliderMarkup(i, 'panX', 'Pan X', -50, 50)}
+            ${sliderMarkup(i, 'panY', 'Pan Y', -50, 50)}
           </div>
 
           <div class="flex justify-end">
-            <button data-slot="${i}" class="reset-slot-btn text-[11px] font-medium text-warmGray hover:text-charcoal underline">Reset framing</button>
+            <button type="button" data-slot="${i}" class="reset-slot-btn text-[11px] font-medium text-warmGray hover:text-charcoal underline">Reset framing</button>
           </div>
         `;
         container.appendChild(card);
       }
+      container.dataset.signature = photoSlotSignature();
+    }
 
-      container.querySelectorAll('.slot-file-input').forEach(input => {
-        input.addEventListener('change', (e) => {
-          const idx = Number(e.target.dataset.slot);
-          const file = e.target.files[0];
-          if (file) loadImageIntoSlot(file, idx);
-        });
-      });
-
+    function syncPhotoSlotControls() {
+      const container = document.getElementById('photoSlotsContainer');
+      if (container.dataset.signature !== photoSlotSignature()) {
+        renderPhotoSlotControls();
+        return;
+      }
       container.querySelectorAll('.slot-slider').forEach(slider => {
-        slider.addEventListener('input', (e) => {
-          const idx = Number(e.target.dataset.slot);
-          const prop = e.target.dataset.prop;
-          const val = Number(e.target.value) / 100;
-          state.photos[idx][prop] = val;
-          if (prop === 'scale') document.getElementById(`slotZoomVal-${idx}`).textContent = `${val.toFixed(2)}x`;
-          if (prop === 'panX') document.getElementById(`slotPanXVal-${idx}`).textContent = `${e.target.value}%`;
-          if (prop === 'panY') document.getElementById(`slotPanYVal-${idx}`).textContent = `${e.target.value}%`;
-        });
-      });
-
-      container.querySelectorAll('.reset-slot-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          const idx = Number(e.target.dataset.slot);
-          state.photos[idx].scale = 1.0;
-          state.photos[idx].panX = 0;
-          state.photos[idx].panY = 0;
-          renderPhotoSlotControls();
-          showToast(`Reset framing for Slot ${idx + 1}`);
-        });
+        const i = Number(slider.dataset.slot);
+        const prop = slider.dataset.prop;
+        const value = Math.round(doc.photos[i][prop] * 100);
+        setControlValue(slider, value);
+        document.getElementById(`slot-${i}-${prop}-val`).textContent = formatSlotValue(prop, value);
       });
     }
+
+    // --- 9b. PHOTO LOADING ---
+
+    const fileBaseName = file => file.name.replace(/\.[^/.]+$/, '');
 
     function reportImageLoadFailure(file) {
       const isHeic = /\.(heic|heif)$/i.test(file.name) || /hei[cf]/i.test(file.type);
@@ -1778,41 +2118,70 @@
       );
     }
 
-    function loadImageIntoSlot(file, slotIndex) {
-      if (file.type && !file.type.startsWith('image/')) {
-        showToast(`"${file.name}" isn't an image file.`, 'error');
-        return;
-      }
-      const reader = new FileReader();
-      reader.onerror = () => reportImageLoadFailure(file);
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onerror = () => reportImageLoadFailure(file);
-        img.onload = () => {
-          state.photos[slotIndex].img = img;
-          state.photos[slotIndex].name = file.name.replace(/\.[^/.]+$/, '');
-          state.photos[slotIndex].scale = 1.0;
-          state.photos[slotIndex].panX = 0;
-          state.photos[slotIndex].panY = 0;
-          renderPhotoSlotControls();
-          showToast(`Loaded "${state.photos[slotIndex].name}" into Slot ${slotIndex + 1}`);
+    // Resolves to a decoded image, or null after reporting the failure (unless quiet).
+    function decodeImageFile(file, { quiet = false } = {}) {
+      return new Promise(resolve => {
+        const fail = () => {
+          if (!quiet) reportImageLoadFailure(file);
+          resolve(null);
         };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+        if (file.type && !file.type.startsWith('image/')) {
+          if (!quiet) showToast(`"${file.name}" isn't an image file.`, 'error');
+          resolve(null);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onerror = fail;
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = fail;
+          img.onload = () => resolve(img);
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
+
+    const freshPhoto = (assetId, name) => ({ assetId, name, scale: 1.0, panX: 0, panY: 0 });
+
+    async function loadImageIntoSlot(file, slotIndex) {
+      const img = await decodeImageFile(file);
+      if (!img) return false;
+      const assetId = addPhotoAsset(img);
+      const loaded = commitDoc(d => { d.photos[slotIndex] = freshPhoto(assetId, fileBaseName(file)); });
+      if (loaded) showToast(`Loaded "${fileBaseName(file)}" into Slot ${slotIndex + 1}`);
+      return loaded;
+    }
+
+    // Batch upload fills slots in file order as ONE undo step.
+    async function loadImagesIntoSlots(files) {
+      const images = await Promise.all(files.map(file => decodeImageFile(file, { quiet: true })));
+      const loaded = files
+        .map((file, slot) => ({ file, slot, img: images[slot] }))
+        .filter(entry => entry.img)
+        .map(entry => ({ ...entry, assetId: addPhotoAsset(entry.img) }));
+
+      if (loaded.length) {
+        commitDoc(d => loaded.forEach(({ file, slot, assetId }) => { d.photos[slot] = freshPhoto(assetId, fileBaseName(file)); }));
+      }
+      const failed = files.length - loaded.length;
+      if (failed === 0) {
+        showToast(`Loaded ${loaded.length} photo${loaded.length === 1 ? '' : 's'}`);
+      } else {
+        showToast(`Loaded ${loaded.length} of ${files.length} photos. ${failed} couldn't be opened (HEIC photos need converting to JPG outside Safari).`, 'error');
+      }
+    }
+
+    // --- 9c. LAYOUT, QUOTE PRESET & FILTER PICKERS ---
 
     function renderLayoutTemplatesUI() {
       const container = document.getElementById('layoutTemplateSelector');
       container.innerHTML = '';
       LAYOUT_TEMPLATES.forEach(tpl => {
-        const isSelected = tpl.id === state.layoutId;
         const btn = document.createElement('button');
-        btn.className = `p-3 rounded-2xl text-left transition border ${
-          isSelected
-            ? 'border-2 border-charcoal bg-cream shadow-sm'
-            : 'border-stone-200 bg-white hover:border-stone-300'
-        }`;
+        btn.type = 'button';
+        btn.dataset.layout = tpl.id;
+        btn.className = 'p-3 rounded-2xl text-left transition';
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-1">
             <span class="text-xs font-bold text-charcoal">${escapeHtml(tpl.name)}</span>
@@ -1820,11 +2189,7 @@
           </div>
           <div class="text-[11px] text-warmGray mt-0.5 leading-snug">${escapeHtml(tpl.desc)}</div>
         `;
-        btn.addEventListener('click', () => {
-          state.layoutId = tpl.id;
-          renderLayoutTemplatesUI();
-          renderPhotoSlotControls();
-        });
+        btn.addEventListener('click', () => commitDoc(d => { d.layoutId = tpl.id; }));
         container.appendChild(btn);
       });
     }
@@ -1832,16 +2197,38 @@
     const BENGALI_FONT = "'Noto Serif Bengali', serif";
     let fontBeforeBengaliPreset = null; // set only while a Bengali preset's auto font switch is in effect
 
-    let activeQuoteCategory = 'All';
+    function applyQuotePreset(preset) {
+      commitDoc(d => {
+        d.quote.eyebrow = preset.eyebrow;
+        d.quote.headline = preset.headline;
+        d.quote.coupleNames = preset.names;
+        d.quote.subcaption = preset.subcaption;
+        // Bengali presets switch to the Bengali font; the next non-Bengali preset restores
+        // the user's previous font, unless they picked a font themselves in between.
+        if (preset.category === 'Bengali') {
+          if (d.quote.fontFamily !== BENGALI_FONT) {
+            fontBeforeBengaliPreset = d.quote.fontFamily;
+            d.quote.fontFamily = BENGALI_FONT;
+          }
+        } else if (fontBeforeBengaliPreset && d.quote.fontFamily === BENGALI_FONT) {
+          d.quote.fontFamily = fontBeforeBengaliPreset;
+          fontBeforeBengaliPreset = null;
+        }
+      });
+      session.playback.elapsed = 0;
+      showToast(`Applied ${preset.category} quote preset`);
+    }
+
     function renderQuotePresetsUI() {
       const container = document.getElementById('quotePresetsContainer');
       container.innerHTML = '';
-      const filtered = activeQuoteCategory === 'All'
+      const filtered = session.quoteCategory === 'All'
         ? QUOTE_PRESETS
-        : QUOTE_PRESETS.filter(q => q.category === activeQuoteCategory);
+        : QUOTE_PRESETS.filter(q => q.category === session.quoteCategory);
 
       filtered.forEach(preset => {
         const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = 'p-2.5 rounded-xl bg-cream hover:bg-sand border border-stone-200/80 text-left transition group';
         btn.innerHTML = `
           <div class="flex items-center justify-between gap-2">
@@ -1851,32 +2238,7 @@
           <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${escapeHtml(preset.headline)}</div>
           <div class="text-[11px] text-warmGray truncate mt-0.5">${escapeHtml(preset.names)} • ${escapeHtml(preset.subcaption)}</div>
         `;
-        btn.addEventListener('click', () => {
-          state.quote.eyebrow = preset.eyebrow;
-          state.quote.headline = preset.headline;
-          state.quote.coupleNames = preset.names;
-          state.quote.subcaption = preset.subcaption;
-
-          document.getElementById('eyebrowInput').value = preset.eyebrow;
-          document.getElementById('headlineInput').value = preset.headline;
-          document.getElementById('coupleNamesInput').value = preset.names;
-          document.getElementById('subcaptionInput').value = preset.subcaption;
-
-          // Bengali presets switch to the Bengali font; the next non-Bengali preset restores
-          // the user's previous font, unless they picked a font themselves in between.
-          if (preset.category === 'Bengali') {
-            if (state.quote.fontFamily !== BENGALI_FONT) {
-              fontBeforeBengaliPreset = state.quote.fontFamily;
-              state.quote.fontFamily = BENGALI_FONT;
-            }
-          } else if (fontBeforeBengaliPreset && state.quote.fontFamily === BENGALI_FONT) {
-            state.quote.fontFamily = fontBeforeBengaliPreset;
-            fontBeforeBengaliPreset = null;
-          }
-          document.getElementById('fontFamilySelect').value = state.quote.fontFamily;
-          state.playback.elapsed = 0;
-          showToast(`Applied ${preset.category} quote preset`);
-        });
+        btn.addEventListener('click', () => applyQuotePreset(preset));
         container.appendChild(btn);
       });
     }
@@ -1885,18 +2247,12 @@
       const container = document.getElementById('filterPresetSelector');
       container.innerHTML = '';
       FILTER_PRESETS.forEach(filter => {
-        const isSelected = filter.id === state.effects.filterId;
         const btn = document.createElement('button');
-        btn.className = `py-2 px-3 rounded-xl text-xs text-left transition border ${
-          isSelected
-            ? 'border-2 border-charcoal bg-cream font-bold text-charcoal'
-            : 'border-stone-200 bg-white font-medium text-warmGray hover:text-charcoal'
-        }`;
+        btn.type = 'button';
+        btn.dataset.filter = filter.id;
+        btn.className = 'py-2 px-3 rounded-xl text-xs text-left transition';
         btn.textContent = filter.name;
-        btn.addEventListener('click', () => {
-          state.effects.filterId = filter.id;
-          renderFilterPresetsUI();
-        });
+        btn.addEventListener('click', () => commitDoc(d => { d.effects.filterId = filter.id; }));
         container.appendChild(btn);
       });
     }
@@ -1914,9 +2270,8 @@
     }
 
     function findSlotAtPoint(pos) {
-      const template = LAYOUT_TEMPLATES.find(t => t.id === state.layoutId) || LAYOUT_TEMPLATES[0];
-      const pad = state.borderWidth * 2.4;
-      const rects = template.getRects(canvas.width, canvas.height, pad);
+      const pad = doc.borderWidth * 2.4;
+      const rects = currentTemplate().getRects(canvas.width, canvas.height, pad);
       for (let i = rects.length - 1; i >= 0; i--) {
         const r = rects[i];
         if (pos.x >= r.x && pos.x <= r.x + r.w && pos.y >= r.y && pos.y <= r.y + r.h) {
@@ -1927,17 +2282,18 @@
     }
 
     function handlePointerDown(e) {
-      if (state.playback.isRecording) return;
+      if (session.playback.isRecording) return;
       const pos = getCanvasCoordinates(e);
       const hit = findSlotAtPoint(pos);
       if (hit) {
+        endCoalescing(); // each drag is its own undo step
         dragState = {
           active: true,
           slotIndex: hit.index,
           startX: pos.x,
           startY: pos.y,
-          initialPanX: state.photos[hit.index].panX,
-          initialPanY: state.photos[hit.index].panY,
+          initialPanX: doc.photos[hit.index].panX,
+          initialPanY: doc.photos[hit.index].panY,
           panelW: hit.rect.w,
           panelH: hit.rect.h
         };
@@ -1950,38 +2306,30 @@
       const pos = getCanvasCoordinates(e);
       const dx = (pos.x - dragState.startX) / dragState.panelW;
       const dy = (pos.y - dragState.startY) / dragState.panelH;
-
       const idx = dragState.slotIndex;
-      state.photos[idx].panX = Math.max(-0.5, Math.min(0.5, dragState.initialPanX + dx));
-      state.photos[idx].panY = Math.max(-0.5, Math.min(0.5, dragState.initialPanY + dy));
-
-      const panXEl = document.getElementById(`slotPanXVal-${idx}`);
-      const panYEl = document.getElementById(`slotPanYVal-${idx}`);
-      if (panXEl) panXEl.textContent = `${Math.round(state.photos[idx].panX * 100)}%`;
-      if (panYEl) panYEl.textContent = `${Math.round(state.photos[idx].panY * 100)}%`;
+      commitDoc(d => {
+        d.photos[idx].panX = Math.max(-0.5, Math.min(0.5, dragState.initialPanX + dx));
+        d.photos[idx].panY = Math.max(-0.5, Math.min(0.5, dragState.initialPanY + dy));
+      }, { key: `drag-${idx}`, coalesceMs: Infinity });
     }
 
     function handlePointerUp() {
       if (dragState.active) {
         dragState.active = false;
-        renderPhotoSlotControls();
+        endCoalescing();
       }
     }
 
     function handleCanvasWheel(e) {
-      if (state.playback.isRecording) return;
+      if (session.playback.isRecording) return;
       e.preventDefault();
-      const pos = getCanvasCoordinates(e);
-      const hit = findSlotAtPoint(pos);
+      const hit = findSlotAtPoint(getCanvasCoordinates(e));
       if (!hit) return;
-
       const idx = hit.index;
       const delta = e.deltaY < 0 ? 0.06 : -0.06;
-      const nextScale = Math.max(0.8, Math.min(2.5, state.photos[idx].scale + delta));
-      state.photos[idx].scale = nextScale;
-
-      const zoomEl = document.getElementById(`slotZoomVal-${idx}`);
-      if (zoomEl) zoomEl.textContent = `${nextScale.toFixed(2)}x`;
+      commitDoc(d => {
+        d.photos[idx].scale = Math.max(0.8, Math.min(2.5, d.photos[idx].scale + delta));
+      }, { key: `wheel-${idx}` });
     }
 
     // --- 11. VIDEO RECORDING & SNAPSHOT EXPORT ---
@@ -2001,7 +2349,7 @@
     }
 
     function exportSnapshotPNG() {
-      if (state.playback.isRecording) return;
+      if (session.playback.isRecording) return;
       try {
         // Poster frame: the user's own framing and fully visible text, whatever the playhead is.
         // toBlob snapshots the bitmap synchronously, so the next live frame can't leak in.
@@ -2032,6 +2380,9 @@
       const snapBtn = document.getElementById('btnSnapshot');
       snapBtn.disabled = locked;
       snapBtn.classList.toggle('opacity-50', locked);
+      document.getElementById('btnSettings').disabled = locked;
+      if (locked) setSettingsMenuOpen(false);
+      updateHistoryButtons(); // undo/redo are disabled while isRecording
 
       document.getElementById('recordingOverlay').classList.toggle('hidden', !locked);
       document.getElementById('exportBtnText').textContent = locked ? 'Cancel Export' : 'Export Video';
@@ -2044,21 +2395,21 @@
     }
 
     function updateRecordProgress() {
-      const pct = Math.min(100, (state.playback.elapsed / state.motion.duration) * 100);
+      const pct = Math.min(100, (session.playback.elapsed / doc.motion.duration) * 100);
       document.getElementById('recordProgressBar').style.width = `${pct}%`;
       document.getElementById('recordTimeLabel').textContent =
-        `${state.playback.elapsed.toFixed(1)}s / ${state.motion.duration.toFixed(1)}s`;
+        `${session.playback.elapsed.toFixed(1)}s / ${doc.motion.duration.toFixed(1)}s`;
     }
 
     function finishRecording() {
-      state.playback.isRecording = false;
+      session.playback.isRecording = false;
       clearInterval(recordProgressTimer);
       recordProgressTimer = null;
       setExportLock(false);
     }
 
     function startVideoRecording() {
-      if (state.playback.isRecording) return;
+      if (session.playback.isRecording) return;
 
       if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
         showToast('Video recording is not supported in this browser. Try Save PNG instead.', 'error');
@@ -2110,13 +2461,13 @@
         triggerDownload(url, `lumiere-prewedding-reel-${Date.now()}.${ext}`);
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         showToast(ext === 'mp4'
-          ? `Your ${state.motion.duration}s pre-wedding reel (MP4) is ready!`
-          : `Your ${state.motion.duration}s reel is ready as WebM. Some apps (e.g. Instagram) need MP4, so you may have to convert it.`);
+          ? `Your ${doc.motion.duration}s pre-wedding reel (MP4) is ready!`
+          : `Your ${doc.motion.duration}s reel is ready as WebM. Some apps (e.g. Instagram) need MP4, so you may have to convert it.`);
       };
 
-      state.playback.elapsed = 0;
-      state.playback.isPlaying = true;
-      state.playback.isRecording = true;
+      session.playback.elapsed = 0;
+      session.playback.isPlaying = true;
+      session.playback.isRecording = true;
       updatePlayPauseIcons();
       syncTimelineUI();
       setExportLock(true);
@@ -2139,7 +2490,7 @@
     }
 
     function cancelVideoRecording() {
-      if (!state.playback.isRecording) return;
+      if (!session.playback.isRecording) return;
       exportCancelled = true;
       stopVideoRecording();
       showToast('Video export cancelled.');
@@ -2148,8 +2499,8 @@
     // rAF stops in hidden tabs. Restart the clock on return so the timeline doesn't jump, and pause
     // the encoder while hidden so an export doesn't get a frozen segment.
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) state.playback.lastTimestamp = 0;
-      if (!state.playback.isRecording || !mediaRecorder) return;
+      if (!document.hidden) session.playback.lastTimestamp = 0;
+      if (!session.playback.isRecording || !mediaRecorder) return;
       if (document.hidden && mediaRecorder.state === 'recording') {
         mediaRecorder.pause();
       } else if (!document.hidden && mediaRecorder.state === 'paused') {
@@ -2179,250 +2530,217 @@
     }
 
     function updatePlayPauseIcons() {
-      const iconPause = document.getElementById('iconPause');
-      const iconPlay = document.getElementById('iconPlay');
-      if (state.playback.isPlaying) {
-        iconPause.classList.remove('hidden');
-        iconPlay.classList.add('hidden');
-      } else {
-        iconPause.classList.add('hidden');
-        iconPlay.classList.remove('hidden');
-      }
+      const playing = session.playback.isPlaying;
+      document.getElementById('iconPause').classList.toggle('hidden', !playing);
+      document.getElementById('iconPlay').classList.toggle('hidden', playing);
     }
 
-    // Slider <-> state bindings: the single place for each slider's scale factor and label format.
-    // Values are in slider units (e.g. 0-100 for a 0-1 state value).
-    const pct = v => `${v}%`;
-    const px = v => `${v}px`;
-    const SLIDER_BINDINGS = [
-      { id: 'borderWidthSlider', label: 'borderWidthVal', get: () => state.borderWidth, set: v => { state.borderWidth = v; }, fmt: px },
-      { id: 'cornerRadiusSlider', label: 'cornerRadiusVal', get: () => state.cornerRadius, set: v => { state.cornerRadius = v; }, fmt: px },
-      { id: 'textPosYSlider', label: 'textPosYVal', get: () => state.quote.posY * 100, set: v => { state.quote.posY = v / 100; }, fmt: pct },
-      { id: 'fontSizeSlider', label: 'fontSizeVal', get: () => state.quote.sizeScale * 100, set: v => { state.quote.sizeScale = v / 100; }, fmt: pct },
-      { id: 'letterSpacingSlider', label: 'letterSpacingVal', get: () => state.quote.letterSpacing, set: v => { state.quote.letterSpacing = v; }, fmt: px },
-      { id: 'textGlowSlider', label: 'textGlowVal', get: () => state.quote.glow * 100, set: v => { state.quote.glow = v / 100; }, fmt: pct },
-      { id: 'particleCountSlider', label: 'particleCountVal', get: () => state.effects.particleCount, set: v => { state.effects.particleCount = v; }, fmt: String },
-      { id: 'sparkleSizeSlider', label: 'sparkleSizeVal', get: () => state.effects.sparkleSize * 100, set: v => { state.effects.sparkleSize = v / 100; }, fmt: pct },
-      { id: 'lightLeakSlider', label: 'lightLeakVal', get: () => state.effects.lightLeak * 100, set: v => { state.effects.lightLeak = v / 100; }, fmt: pct },
-      { id: 'vignetteSlider', label: 'vignetteVal', get: () => state.effects.vignette * 100, set: v => { state.effects.vignette = v / 100; }, fmt: pct },
-      { id: 'grainSlider', label: 'grainVal', get: () => state.effects.grain * 100, set: v => { state.effects.grain = v / 100; }, fmt: pct },
-      { id: 'zoomIntensitySlider', label: 'zoomIntensityVal', get: () => state.motion.zoomIntensity * 100, set: v => { state.motion.zoomIntensity = v / 100; }, fmt: pct }
-    ];
+    function updateHistoryButtons() {
+      const locked = session.playback.isRecording;
+      document.getElementById('btnUndo').disabled = locked || undoHistory.past.length === 0;
+      document.getElementById('btnRedo').disabled = locked || undoHistory.future.length === 0;
+    }
 
-    // Push state into the form controls so the UI can never disagree with the canvas.
-    // (Button-group selection styles are still static HTML; full UI-from-state is Phase 1.)
-    function syncFormFromState() {
-      document.getElementById('eyebrowInput').value = state.quote.eyebrow;
-      document.getElementById('headlineInput').value = state.quote.headline;
-      document.getElementById('coupleNamesInput').value = state.quote.coupleNames;
-      document.getElementById('subcaptionInput').value = state.quote.subcaption;
-      document.getElementById('fontFamilySelect').value = state.quote.fontFamily;
-      document.getElementById('textBackdropSelect').value = state.quote.backdropStyle;
-      document.getElementById('textFadeToggle').checked = state.motion.textFade;
-      SLIDER_BINDINGS.forEach(binding => {
-        const value = Math.round(binding.get());
-        document.getElementById(binding.id).value = value;
-        document.getElementById(binding.label).textContent = binding.fmt(value);
+    function updateStorageNote() {
+      document.getElementById('storageNote').textContent = prefsStorageOk
+        ? 'Your preferences are saved only in this browser on this device. Photos and text aren’t saved yet.'
+        : 'This browser is blocking storage, so your preferences won’t be remembered after you leave.';
+    }
+
+    function setSettingsMenuOpen(open) {
+      document.getElementById('settingsMenu').classList.toggle('hidden', !open);
+      document.getElementById('btnSettings').setAttribute('aria-expanded', String(open));
+    }
+
+    function resetDesign() {
+      const changed = commitDoc(d => {
+        const fresh = createDefaultDoc(prefs);
+        Object.keys(d).forEach(key => { delete d[key]; });
+        Object.assign(d, fresh);
       });
+      fontBeforeBengaliPreset = null;
+      session.playback.elapsed = 0;
+      showToast(changed ? 'Design reset. Press Undo (Ctrl+Z) to bring it back.' : 'The design is already at its defaults.');
+    }
+
+    function selectTab(tab) {
+      session.activeTab = tab;
+      setPref('lastTab', tab);
+      syncSessionUI();
     }
 
     function bindAllEvents() {
-      // Navigation Tabs
+      // Navigation Tabs (session state, remembered as a preference)
       document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab-btn').forEach(b => {
-            b.classList.remove('bg-white', 'text-charcoal', 'shadow-sm', 'border', 'border-stone-200/80', 'font-semibold');
-            b.classList.add('text-warmGray', 'font-medium');
-          });
-          btn.classList.add('bg-white', 'text-charcoal', 'shadow-sm', 'border', 'border-stone-200/80', 'font-semibold');
-          btn.classList.remove('text-warmGray', 'font-medium');
-
-          const target = btn.dataset.tab;
-          document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
-          document.getElementById(`panel-${target}`).classList.remove('hidden');
-        });
+        btn.addEventListener('click', () => selectTab(btn.dataset.tab));
       });
 
-      // Batch Multi-Photo Upload (Up to 5)
+      // Photos: batch upload (one undo step) and per-slot cards (event delegation, since cards re-render)
       document.getElementById('batchUploadInput').addEventListener('change', (e) => {
         const files = Array.from(e.target.files).slice(0, 5);
-        files.forEach((file, idx) => loadImageIntoSlot(file, idx));
         e.target.value = ''; // allow re-selecting the same files
+        if (files.length) loadImagesIntoSlots(files);
       });
 
-      // Aspect Ratio Buttons
-      document.querySelectorAll('.ratio-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.ratio-btn').forEach(b => {
-            b.classList.remove('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
-            b.classList.add('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
-          });
-          btn.classList.add('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
-          btn.classList.remove('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
-          state.aspectRatio = btn.dataset.ratio;
-          updateCanvasResolution();
-        });
+      const slots = document.getElementById('photoSlotsContainer');
+      slots.addEventListener('input', (e) => {
+        if (!e.target.classList.contains('slot-slider')) return;
+        const idx = Number(e.target.dataset.slot);
+        const prop = e.target.dataset.prop;
+        const value = Number(e.target.value) / 100;
+        commitDoc(d => { d.photos[idx][prop] = value; }, { key: `slot-${idx}-${prop}`, coalesceMs: Infinity });
+      });
+      slots.addEventListener('change', (e) => {
+        if (e.target.classList.contains('slot-slider')) {
+          endCoalescing();
+        } else if (e.target.classList.contains('slot-file-input') && e.target.files[0]) {
+          loadImageIntoSlot(e.target.files[0], Number(e.target.dataset.slot));
+        }
+      });
+      slots.addEventListener('click', (e) => {
+        const btn = e.target.closest('.reset-slot-btn');
+        if (!btn) return;
+        const idx = Number(btn.dataset.slot);
+        if (commitDoc(d => Object.assign(d.photos[idx], { scale: 1.0, panX: 0, panY: 0 }))) {
+          showToast(`Reset framing for Slot ${idx + 1}`);
+        }
       });
 
-      // All global range sliders (see SLIDER_BINDINGS)
+      // All global range sliders (see SLIDER_BINDINGS). One drag = one undo step.
       SLIDER_BINDINGS.forEach(binding => {
-        document.getElementById(binding.id).addEventListener('input', (e) => {
+        const slider = document.getElementById(binding.id);
+        slider.addEventListener('input', (e) => {
           const raw = Number(e.target.value);
-          binding.set(raw);
-          document.getElementById(binding.label).textContent = binding.fmt(raw);
+          commitDoc(d => binding.set(d, raw), { key: binding.id, coalesceMs: Infinity });
         });
+        slider.addEventListener('change', endCoalescing);
       });
 
-      // Frame Color
+      // Discrete design choices
+      document.querySelectorAll('.ratio-btn').forEach(btn => {
+        btn.addEventListener('click', () => commitDoc(d => { d.aspectRatio = btn.dataset.ratio; }));
+      });
       document.querySelectorAll('#frameColorSwatches button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#frameColorSwatches button').forEach(b => b.classList.remove('border-2', 'border-champagneLight'));
-          btn.classList.add('border-2', 'border-champagneLight');
-          state.frameColor = btn.dataset.color;
-        });
+        btn.addEventListener('click', () => commitDoc(d => { d.frameColor = btn.dataset.color; }));
+      });
+      document.querySelectorAll('#textColorSwatches button').forEach(btn => {
+        btn.addEventListener('click', () => commitDoc(d => { d.quote.color = btn.dataset.color; }));
+      });
+      document.querySelectorAll('.particle-btn').forEach(btn => {
+        btn.addEventListener('click', () => commitDoc(d => { d.effects.particleType = btn.dataset.particle; }));
+      });
+      document.querySelectorAll('.tint-btn').forEach(btn => {
+        btn.addEventListener('click', () => commitDoc(d => { d.effects.sparkleTint = btn.dataset.tint; }));
+      });
+      document.querySelectorAll('.dur-btn').forEach(btn => {
+        btn.addEventListener('click', () => commitDoc(d => { d.motion.duration = Number(btn.dataset.dur); }));
+      });
+      document.querySelectorAll('.motion-btn').forEach(btn => {
+        btn.addEventListener('click', () => commitDoc(d => { d.motion.style = btn.dataset.motion; }));
       });
 
-      // Quote Category Filter Pills
+      // Quote category filter (session state, remembered as a preference)
       document.querySelectorAll('.qcat-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.qcat-btn').forEach(b => {
-            b.classList.remove('bg-charcoal', 'text-cream', 'font-bold');
-            b.classList.add('bg-sand', 'text-warmGray', 'font-medium');
-          });
-          btn.classList.add('bg-charcoal', 'text-cream', 'font-bold');
-          btn.classList.remove('bg-sand', 'text-warmGray', 'font-medium');
-          activeQuoteCategory = btn.dataset.cat;
+          session.quoteCategory = btn.dataset.cat;
+          setPref('quoteCategory', btn.dataset.cat);
           renderQuotePresetsUI();
+          syncSessionUI();
         });
       });
 
-      // 4-Layer Quote Inputs
-      document.getElementById('eyebrowInput').addEventListener('input', (e) => {
-        state.quote.eyebrow = e.target.value;
-      });
-      document.getElementById('headlineInput').addEventListener('input', (e) => {
-        state.quote.headline = e.target.value;
-      });
-      document.getElementById('coupleNamesInput').addEventListener('input', (e) => {
-        state.quote.coupleNames = e.target.value;
-      });
-      document.getElementById('subcaptionInput').addEventListener('input', (e) => {
-        state.quote.subcaption = e.target.value;
+      // Quote text: a typing burst is one undo step; leaving the field ends it.
+      Object.entries(TEXT_FIELDS).forEach(([id, field]) => {
+        const input = document.getElementById(id);
+        input.addEventListener('input', (e) => {
+          commitDoc(d => { d.quote[field] = e.target.value; }, { key: id });
+        });
+        input.addEventListener('blur', endCoalescing);
       });
 
       document.getElementById('btnClearQuote').addEventListener('click', () => {
-        state.quote.eyebrow = '';
-        state.quote.headline = '';
-        state.quote.coupleNames = '';
-        state.quote.subcaption = '';
-        document.getElementById('eyebrowInput').value = '';
-        document.getElementById('headlineInput').value = '';
-        document.getElementById('coupleNamesInput').value = '';
-        document.getElementById('subcaptionInput').value = '';
+        commitDoc(d => Object.values(TEXT_FIELDS).forEach(field => { d.quote[field] = ''; }));
       });
 
       document.getElementById('fontFamilySelect').addEventListener('change', (e) => {
-        state.quote.fontFamily = e.target.value;
+        commitDoc(d => { d.quote.fontFamily = e.target.value; });
         fontBeforeBengaliPreset = null; // an explicit choice wins over the preset auto-switch
       });
 
       document.getElementById('textBackdropSelect').addEventListener('change', (e) => {
-        state.quote.backdropStyle = e.target.value;
-      });
-
-      document.querySelectorAll('#textColorSwatches button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#textColorSwatches button').forEach(b => b.classList.remove('border-2', 'border-charcoal'));
-          btn.classList.add('border-2', 'border-charcoal');
-          state.quote.color = btn.dataset.color;
-        });
-      });
-
-      // Sparkle Styles & Tints
-      document.querySelectorAll('.particle-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.particle-btn').forEach(b => {
-            b.classList.remove('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-semibold');
-            b.classList.add('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-medium');
-          });
-          btn.classList.add('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-semibold');
-          btn.classList.remove('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-medium');
-          state.effects.particleType = btn.dataset.particle;
-        });
-      });
-
-      document.querySelectorAll('.tint-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.tint-btn').forEach(b => {
-            b.classList.remove('border-2', 'border-charcoal', 'font-bold', 'text-charcoal');
-            b.classList.add('border', 'border-stone-200', 'font-medium', 'text-warmGray');
-          });
-          btn.classList.add('border-2', 'border-charcoal', 'font-bold', 'text-charcoal');
-          btn.classList.remove('border', 'border-stone-200', 'font-medium', 'text-warmGray');
-          state.effects.sparkleTint = btn.dataset.tint;
-        });
-      });
-
-      // Motion & Duration
-      document.querySelectorAll('.dur-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.dur-btn').forEach(b => {
-            b.classList.remove('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
-            b.classList.add('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
-          });
-          btn.classList.add('border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold');
-          btn.classList.remove('border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold');
-          state.motion.duration = Number(btn.dataset.dur);
-          state.playback.elapsed = 0;
-          syncTimelineUI();
-        });
-      });
-
-      document.querySelectorAll('.motion-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.motion-btn').forEach(b => {
-            b.classList.remove('border-2', 'border-charcoal', 'bg-cream');
-            b.classList.add('border', 'border-stone-200', 'bg-white');
-          });
-          btn.classList.add('border-2', 'border-charcoal', 'bg-cream');
-          btn.classList.remove('border', 'border-stone-200', 'bg-white');
-          state.motion.style = btn.dataset.motion;
-        });
+        commitDoc(d => { d.quote.backdropStyle = e.target.value; });
       });
 
       document.getElementById('textFadeToggle').addEventListener('change', (e) => {
-        state.motion.textFade = e.target.checked;
+        commitDoc(d => { d.motion.textFade = e.target.checked; });
       });
 
-      // Playback Controls
       // Playback is owned by the exporter while recording; these guards back up the inert lock.
       document.getElementById('btnPlayPause').addEventListener('click', () => {
-        if (state.playback.isRecording) return;
-        state.playback.isPlaying = !state.playback.isPlaying;
+        if (session.playback.isRecording) return;
+        session.playback.isPlaying = !session.playback.isPlaying;
         updatePlayPauseIcons();
       });
 
       document.getElementById('btnReplay').addEventListener('click', () => {
-        if (state.playback.isRecording) return;
-        state.playback.elapsed = 0;
-        state.playback.isPlaying = true;
+        if (session.playback.isRecording) return;
+        session.playback.elapsed = 0;
+        session.playback.isPlaying = true;
         updatePlayPauseIcons();
       });
 
       document.getElementById('timelineScrubber').addEventListener('input', (e) => {
-        if (state.playback.isRecording) {
+        if (session.playback.isRecording) {
           syncTimelineUI();
           return;
         }
         const ratio = Number(e.target.value) / 1000;
-        state.playback.elapsed = ratio * state.motion.duration;
+        session.playback.elapsed = ratio * doc.motion.duration;
         syncTimelineUI();
       });
+
+      // Undo / Redo (buttons + Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl+Y)
+      document.getElementById('btnUndo').addEventListener('click', undo);
+      document.getElementById('btnRedo').addEventListener('click', redo);
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') setSettingsMenuOpen(false);
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+        const key = e.key.toLowerCase();
+        if (key === 'z' && !e.shiftKey) {
+          e.preventDefault();
+          undo();
+        } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+          e.preventDefault();
+          redo();
+        }
+      });
+
+      // Settings menu
+      document.getElementById('btnSettings').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSettingsMenuOpen(document.getElementById('settingsMenu').classList.contains('hidden'));
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#settingsMenu')) setSettingsMenuOpen(false);
+      });
+      document.getElementById('btnResetDesign').addEventListener('click', () => {
+        setSettingsMenuOpen(false);
+        resetDesign();
+      });
+      document.getElementById('btnResetPrefs').addEventListener('click', () => {
+        setSettingsMenuOpen(false);
+        resetPrefs();
+        showToast('Preferences cleared. Next time, the studio opens with its default settings.');
+      });
+
+      // Don't lose a debounced preference save when the page goes away.
+      window.addEventListener('pagehide', () => { if (prefsSaveTimer) flushPrefs(); });
+      document.addEventListener('visibilitychange', () => { if (document.hidden && prefsSaveTimer) flushPrefs(); });
 
       // Export Buttons
       document.getElementById('btnSnapshot').addEventListener('click', exportSnapshotPNG);
       document.getElementById('btnExportVideo').addEventListener('click', () => {
-        if (state.playback.isRecording) cancelVideoRecording();
+        if (session.playback.isRecording) cancelVideoRecording();
         else startVideoRecording();
       });
       document.getElementById('btnCancelExport').addEventListener('click', cancelVideoRecording);
@@ -2461,22 +2779,31 @@
 
     window.onload = async function () {
       document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
+
+      prefs = loadPrefs();
+      doc = createDefaultDoc(prefs);
+      session.activeTab = prefs.lastTab;
+      session.quoteCategory = prefs.quoteCategory;
+      updateStorageNote();
       syncFormFromState();
+      syncSessionUI();
+
       await loadCanvasFonts();
 
-      for (let i = 0; i < 5; i++) {
-        state.photos[i].img = createSamplePortrait(i);
+      for (let i = 0; i < SAMPLE_PHOTO_NAMES.length; i++) {
+        photoAssets.set(`sample-${i}`, createSamplePortrait(i));
       }
 
       createGrainPattern();
       initParticles();
       updateCanvasResolution();
 
-      renderPhotoSlotControls();
       renderLayoutTemplatesUI();
       renderQuotePresetsUI();
       renderFilterPresetsUI();
       bindAllEvents();
+      syncUIFromState();
+      updateHistoryButtons();
 
       requestAnimationFrame(animationLoop);
     };

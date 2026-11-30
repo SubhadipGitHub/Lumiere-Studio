@@ -1,6 +1,7 @@
 # Lumière Studio — Design & Architecture Review
 
 > **Status:** Phase 0 (v0.1.0) fixed #1, #3, #5, #6, #7, #9, #10, #13, #16, #19, #24 and the interim part of #4.
+> Phase 1 (v0.2.0) delivered the §5 state split (doc/session/prefs), UI-from-state, undo/redo and browser-saved preferences.
 > Line numbers below refer to the original file (the baseline commit), not the current `index.html`.
 
 **Reviewed:** 2026-12-01 · **Subject:** `source_code/Lumiere Pre-Wedding Reel Studio.html` (2,316 lines, single file)
