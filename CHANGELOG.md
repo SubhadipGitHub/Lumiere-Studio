@@ -2,7 +2,7 @@
 
 All notable changes to Lumière Studio are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
-[Semantic Versioning](https://semver.org/). Bump `APP_VERSION` in `index.html` with every release tag.
+[Semantic Versioning](https://semver.org/). Bump `version` in `package.json` with every release tag (the app reads it at build time).
 
 Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/releases/vX.Y.Z/`
 ([all versions](https://subhadipgithub.github.io/Lumiere-Studio/releases/)).
@@ -12,6 +12,29 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.1.x | Phase 0: ship-safe fixes + GitHub Pages |
 | 0.2.x | Phase 1: state model, undo/redo, saved preferences |
 | 0.3.x | Phase 2: editable downloads + autosave |
+| 0.4.x | Phase 3: build, modules, render pipeline, accessibility |
+
+## [0.4.0] - 2026-12-01
+
+A rebuilt foundation: a real build, faster rendering, sharper type and a keyboard- and
+screen-reader-friendly studio (roadmap Phase 3). Your designs, projects and editable copies carry over.
+
+### Added
+- **Accessibility**: full keyboard use (arrow keys between tabs, arrow keys in menus, Escape returns focus),
+  a name for every control, sliders that announce their values, a live text description of the preview,
+  visible focus outlines, and photo upload buttons you can reach with the keyboard.
+- **Content-Security-Policy**: the page only runs its own verified script and loads nothing but Google Fonts.
+- Automated checks on every change: 209 unit tests plus a 61-check browser test, run in GitHub Actions
+  before each deploy.
+
+### Changed
+- **Much faster with big photos**: each photo is resized and colour-graded once, not on every frame
+  (about 2 ms per frame with five 12 MP photos). Exports and thumbnails render off-screen, so the preview never flickers.
+- **Better typography**: fonts without an italic or bold are no longer faked (Cinzel and the script fonts
+  look right), Bengali text renders in Noto Serif Bengali whatever font you pick, and long eyebrow, name
+  and venue lines wrap instead of running off the edge.
+- Colour grades and the blurred backdrop also work in browsers without canvas filters (older Safari).
+- The app is now built with Vite and Tailwind into a single self-contained page. The Tailwind CDN is gone.
 
 ## [0.3.0] - 2026-12-01
 
@@ -104,6 +127,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.4.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.1.0...v0.2.0

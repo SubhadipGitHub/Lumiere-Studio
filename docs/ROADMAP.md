@@ -74,13 +74,15 @@ Tick boxes as items ship and note the release tag beside each phase.
 ## Phase 3: Modularise, build and harden (target `v0.4.0`)
 *Goal: a maintainable codebase and production-grade delivery.*
 
-- [ ] Migrate to Vite (vanilla) + Tailwind CLI. Split into `src/` modules per [REVIEW.md §5](REVIEW.md#5-architecture-review) (removes #4 fully)
-- [ ] Actions workflow: install → test → build → deploy to Pages. Optionally keep frozen `/releases/vX.Y.Z/`
-- [ ] Pure `renderFrame(ctx, doc, t, assets, rng)`. Asset pipeline: `ImageBitmap`, downscale, pre-baked grade + blur (#11, #12)
-- [ ] Per-font config (style/weight/italic availability, Bengali fallback stack) (#8, #14). Wrap all text lines (#15)
-- [ ] CSP meta, SRI on remaining CDN assets
-- [ ] Tests: Vitest units, Playwright visual snapshots (layouts × ratios, seeded), E2E for prefs and project round-trip
-- [ ] Accessibility pass: tabs ARIA + keyboard, `aria-pressed` swatches, label associations, focus-visible, `aria-live` toast
+- [x] Vite 8 + Tailwind 3 CLI, **single-file** build (`vite-plugin-singlefile`), so editable copies still clone the page. 18 ES modules under `src/`, split with an AST tool (removes #4 fully)
+- [x] Actions: unit → build → smoke (headless Chrome) on every push/PR. Deploy only from `main` after tests. Frozen `/releases/vX.Y.Z/` kept (Vite-era tags built in a worktree)
+- [x] Pure `drawDesign(target, design, t, {poster})` + `stage.js` for the live preview. Asset pipeline: downscale to 2400 px + pre-baked grade + cached blur backdrop (#11, #12). *Offscreen canvases instead of `ImageBitmap`: same effect, synchronous.* ~2 ms/frame with five 12 MP photos
+- [x] Per-font config (no faux italic/bold, #8), Bengali fallback in every stack (#14), all text lines wrap (#15), no text-state leak (#20). Colour-matrix fallback where `ctx.filter` is unsupported
+- [x] CSP meta with build-time script hashes, `default-src 'none'`, `connect-src 'none'`. *SRI: nothing left to apply it to. The Tailwind CDN is gone, and Google Fonts CSS is user-agent-specific, so it can't carry SRI*
+- [x] Tests: Vitest (209: layout geometry for every layout × ratio × border, schema/prefs, ZIP incl. deflate, colour matrices, fonts, utils). Smoke 61 incl. structural render checks for every layout × ratio. *Changed: kept the dependency-free CDP smoke test instead of Playwright, and replaced pixel-golden snapshots (which differ between Windows and Linux CI) with structural pixel checks*
+- [x] Accessibility: WAI-ARIA tabs + keyboard, menu keyboard/focus management, accessible names for every control, group labels, `aria-valuetext`, live canvas description, focus-visible, keyboard-reachable uploads
+
+**Done when:** CI runs tests before every deploy, rendering is fast with large photos, and the keyboard and screen-reader basics work. ✅
 
 ---
 
