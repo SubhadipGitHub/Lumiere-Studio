@@ -2,16 +2,23 @@
 import { FILTER_PRESETS, LAYOUT_TEMPLATES, OPTIONS, SPARKLE_TINTS } from '../data/catalog.js';
 import { ASSET_ID_RE, DEFAULT_PREFS, createDefaultDoc } from './defaults.js';
 import { SLIDER_BINDINGS } from './sliders.js';
+import { normalizeHex } from '../render/color.js';
 
 // Anything loaded from a project file, an editable copy or autosave is untrusted. It is migrated
 // to the current schema, then rebuilt field by field onto a fresh default doc: invalid or unknown
 // values are dropped (and counted) rather than trusted.
-export const DOC_SCHEMA_VERSION = 2;
+export const DOC_SCHEMA_VERSION = 3;
 // One step per schema bump: DOC_MIGRATIONS[n] upgrades a v(n) doc to v(n+1). Never edit old steps.
 export const DOC_MIGRATIONS = {
   // v2 (app 0.5.0): motion.loop (seamless loop). Older designs keep their original, non-looping motion.
-  1: raw => (raw && typeof raw === 'object' ? { ...raw, motion: { ...(raw.motion && typeof raw.motion === 'object' ? raw.motion : {}), loop: false } } : raw)
+  1: raw => (raw && typeof raw === 'object' ? { ...raw, motion: { ...(raw.motion && typeof raw.motion === 'object' ? raw.motion : {}), loop: false } } : raw),
+  // v3 (app 0.6.0): custom colours, wedding-date countdown. Existing designs have no date, Latin digits.
+  2: raw => (raw && typeof raw === 'object' ? { ...raw, quote: { ...(raw.quote && typeof raw.quote === 'object' ? raw.quote : {}), weddingDate: '', numerals: 'latin' } } : raw)
 };
+
+// 'YYYY-MM-DD' that is a real calendar date.
+export const isIsoDate = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+  && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 export const MAX_TEXT_LENGTH = { eyebrow: 120, headline: 400, coupleNames: 120, subcaption: 200 };
 
 export function migrateDoc(raw, fromVersion) {
@@ -34,15 +41,18 @@ export function sanitizeDoc(raw, basePrefs = DEFAULT_PREFS) {
   const q = asObject(src.quote);
   const e = asObject(src.effects);
   const m = asObject(src.motion);
+  // allowed: a list of values, or a function returning the cleaned value (or null when invalid).
   const pick = (value, allowed, assign) => {
     if (value === undefined) return;
-    if (allowed.includes(value)) assign(value);
+    const clean = typeof allowed === 'function' ? allowed(value) : (allowed.includes(value) ? value : null);
+    if (clean !== null) assign(clean);
     else issues++;
   };
+  const swatchOrHex = list => v => (list.includes(v) ? v : normalizeHex(v));
 
   pick(src.aspectRatio, OPTIONS.aspectRatios, v => { clean.aspectRatio = v; });
   pick(src.layoutId, LAYOUT_TEMPLATES.map(t => t.id), v => { clean.layoutId = v; });
-  pick(src.frameColor, OPTIONS.frameColors, v => { clean.frameColor = v; });
+  pick(src.frameColor, swatchOrHex(OPTIONS.frameColors), v => { clean.frameColor = v; });
   Object.entries(MAX_TEXT_LENGTH).forEach(([field, max]) => {
     if (q[field] === undefined) return;
     if (typeof q[field] === 'string') clean.quote[field] = q[field].slice(0, max);
@@ -50,7 +60,9 @@ export function sanitizeDoc(raw, basePrefs = DEFAULT_PREFS) {
   });
   pick(q.fontFamily, OPTIONS.fonts, v => { clean.quote.fontFamily = v; });
   pick(q.backdropStyle, OPTIONS.backdrops, v => { clean.quote.backdropStyle = v; });
-  pick(q.color, OPTIONS.textColors, v => { clean.quote.color = v; });
+  pick(q.color, swatchOrHex(OPTIONS.textColors), v => { clean.quote.color = v; });
+  pick(q.weddingDate, v => (v === '' || isIsoDate(v) ? v : null), v => { clean.quote.weddingDate = v; });
+  pick(q.numerals, ['latin', 'bengali'], v => { clean.quote.numerals = v; });
   pick(e.filterId, FILTER_PRESETS.map(f => f.id), v => { clean.effects.filterId = v; });
   pick(e.particleType, OPTIONS.particleTypes, v => { clean.effects.particleType = v; });
   pick(e.sparkleTint, Object.keys(SPARKLE_TINTS), v => { clean.effects.sparkleTint = v; });

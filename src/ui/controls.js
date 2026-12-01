@@ -3,6 +3,7 @@ import { FILTER_PRESETS, LAYOUT_TEMPLATES, QUOTE_PRESETS } from '../data/catalog
 import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { addPhotoAsset, commitDoc, doc, photoAssets, session } from '../model/store.js';
 import { canvas, syncTimelineUI } from '../render/stage.js';
+import { layoutThumbnailSvg } from '../render/thumbnail.js';
 import { showToast } from './app.js';
 
 // --- 9. UI: RENDERED FROM STATE ---
@@ -11,17 +12,20 @@ import { showToast } from './app.js';
 // or change session/prefs, and syncUIFromState() / syncSessionUI() repaint every control.
 
 // Selected / unselected class sets for each control group.
+// One selected style for every option group: a 2 px charcoal outline (1 px border + 1 px ring, so
+// nothing shifts) on a cream fill. Swatches get the same ring, offset so the colour stays visible.
+// Tabs and the quote-category pills are navigation/filters and keep their own styles.
+const OPTION = {
+  on: ['border-charcoal', 'ring-1', 'ring-charcoal', 'bg-cream', 'text-charcoal'],
+  off: ['border-stone-200', 'bg-white', 'text-warmGray', 'hover:border-stone-300']
+};
+const SWATCH = { on: ['ring-2', 'ring-charcoal', 'ring-offset-2'], off: [] };
+
 export const SELECT_STYLES = {
   tab: { on: ['bg-white', 'text-charcoal', 'shadow-sm', 'border', 'border-stone-200/80', 'font-semibold'], off: ['text-warmGray', 'font-medium'], aria: 'aria-selected' },
-  card: { on: ['border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-bold'], off: ['border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-semibold'] },
-  layout: { on: ['border-2', 'border-charcoal', 'bg-cream', 'shadow-sm'], off: ['border', 'border-stone-200', 'bg-white', 'hover:border-stone-300'] },
-  frameSwatch: { on: ['border-2', 'border-champagneLight'], off: ['border', 'border-stone-300'] },
-  textSwatch: { on: ['border-2', 'border-charcoal'], off: ['border', 'border-stone-300'] },
   pill: { on: ['bg-charcoal', 'text-cream', 'font-bold'], off: ['bg-sand', 'text-warmGray', 'font-medium'] },
-  particle: { on: ['border-2', 'border-charcoal', 'bg-cream', 'text-charcoal', 'font-semibold'], off: ['border', 'border-stone-200', 'bg-white', 'text-warmGray', 'font-medium'] },
-  tint: { on: ['border-2', 'border-charcoal', 'font-bold', 'text-charcoal'], off: ['border', 'border-stone-200', 'font-medium', 'text-warmGray'] },
-  filter: { on: ['border-2', 'border-charcoal', 'bg-cream', 'font-bold', 'text-charcoal'], off: ['border', 'border-stone-200', 'bg-white', 'font-medium', 'text-warmGray', 'hover:text-charcoal'] },
-  motion: { on: ['border-2', 'border-charcoal', 'bg-cream'], off: ['border', 'border-stone-200', 'bg-white', 'hover:border-stone-300'] }
+  option: OPTION,
+  swatch: SWATCH
 };
 
 export function applySelection(selector, dataKey, value, style) {
@@ -63,18 +67,30 @@ export function syncFormFromState() {
 
 export function syncUIFromState() {
   syncFormFromState();
-  applySelection('.ratio-btn', 'ratio', doc.aspectRatio, SELECT_STYLES.card);
-  applySelection('#layoutTemplateSelector button', 'layout', doc.layoutId, SELECT_STYLES.layout);
-  applySelection('#frameColorSwatches button', 'color', doc.frameColor, SELECT_STYLES.frameSwatch);
-  applySelection('#textColorSwatches button', 'color', doc.quote.color, SELECT_STYLES.textSwatch);
-  applySelection('.particle-btn', 'particle', doc.effects.particleType, SELECT_STYLES.particle);
-  applySelection('.tint-btn', 'tint', doc.effects.sparkleTint, SELECT_STYLES.tint);
-  applySelection('#filterPresetSelector button', 'filter', doc.effects.filterId, SELECT_STYLES.filter);
-  applySelection('.dur-btn', 'dur', doc.motion.duration, SELECT_STYLES.card);
-  applySelection('.motion-btn', 'motion', doc.motion.style, SELECT_STYLES.motion);
+  const { option, swatch } = SELECT_STYLES;
+  applySelection('.ratio-btn', 'ratio', doc.aspectRatio, option);
+  applySelection('#layoutTemplateSelector button', 'layout', doc.layoutId, option);
+  applySelection('.particle-btn', 'particle', doc.effects.particleType, option);
+  applySelection('.tint-btn', 'tint', doc.effects.sparkleTint, option);
+  applySelection('#filterPresetSelector button', 'filter', doc.effects.filterId, option);
+  applySelection('.dur-btn', 'dur', doc.motion.duration, option);
+  applySelection('.motion-btn', 'motion', doc.motion.style, option);
+  syncColorChoice('frame', doc.frameColor);
+  syncColorChoice('text', doc.quote.color);
   syncPhotoSlotControls();
   syncTimelineUI();
   canvas.setAttribute('aria-label', describeDesign(doc));
+}
+
+// A colour is either one of the swatches or custom (then the rainbow "custom" swatch is ringed
+// and its picker shows the value).
+function syncColorChoice(kind, value) {
+  applySelection(`#${kind}ColorSwatches button[data-color]`, 'color', value, SELECT_STYLES.swatch);
+  const isSwatch = !!document.querySelector(`#${kind}ColorSwatches button[data-color="${CSS.escape(value)}"]`);
+  const custom = document.querySelector(`[data-custom-swatch="${kind}"]`);
+  SELECT_STYLES.swatch.on.forEach(c => custom.classList.toggle(c, !isSwatch));
+  const input = document.getElementById(`${kind}ColorCustom`);
+  if (/^#[0-9A-F]{6}$/i.test(value) && input.value.toLowerCase() !== value.toLowerCase()) input.value = value.toLowerCase();
 }
 
 // Text alternative for the preview canvas, kept current as the design changes.
@@ -120,7 +136,7 @@ export function renderPhotoSlotControls() {
     const value = Math.round(doc.photos[i][prop] * 100);
     return `
       <div>
-        <div class="flex justify-between text-[10px] text-warmGray mb-1">
+        <div class="flex justify-between text-xs text-warmGray mb-1">
           <span>${label}</span>
           <span id="slot-${i}-${prop}-val">${formatSlotValue(prop, value)}</span>
         </div>
@@ -157,7 +173,7 @@ export function renderPhotoSlotControls() {
       </div>
 
       <div class="flex justify-end">
-        <button type="button" data-slot="${i}" class="reset-slot-btn text-[11px] font-medium text-warmGray hover:text-charcoal underline">Reset framing</button>
+        <button type="button" data-slot="${i}" class="reset-slot-btn text-xs font-medium text-warmGray hover:text-charcoal underline">Reset framing</button>
       </div>
     `;
     container.appendChild(card);
@@ -256,13 +272,15 @@ export function renderLayoutTemplatesUI() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.layout = tpl.id;
-    btn.className = 'p-3 rounded-2xl text-left transition';
+    btn.className = 'p-2.5 rounded-2xl text-left transition flex items-center gap-3 border';
+    // Thumbnail drawn from the layout's own geometry at the current aspect ratio (re-rendered when it changes).
     btn.innerHTML = `
-      <div class="flex items-center justify-between gap-1">
-        <span class="text-xs font-bold text-charcoal">${escapeHtml(tpl.name)}</span>
-        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-sand text-champagne">${tpl.slotsCount}P</span>
-      </div>
-      <div class="text-[11px] text-warmGray mt-0.5 leading-snug">${escapeHtml(tpl.desc)}</div>
+      <span class="shrink-0 text-champagne">${layoutThumbnailSvg(tpl, doc.aspectRatio, 'h-16 w-auto block')}</span>
+      <span class="min-w-0">
+        <span class="block text-xs font-bold text-charcoal">${escapeHtml(tpl.name)}</span>
+        <span class="block text-[11px] text-warmGray mt-0.5 leading-snug">${escapeHtml(tpl.desc)}</span>
+        <span class="inline-block mt-1 text-[11px] font-semibold px-1.5 py-0.5 rounded bg-sand text-champagne">${tpl.slotsCount} photo${tpl.slotsCount === 1 ? '' : 's'}</span>
+      </span>
     `;
     btn.addEventListener('click', () => commitDoc(d => { d.layoutId = tpl.id; }));
     container.appendChild(btn);
@@ -306,8 +324,8 @@ export function renderQuotePresetsUI() {
     btn.className = 'p-2.5 rounded-xl bg-cream hover:bg-sand border border-stone-200/80 text-left transition group';
     btn.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[9px] uppercase tracking-widest font-bold text-champagne">${escapeHtml(preset.eyebrow)}</span>
-        <span class="text-[9px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white text-warmGray border border-stone-200 shrink-0">${escapeHtml(preset.category)}</span>
+        <span class="text-[11px] uppercase tracking-widest font-bold text-champagne">${escapeHtml(preset.eyebrow)}</span>
+        <span class="text-[11px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white text-warmGray border border-stone-200 shrink-0">${escapeHtml(preset.category)}</span>
       </div>
       <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${escapeHtml(preset.headline)}</div>
       <div class="text-[11px] text-warmGray truncate mt-0.5">${escapeHtml(preset.names)} • ${escapeHtml(preset.subcaption)}</div>
@@ -324,7 +342,7 @@ export function renderFilterPresetsUI() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.dataset.filter = filter.id;
-    btn.className = 'py-2 px-3 rounded-xl text-xs text-left transition';
+    btn.className = 'py-2 px-3 rounded-xl text-xs text-left transition border font-semibold';
     btn.textContent = filter.name;
     btn.addEventListener('click', () => commitDoc(d => { d.effects.filterId = filter.id; }));
     container.appendChild(btn);

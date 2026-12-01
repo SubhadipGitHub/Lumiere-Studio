@@ -1,5 +1,6 @@
 import { randomSeed } from '../core/util.js';
 import { FILTER_PRESETS, OPTIONS, SPARKLE_TINTS } from '../data/catalog.js';
+import { HEX_COLOR_RE } from '../render/color.js';
 
 // Pure defaults and preference validation (no DOM, no storage): unit-testable.
 export const SAMPLE_PHOTO_NAMES = ['Hero Portrait', 'Companion Moment 1', 'Companion Moment 2', 'Memory Frame 4', 'Memory Frame 5'];
@@ -24,7 +25,9 @@ export function createDefaultDoc(p = DEFAULT_PREFS) {
       sizeScale: 1.0,
       letterSpacing: 1,
       posY: 0.14,
-      glow: 0.75
+      glow: 0.75,
+      weddingDate: '',   // 'YYYY-MM-DD' or ''; drives {days} in any text line (schema v3)
+      numerals: 'latin'  // 'latin' | 'bengali' digits for {days} (schema v3)
     },
     effects: {
       filterId: p.filterId,
@@ -81,7 +84,7 @@ export function allowedPrefValues() {
   return {
     aspectRatio: OPTIONS.aspectRatios,
     fontFamily: OPTIONS.fonts,
-    textColor: OPTIONS.textColors,
+    textColor: v => HEX_COLOR_RE.test(v), // swatches or a custom colour
     sparkleTint: Object.keys(SPARKLE_TINTS),
     filterId: FILTER_PRESETS.map(f => f.id),
     lastTab: OPTIONS.tabs,
@@ -106,7 +109,8 @@ export function sanitizePrefs(raw) {
   const clean = { ...DEFAULT_PREFS };
   if (raw && typeof raw === 'object') {
     Object.keys(DEFAULT_PREFS).forEach(key => {
-      if (allowed[key].includes(raw[key])) clean[key] = raw[key];
+      const ok = allowed[key];
+      if (typeof ok === 'function' ? ok(raw[key]) : ok.includes(raw[key])) clean[key] = raw[key];
     });
   }
   return clean;

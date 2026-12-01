@@ -3,7 +3,7 @@ import { scheduleAutosave } from '../io/autosave.js';
 import { DEFAULT_PREFS, DOC_TRACKED_PREFS, PREFS_KEY, PREFS_SAVE_DEBOUNCE_MS, PREFS_SCHEMA_VERSION, createDefaultDoc, migratePrefs, sanitizePrefs } from './defaults.js';
 import { updateCanvasResolution } from '../render/stage.js';
 import { updateHistoryButtons, updateStorageNote } from '../ui/app.js';
-import { syncUIFromState } from '../ui/controls.js';
+import { renderLayoutTemplatesUI, syncUIFromState } from '../ui/controls.js';
 
 // --- 4. APPLICATION STATE ---
 //
@@ -18,6 +18,7 @@ export const session = {
   activeTab: 'photos',
   quoteCategory: 'All',
   offlineExport: false, // true while exportVideo() renders frames offline
+  pickingColor: null,   // 'frame' | 'text' while waiting for a click on the preview
   fontBeforeBengaliPreset: null, // set only while a Bengali preset's auto font switch is in effect
   projectId: randomId(), // lineage id: links autosaves to the project/editable copy they came from
   playback: {
@@ -174,7 +175,10 @@ export function redo() {
 }
 
 export function onDocChanged(before) {
-  if (before.aspectRatio !== doc.aspectRatio) updateCanvasResolution();
+  if (before.aspectRatio !== doc.aspectRatio) {
+    updateCanvasResolution();
+    renderLayoutTemplatesUI(); // thumbnails show the current aspect ratio
+  }
   if (before.motion.duration !== doc.motion.duration) session.playback.elapsed = 0;
   Object.entries(DOC_TRACKED_PREFS).forEach(([key, read]) => {
     if (read(before) !== read(doc)) setPref(key, read(doc));

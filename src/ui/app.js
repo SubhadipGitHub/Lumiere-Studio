@@ -4,7 +4,8 @@ import { importProjectFile } from '../io/project.js';
 import { createDefaultDoc } from '../model/defaults.js';
 import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { commitDoc, doc, endCoalescing, flushPrefs, prefs, prefsSaveTimer, prefsStorageOk, redo, replaceDocContents, resetPrefs, session, setPref, undo, undoHistory } from '../model/store.js';
-import { canvas, syncTimelineUI } from '../render/stage.js';
+import { canvas, ctx, syncTimelineUI } from '../render/stage.js';
+import { normalizeHex, rgbToHex } from '../render/color.js';
 import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
 import { cancelVideoRecording, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
 import { bindCanvasGestures, findSlotAtPoint, getCanvasCoordinates } from './interaction.js';
@@ -35,6 +36,38 @@ export function updatePlayPauseIcons() {
   document.getElementById('iconPause').classList.toggle('hidden', !playing);
   document.getElementById('iconPlay').classList.toggle('hidden', playing);
   document.getElementById('btnPlayPause').setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
+}
+
+// Pick-from-preview: the next click/tap on the preview samples its colour (a 5x5 average, so
+// film grain doesn't skew it). Escape or the same button cancels.
+export function setColorPick(kind) {
+  session.pickingColor = kind;
+  canvas.classList.toggle('cursor-crosshair', !!kind);
+  canvas.classList.toggle('cursor-grab', !kind);
+  ['Frame', 'Text'].forEach(k => {
+    const on = kind === k.toLowerCase();
+    const btn = document.getElementById(`btnPick${k}Color`);
+    btn.setAttribute('aria-pressed', String(on));
+    ['ring-2', 'ring-champagne', 'bg-sand'].forEach(c => btn.classList.toggle(c, on));
+  });
+  if (kind) document.getElementById('canvasHint').textContent = `Click the preview to pick the ${kind} colour · Esc to cancel`;
+  else updateInputHints();
+}
+
+export function pickColorAt(pos) {
+  const kind = session.pickingColor;
+  const x = Math.max(0, Math.min(canvas.width - 5, Math.round(pos.x) - 2));
+  const y = Math.max(0, Math.min(canvas.height - 5, Math.round(pos.y) - 2));
+  const px = ctx.getImageData(x, y, 5, 5).data;
+  const sum = [0, 0, 0];
+  for (let i = 0; i < px.length; i += 4) { sum[0] += px[i]; sum[1] += px[i + 1]; sum[2] += px[i + 2]; }
+  const hex = rgbToHex(sum[0] / 25, sum[1] / 25, sum[2] / 25);
+  setColorPick(null);
+  commitDoc(d => {
+    if (kind === 'frame') d.frameColor = hex;
+    else d.quote.color = hex;
+  });
+  showToast(`Picked ${hex} for the ${kind}. Undo (Ctrl+Z) to change it back.`);
 }
 
 // The canvas hint follows the input: pinch on touch screens, scroll with a mouse or trackpad (#23).
@@ -211,10 +244,10 @@ export function bindAllEvents() {
   document.querySelectorAll('.ratio-btn').forEach(btn => {
     btn.addEventListener('click', () => commitDoc(d => { d.aspectRatio = btn.dataset.ratio; }));
   });
-  document.querySelectorAll('#frameColorSwatches button').forEach(btn => {
+  document.querySelectorAll('#frameColorSwatches button[data-color]').forEach(btn => {
     btn.addEventListener('click', () => commitDoc(d => { d.frameColor = btn.dataset.color; }));
   });
-  document.querySelectorAll('#textColorSwatches button').forEach(btn => {
+  document.querySelectorAll('#textColorSwatches button[data-color]').forEach(btn => {
     btn.addEventListener('click', () => commitDoc(d => { d.quote.color = btn.dataset.color; }));
   });
   document.querySelectorAll('.particle-btn').forEach(btn => {
@@ -228,6 +261,20 @@ export function bindAllEvents() {
   });
   document.querySelectorAll('.motion-btn').forEach(btn => {
     btn.addEventListener('click', () => commitDoc(d => { d.motion.style = btn.dataset.motion; }));
+  });
+
+  // Custom colours (any colour) and pick-from-preview
+  const setColor = (kind, hex) => commitDoc(d => {
+    if (kind === 'frame') d.frameColor = hex;
+    else d.quote.color = hex;
+  }, { key: `${kind}-custom-colour` });
+  ['frame', 'text'].forEach(kind => {
+    const input = document.getElementById(`${kind}ColorCustom`);
+    input.addEventListener('input', () => { const hex = normalizeHex(input.value); if (hex) setColor(kind, hex); });
+    input.addEventListener('change', endCoalescing);
+    document.getElementById(`btnPick${kind === 'frame' ? 'Frame' : 'Text'}Color`).addEventListener('click', () => {
+      setColorPick(session.pickingColor === kind ? null : kind);
+    });
   });
 
   // Quote category filter (session state, remembered as a preference)
@@ -298,7 +345,10 @@ export function bindAllEvents() {
   document.getElementById('btnUndo').addEventListener('click', undo);
   document.getElementById('btnRedo').addEventListener('click', redo);
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeMenus();
+    if (e.key === 'Escape') {
+      closeMenus();
+      if (session.pickingColor) setColorPick(null);
+    }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
     if (key === 'z' && !e.shiftKey) {

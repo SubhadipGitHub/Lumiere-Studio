@@ -151,8 +151,8 @@ const server = http.createServer((req, res) => {
       const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
       return {
         ratios: same(data('.ratio-btn', 'ratio'), OPTIONS.aspectRatios),
-        frame: same(data('#frameColorSwatches button', 'color'), OPTIONS.frameColors),
-        text: same(data('#textColorSwatches button', 'color'), OPTIONS.textColors),
+        frame: same(data('#frameColorSwatches button[data-color]', 'color'), OPTIONS.frameColors),
+        text: same(data('#textColorSwatches button[data-color]', 'color'), OPTIONS.textColors),
         fonts: same(opts('#fontFamilySelect'), OPTIONS.fonts),
         backdrops: same(opts('#textBackdropSelect'), OPTIONS.backdrops),
         particles: same(data('.particle-btn', 'particle'), OPTIONS.particleTypes),
@@ -237,7 +237,7 @@ const server = http.createServer((req, res) => {
       const pressed = sel => document.querySelector(sel).getAttribute('aria-pressed') === 'true';
       return {
         ratio: pressed('.ratio-btn[data-ratio="4:5"]') && !pressed('.ratio-btn[data-ratio="9:16"]'),
-        ratioClass: document.querySelector('.ratio-btn[data-ratio="4:5"]').classList.contains('border-2'),
+        ratioClass: document.querySelector('.ratio-btn[data-ratio="4:5"]').classList.contains('ring-1'),
         layout: pressed('#layoutTemplateSelector [data-layout="editorial-4-grid"]'),
         particle: pressed('.particle-btn[data-particle="petals"]'),
         color: pressed('#textColorSwatches [data-color="#FFFFFF"]'),
@@ -850,8 +850,8 @@ const server = http.createServer((req, res) => {
       const manifest = JSON.parse(new TextDecoder().decode(await zip.read('manifest.json')));
       return { layout: doc.layoutId, loop: doc.motion.loop, duration: doc.motion.duration, warned: /newer|couldn/.test(toast), savedVersion: manifest.schemaVersion };
     })()`);
-    check('v0.4 (schema 1) projects migrate cleanly; new projects save as schema 2',
-      v1Project.layout === 'archway-duo' && v1Project.loop === false && v1Project.duration === 10 && !v1Project.warned && v1Project.savedVersion === 2, JSON.stringify(v1Project));
+    check('v0.4 (schema 1) projects migrate cleanly; new projects save at the current schema',
+      v1Project.layout === 'archway-duo' && v1Project.loop === false && v1Project.duration === 10 && !v1Project.warned && v1Project.savedVersion === 3, JSON.stringify(v1Project));
     await evaluate(`resetDesign()`);
 
     // ---------- Fallback: real-time MediaRecorder export (VideoEncoder hidden) ----------
@@ -886,6 +886,58 @@ const server = http.createServer((req, res) => {
     const cancelled = await evaluate(`({ recording: session.playback.isRecording, overlayHidden: document.getElementById('recordingOverlay').classList.contains('hidden') })`);
     check('cancel stops export without downloading', !cancelled.recording && cancelled.overlayHidden && downloads().filter(f => /\.(webm|mp4)$/.test(f)).length === 1, JSON.stringify(cancelled));
     await evaluate(`window.VideoEncoder = window.__realVideoEncoder;`);
+
+    // ---------- Phase 5: design system (thumbnails, one selection style, type scale, custom colours) ----------
+    const design = await evaluate(`(() => {
+      commitDoc(d => { d.aspectRatio = '9:16'; d.layoutId = 'cameo-inset'; });
+      const cards = Array.from(document.querySelectorAll('#layoutTemplateSelector button'));
+      const thumbs = cards.map(c => c.querySelector('svg'));
+      const cameoSvg = cards.find(c => c.dataset.layout === 'cameo-inset').querySelector('svg');
+      const before916 = cameoSvg.getAttribute('viewBox');
+      commitDoc(d => { d.aspectRatio = '1:1'; });
+      const after11 = document.querySelector('#layoutTemplateSelector [data-layout="cameo-inset"] svg').getAttribute('viewBox');
+      undo();
+      // One selected style across option groups
+      const selectedOptions = Array.from(document.querySelectorAll('.ratio-btn, .dur-btn, .motion-btn, .particle-btn, .tint-btn, #filterPresetSelector button, #layoutTemplateSelector button'))
+        .filter(b => b.getAttribute('aria-pressed') === 'true');
+      const oneStyle = selectedOptions.every(b => b.classList.contains('ring-1') && b.classList.contains('bg-cream') && b.classList.contains('border-charcoal') && !b.classList.contains('border-2'));
+      // Type scale: nothing under 11 px; interactive labels at 12 px
+      const tooSmall = Array.from(document.querySelectorAll('body *')).filter(el => el.childElementCount === 0 && el.textContent.trim() && el.offsetParent !== null && parseFloat(getComputedStyle(el).fontSize) < 11).map(el => el.textContent.trim().slice(0, 20));
+      const smallControls = Array.from(document.querySelectorAll('button, label')).filter(el => el.offsetParent !== null && el.textContent.trim() && el.getAttribute('role') !== 'menuitem' && parseFloat(getComputedStyle(el).fontSize) < 12).map(el => (el.id || el.textContent.trim()).slice(0, 20));
+      return { thumbs: thumbs.filter(Boolean).length, cameoHasHeart: cameoSvg.innerHTML.includes('<path'), before916, after11, selectedCount: selectedOptions.length, oneStyle, tooSmall: tooSmall.slice(0, 5), smallControls: smallControls.slice(0, 5) };
+    })()`);
+    check('layout picker shows a geometry thumbnail per layout, following the aspect ratio', design.thumbs === 10 && design.cameoHasHeart && design.before916 === '0 0 1080 1920' && design.after11 === '0 0 1080 1080', JSON.stringify(design));
+    check('one selected style across option groups; no text under 11 px; controls at 12 px+',
+      design.selectedCount === 7 && design.oneStyle && design.tooSmall.length === 0 && design.smallControls.length === 0, JSON.stringify({ selected: design.selectedCount, oneStyle: design.oneStyle, tooSmall: design.tooSmall, smallControls: design.smallControls }));
+
+    const colours = await evaluate(`(async () => {
+      const input = document.getElementById('textColorCustom');
+      input.value = '#3a7bd5';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      const custom = { value: doc.quote.color, customRinged: document.querySelector('[data-custom-swatch="text"]').classList.contains('ring-2'), swatchesOff: Array.from(document.querySelectorAll('#textColorSwatches button[data-color]')).every(b => b.getAttribute('aria-pressed') === 'false') };
+      // Pick the frame colour from a known spot: solid photo in slot 0, effects off
+      const c = document.createElement('canvas'); c.width = 64; c.height = 48;
+      const g = c.getContext('2d'); g.fillStyle = 'rgb(30, 140, 90)'; g.fillRect(0, 0, 64, 48);
+      await loadImageIntoSlot(new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'green.png', { type: 'image/png' }), 0);
+      commitDoc(d => { d.layoutId = 'single-cinema'; d.effects.filterId = 'natural'; d.effects.particleType = 'none'; d.effects.lightLeak = 0; d.effects.vignette = 0; d.effects.grain = 0; d.quote.eyebrow = ''; d.quote.headline = ''; d.quote.coupleNames = ''; d.quote.subcaption = ''; });
+      session.playback.isPlaying = false;
+      renderFrame();
+      document.getElementById('btnPickFrameColor').click();
+      const armed = { session: session.pickingColor, pressed: document.getElementById('btnPickFrameColor').getAttribute('aria-pressed'), hint: document.getElementById('canvasHint').textContent };
+      const r = canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 31, clientX: r.left + r.width * 0.5, clientY: r.top + r.height * 0.6, bubbles: true, cancelable: true }));
+      const picked = { frame: doc.frameColor, done: session.pickingColor === null, panUnchanged: doc.photos[0].panX === 0 };
+      session.playback.isPlaying = true;
+      // Saved and reloaded through the project schema
+      const { doc: cleaned, issues } = sanitizeDoc(JSON.parse(JSON.stringify(doc)), prefs);
+      return { custom, armed, picked, roundTrip: cleaned.frameColor === doc.frameColor && cleaned.quote.color === doc.quote.color && issues === 0 };
+    })()`);
+    const green = /^#([0-9A-F]{2})([0-9A-F]{2})([0-9A-F]{2})$/.exec(colours.picked.frame || '');
+    const nearGreen = green && Math.abs(parseInt(green[1], 16) - 30) < 12 && Math.abs(parseInt(green[2], 16) - 140) < 12 && Math.abs(parseInt(green[3], 16) - 90) < 12;
+    check('custom colour picker sets any colour and rings the custom swatch', colours.custom.value === '#3A7BD5' && colours.custom.customRinged && colours.custom.swatchesOff, JSON.stringify(colours.custom));
+    check('pick-from-preview samples the clicked colour (and does not start a drag)', colours.armed.session === 'frame' && colours.armed.pressed === 'true' && /pick the frame colour/.test(colours.armed.hint) && nearGreen && colours.picked.done && colours.picked.panUnchanged && colours.roundTrip, JSON.stringify(colours));
+    await evaluate(`resetDesign()`);
 
     // ---------- Phase 5: reduced motion + input hints ----------
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

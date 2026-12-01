@@ -4,6 +4,7 @@
 import { commitDoc, doc, endCoalescing, session } from '../model/store.js';
 import { panelAt } from '../render/geometry.js';
 import { canvas } from '../render/stage.js';
+import { pickColorAt } from './app.js';
 import { currentTemplate } from './controls.js';
 
 const MIN_SCALE = 0.8;
@@ -43,6 +44,11 @@ function beginGesture(slot, rect) {
 function onPointerDown(e) {
   if (session.playback.isRecording) return;
   const pos = getCanvasCoordinates(e);
+  if (session.pickingColor) {
+    e.preventDefault();
+    pickColorAt(pos);
+    return;
+  }
   if (!gesture) {
     const hit = findSlotAtPoint(pos);
     if (!hit) return;

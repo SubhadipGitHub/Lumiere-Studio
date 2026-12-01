@@ -75,10 +75,11 @@ describe('muxH264', () => {
 });
 
 describe('schema v2 (seamless loop)', () => {
-  it('is the current version and migrates v1 designs to loop: false', () => {
-    expect(DOC_SCHEMA_VERSION).toBe(2);
+  it('migrates v1 designs through every step to the current version', () => {
+    expect(DOC_SCHEMA_VERSION).toBe(3);
     const migrated = migrateDoc({ motion: { duration: 10 } }, 1);
-    expect(migrated.motion).toEqual({ duration: 10, loop: false });
+    expect(migrated.motion).toEqual({ duration: 10, loop: false });                 // v1 -> v2
+    expect(migrated.quote).toEqual({ weddingDate: '', numerals: 'latin' });           // v2 -> v3
     expect(DOC_MIGRATIONS[1]('not an object')).toBe('not an object');
     expect(migrateDoc({}, 1).motion.loop).toBe(false);
   });

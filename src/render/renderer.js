@@ -6,6 +6,7 @@ import { FILTER_PRESETS, LAYOUT_TEMPLATES, SPARKLE_TINTS } from '../data/catalog
 import { getPhotoImage } from '../model/store.js';
 import { blurredBackdrop, gradedSource } from './assets.js';
 import { LINE_FONTS, cssFont, headlineFont } from './fonts.js';
+import { isDarkColor } from './color.js';
 import { heartCurves } from './geometry.js';
 
 // The canvas context and design being drawn; set by drawDesign() for the duration of one call.
@@ -34,11 +35,7 @@ function loopTravel(v, t, phase) {
   return (v * T / (2 * Math.PI)) * Math.sin(2 * Math.PI * t / T + phase);
 }
 
-export function canvasSizeFor(aspectRatio) {
-  if (aspectRatio === '9:16') return { w: 1080, h: 1920 };
-  if (aspectRatio === '4:5') return { w: 1080, h: 1350 };
-  return { w: 1080, h: 1080 };
-}
+export { canvasSizeFor } from './sizes.js';
 
 
 // --- 5. INITIALIZATION & TASTEFUL SAMPLE PORTRAITS ---
@@ -627,7 +624,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const secondaryColor = q.color === '#1C1917' ? '#2E2925' : '#FFF9EE';
+  const secondaryColor = isDarkColor(q.color) ? '#2E2925' : '#FFF9EE';
   let cursorY = blockTopY;
 
   // 1. Eyebrow / countdown tag
