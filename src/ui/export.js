@@ -4,6 +4,7 @@ import { pct } from '../model/sliders.js';
 import { doc, session } from '../model/store.js';
 import { canvas, renderToCanvas, syncTimelineUI } from '../render/stage.js';
 import { closeMenus, showToast, updateHistoryButtons, updatePlayPauseIcons } from './app.js';
+import { ReorderedFramesError, VIDEO_PRESETS, encodeDesignVideo, outputSize, pickH264Config } from '../video/encoder.js';
 
 // --- 11. VIDEO RECORDING & SNAPSHOT EXPORT ---
 
@@ -106,6 +107,91 @@ export async function exportEditableHtml() {
   }
 }
 
+// "PNG of this moment": the frame at the playhead exactly as it moves, with the quote fully shown.
+export function exportFramePNG() {
+  if (session.playback.isRecording) return;
+  const at = session.playback.elapsed;
+  renderToCanvas(doc, at, { fullText: true }).toBlob((blob) => {
+    if (!blob) {
+      showToast('Unable to save the snapshot in this browser.', 'error');
+      return;
+    }
+    downloadBlob(blob, `${fileSlug()}-${doc.aspectRatio.replace(':', 'x')}-at-${at.toFixed(1)}s.png`);
+    showToast(`Saved the frame at ${at.toFixed(1)}s as a PNG.`);
+  }, 'image/png');
+}
+
+// --- Video: offline WebCodecs MP4 (preferred), real-time MediaRecorder as the fallback ---
+let offlineExport = null; // AbortController while an offline export runs
+
+function showOfflineProgress(fraction, duration) {
+  document.getElementById('recordProgressBar').style.width = `${Math.round(fraction * 100)}%`;
+  document.getElementById('recordTimeLabel').textContent = `${(fraction * duration).toFixed(1)}s / ${duration.toFixed(1)}s`;
+}
+
+/**
+ * Exports the design as a video. presetKey: 'reel' (1080p) or 'small' (720p).
+ * Uses frame-exact offline encoding where WebCodecs has H.264; otherwise records in real time.
+ */
+export async function exportVideo(presetKey = 'reel') {
+  if (session.playback.isRecording) return;
+  const preset = VIDEO_PRESETS[presetKey] || VIDEO_PRESETS.reel;
+  const design = JSON.parse(JSON.stringify(doc)); // snapshot: the export never sees later edits
+  const { width, height } = outputSize(design.aspectRatio, preset);
+
+  // Lock and show the overlay right away: the browser's first encoder check can take ~1.5 s.
+  const controller = new AbortController();
+  offlineExport = controller;
+  const wasPlaying = session.playback.isPlaying;
+  session.playback.isRecording = true; // same locks as a recording: no edits, undo or menus
+  session.playback.isPlaying = false;  // the preview pauses (and stops drawing) while frames render
+  session.offlineExport = true;
+  updatePlayPauseIcons();
+  setExportLock(true);
+  document.getElementById('recordTimeLabel').textContent = 'Preparing the video encoder…';
+
+  if (!(await pickH264Config(width, height, preset.bitrate))) {
+    offlineExport = null;
+    session.offlineExport = false;
+    session.playback.isRecording = false;
+    session.playback.isPlaying = wasPlaying;
+    setExportLock(false);
+    if (controller.signal.aborted) return; // cancelled while preparing
+    if (presetKey !== 'reel') showToast('This browser can’t make the smaller MP4, so it records the full-size video instead.', 'error');
+    startVideoRecording();
+    return;
+  }
+
+  try {
+    const onProgress = f => showOfflineProgress(f, design.motion.duration);
+    let blob;
+    try {
+      blob = await encodeDesignVideo(design, { preset, signal: controller.signal, onProgress });
+    } catch (err) {
+      if (!(err instanceof ReorderedFramesError)) throw err;
+      blob = await encodeDesignVideo(design, { preset, latencyMode: 'realtime', signal: controller.signal, onProgress });
+    }
+    downloadBlob(blob, `${fileSlug()}-${preset.suffix}.mp4`);
+    const mb = (blob.size / 1048576).toFixed(1);
+    showToast(`Your ${design.motion.duration}s video is ready (MP4, ${width}×${height}, ${mb} MB).`);
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      showToast('Video export cancelled.');
+    } else {
+      console.warn('Video export failed', err);
+      showToast('Couldn’t create the video in this browser. Try again, or use Save → PNG.', 'error');
+    }
+  } finally {
+    offlineExport = null;
+    session.offlineExport = false;
+    session.playback.isRecording = false;
+    session.playback.isPlaying = wasPlaying;
+    session.playback.lastTimestamp = 0;
+    updatePlayPauseIcons();
+    setExportLock(false);
+  }
+}
+
 // While exporting, everything that could change the recorded frames is made inert.
 export function setExportLock(locked) {
   ['controlPanel', 'playbackBar'].forEach(id => {
@@ -147,7 +233,7 @@ export function startVideoRecording() {
   if (session.playback.isRecording) return;
 
   if (typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
-    showToast('Video recording is not supported in this browser. Try Save PNG instead.', 'error');
+    showToast('Video export is not supported in this browser. Try Save → PNG instead.', 'error');
     return;
   }
 
@@ -226,6 +312,10 @@ export function stopVideoRecording() {
 
 export function cancelVideoRecording() {
   if (!session.playback.isRecording) return;
+  if (offlineExport) {
+    offlineExport.abort(); // exportVideo() reports the cancellation and unlocks the UI
+    return;
+  }
   exportCancelled = true;
   stopVideoRecording();
   showToast('Video export cancelled.');

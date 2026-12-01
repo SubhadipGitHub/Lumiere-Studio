@@ -60,7 +60,7 @@ export function animationLoop(timestamp) {
     syncTimelineUI();
   }
 
-  renderFrame();
+  if (!session.offlineExport) renderFrame(); // offline video export renders its own frames: leave it the CPU
   requestAnimationFrame(animationLoop);
 }
 

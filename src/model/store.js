@@ -17,6 +17,7 @@ import { syncUIFromState } from '../ui/controls.js';
 export const session = {
   activeTab: 'photos',
   quoteCategory: 'All',
+  offlineExport: false, // true while exportVideo() renders frames offline
   fontBeforeBengaliPreset: null, // set only while a Bengali preset's auto font switch is in effect
   projectId: randomId(), // lineage id: links autosaves to the project/editable copy they came from
   playback: {

@@ -11,6 +11,28 @@ import { LINE_FONTS, cssFont, headlineFont } from './fonts.js';
 let ctx = null;
 let d = null;
 
+// Seamless loop (#22). With design.motion.loop, every time-based motion completes a whole number of
+// cycles per reel, so the frame at t = duration is identical to the frame at t = 0 and an
+// auto-repeating reel has no jump. Without it, rates are used as-is.
+//   loopRate(omega): angular frequency (rad/s) -> nearest whole number of cycles per reel
+//                    (min: lowest cycle count, so twinkles never freeze).
+//   loopTravel(v, t, phase): linear drift (screens/s) -> whole screens per reel, or, when that
+//                    rounds to zero, a gentle bob that returns to where it started.
+function loopRate(omega, min = 0) {
+  if (!d.motion.loop) return omega;
+  const T = d.motion.duration;
+  const cycles = Math.max(min, Math.abs(Math.round(omega * T / (2 * Math.PI))));
+  return (Math.sign(omega) || 1) * cycles * 2 * Math.PI / T;
+}
+
+function loopTravel(v, t, phase) {
+  if (!d.motion.loop) return v * t;
+  const T = d.motion.duration;
+  const screens = Math.round(v * T);
+  if (screens !== 0) return screens * t / T;
+  return (v * T / (2 * Math.PI)) * Math.sin(2 * Math.PI * t / T + phase);
+}
+
 export function canvasSizeFor(aspectRatio) {
   if (aspectRatio === '9:16') return { w: 1080, h: 1920 };
   if (aspectRatio === '4:5') return { w: 1080, h: 1350 };
@@ -162,7 +184,8 @@ export function buildPanelPath(rect, radius) {
 export function getMotionTransform(slotIndex, progress) {
   // Poster renders (PNG snapshot) pass null: show the user's framing with no Ken Burns offset.
   if (progress === null) return { animScale: 1, animPanX: 0, animPanY: 0 };
-  const eased = 0.5 - 0.5 * Math.cos(progress * Math.PI);
+  // Loop: a full cosine cycle (out and back), so the camera ends where it started.
+  const eased = d.motion.loop ? 0.5 - 0.5 * Math.cos(progress * 2 * Math.PI) : 0.5 - 0.5 * Math.cos(progress * Math.PI);
   const maxZoom = d.motion.zoomIntensity;
   let animScale = 1;
   let animPanX = 0;
@@ -343,7 +366,7 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     const leakAlpha = d.effects.lightLeak * 0.5;
-    const pulse = 0.88 + 0.12 * Math.sin(elapsedSec * 1.4);
+    const pulse = 0.88 + 0.12 * Math.sin(elapsedSec * loopRate(1.4, 1));
 
     const grad1 = ctx.createRadialGradient(w * 0.12, h * 0.08, 10, w * 0.12, h * 0.08, w * 0.82);
     grad1.addColorStop(0, `rgba(255, 220, 145, ${leakAlpha * pulse})`);
@@ -372,13 +395,12 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
       const type = d.effects.particleType;
 
       // Motion trajectory per particle style
-      let pyRaw = p.y + p.speedY * elapsedSec;
-      if (type === 'glitter' || type === 'petals') {
-        pyRaw = p.y - p.speedY * 0.85 * elapsedSec; // Gentle downward drift
-      }
-      const px = ((p.x + p.speedX * elapsedSec + Math.sin(elapsedSec * 0.9 + p.phase) * 0.025) % 1 + 1) % 1 * w;
-      const py = ((pyRaw) % 1 + 1) % 1 * h;
-      const twinkle = 0.4 + 0.6 * Math.sin(elapsedSec * p.twinkleSpeed + p.phase);
+      const fallSpeed = type === 'glitter' || type === 'petals' ? -p.speedY * 0.85 : p.speedY; // glitter/petals drift down
+      const pyRaw = p.y + loopTravel(fallSpeed, elapsedSec, p.phase);
+      const pxRaw = p.x + loopTravel(p.speedX, elapsedSec, p.phase + 1) + Math.sin(elapsedSec * loopRate(0.9, 1) + p.phase) * 0.025;
+      const px = (pxRaw % 1 + 1) % 1 * w;
+      const py = (pyRaw % 1 + 1) % 1 * h;
+      const twinkle = 0.4 + 0.6 * Math.sin(elapsedSec * loopRate(p.twinkleSpeed, 1) + p.phase);
 
       if (type === 'sparkles') {
         const radius = p.size * 15 * sMult;
@@ -406,7 +428,7 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
         const sz = p.size * 6.5 * sMult;
         ctx.save();
         ctx.translate(px, py);
-        ctx.rotate(p.rotation + elapsedSec * p.rotSpeed * 2.5);
+        ctx.rotate(p.rotation + elapsedSec * loopRate(p.rotSpeed * 2.5));
         ctx.fillStyle = getSparkleRGBA(p, 0.92 * twinkle);
         ctx.fillRect(-sz / 2, -sz / 2, sz, sz * 0.7);
         ctx.restore();
@@ -423,7 +445,7 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
       } else if (type === 'petals') {
         ctx.save();
         ctx.translate(px, py);
-        ctx.rotate(p.rotation + elapsedSec * p.rotSpeed);
+        ctx.rotate(p.rotation + elapsedSec * loopRate(p.rotSpeed));
         ctx.fillStyle = d.effects.sparkleTint === 'gold'
           ? `rgba(244, 165, 182, ${0.72 * twinkle})`
           : getSparkleRGBA(p, 0.72 * twinkle);
@@ -442,7 +464,7 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
         ctx.stroke();
       } else if (type === 'hearts') {
         if (i % 2 === 0) {
-          drawMicroHeart(px, py, p.size * 18 * sMult, Math.sin(elapsedSec + p.phase) * 0.25, getSparkleRGBA(p, 0.85 * twinkle));
+          drawMicroHeart(px, py, p.size * 18 * sMult, Math.sin(elapsedSec * loopRate(1, 1) + p.phase) * 0.25, getSparkleRGBA(p, 0.85 * twinkle));
         } else {
           draw4PointStar(px, py, p.size * 11 * sMult, p.size * 2.5 * sMult, 0, getSparkleRGBA(p, 0.9 * twinkle));
         }
@@ -467,7 +489,10 @@ export function drawAtmosphereEffects(w, h, elapsedSec) {
     ctx.save();
     ctx.globalAlpha = d.effects.grain * 0.85;
     // Deterministic jitter: same seed + same time = same frame (24 grain changes per second).
-    const jitter = mulberry32((d.seed ^ Math.floor(elapsedSec * 24) * 0x9E3779B1) >>> 0);
+    // Grain changes 24x/s; in a loop the pattern index wraps so the last frame matches the first.
+    let grainFrame = Math.floor(elapsedSec * 24);
+    if (d.motion.loop) grainFrame %= Math.max(1, Math.round(d.motion.duration * 24));
+    const jitter = mulberry32((d.seed ^ grainFrame * 0x9E3779B1) >>> 0);
     ctx.translate((jitter() * 80) | 0, (jitter() * 80) | 0);
     ctx.fillStyle = grainPatternFor(ctx);
     ctx.fillRect(-80, -80, w + 160, h + 160);
@@ -510,7 +535,8 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
 
   let alpha1 = 1, alpha2 = 1, alpha3 = 1;
   let offsetY1 = 0, offsetY2 = 0, offsetY3 = 0;
-  if (d.motion.textFade && !isPoster) {
+  // No fade-in for posters, nor in a seamless loop (the quote holds, so the loop has no jump).
+  if (d.motion.textFade && !isPoster && !d.motion.loop) {
     const easeOut = t => 1 - Math.pow(1 - t, 3);
     const p1 = easeOut(Math.min(1, Math.max(0, elapsedSec / 0.9)));
     const p2 = easeOut(Math.min(1, Math.max(0, (elapsedSec - 0.3) / 1.0)));
@@ -681,20 +707,21 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
 /**
  * Draws `design` at `timeSec` into `target` (sized with canvasSizeFor(design.aspectRatio)).
  * poster: a still for PNG export/thumbnails (fully visible text, no Ken Burns offset).
+ * fullText: the frame at timeSec exactly as it moves, but with the quote fully shown (PNG of this moment).
  */
-export function drawDesign(target, design, timeSec, { poster = false } = {}) {
+export function drawDesign(target, design, timeSec, { poster = false, fullText = false } = {}) {
   const outer = { ctx, d };
   ctx = target.getContext('2d');
   d = design;
   try {
-    drawFrame(target.width, target.height, timeSec, poster);
+    drawFrame(target.width, target.height, timeSec, poster, fullText);
   } finally {
     ctx = outer.ctx;
     d = outer.d;
   }
 }
 
-function drawFrame(w, h, timeSec, isPoster) {
+function drawFrame(w, h, timeSec, isPoster, fullText) {
   const duration = d.motion.duration;
   const progress = isPoster ? null : Math.min(1, timeSec / duration);
 
@@ -728,5 +755,5 @@ function drawFrame(w, h, timeSec, isPoster) {
   drawAtmosphereEffects(w, h, timeSec);
 
   // 4. Emotional Multi-Line Typography
-  drawEmotionalTypography(w, h, timeSec, isPoster);
+  drawEmotionalTypography(w, h, timeSec, isPoster || fullText);
 }

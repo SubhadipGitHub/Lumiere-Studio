@@ -6,7 +6,7 @@ import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { commitDoc, doc, endCoalescing, flushPrefs, prefs, prefsSaveTimer, prefsStorageOk, redo, replaceDocContents, resetPrefs, session, setPref, undo, undoHistory } from '../model/store.js';
 import { canvas, syncTimelineUI } from '../render/stage.js';
 import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
-import { cancelVideoRecording, exportEditableHtml, exportProjectFile, exportSnapshotPNG, exportVariantPack, startVideoRecording } from './export.js';
+import { cancelVideoRecording, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
 import { findSlotAtPoint, getCanvasCoordinates, handleCanvasWheel, handlePointerDown, handlePointerMove, handlePointerUp } from './interaction.js';
 
 // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
@@ -244,6 +244,10 @@ export function bindAllEvents() {
     commitDoc(d => { d.quote.backdropStyle = e.target.value; });
   });
 
+  document.getElementById('loopToggle').addEventListener('change', (e) => {
+    commitDoc(d => { d.motion.loop = e.target.checked; });
+  });
+
   document.getElementById('textFadeToggle').addEventListener('change', (e) => {
     commitDoc(d => { d.motion.textFade = e.target.checked; });
   });
@@ -328,6 +332,9 @@ export function bindAllEvents() {
 
   // Save menu: images, project files, editable copy, open
   menuAction('btnSnapshot', exportSnapshotPNG);
+  menuAction('btnSnapshotFrame', exportFramePNG);
+  menuAction('btnVideoReel', () => exportVideo('reel'));
+  menuAction('btnVideoSmall', () => exportVideo('small'));
   menuAction('btnVariantPack', exportVariantPack);
   menuAction('btnSaveProject', exportProjectFile);
   menuAction('btnSaveEditableHtml', exportEditableHtml);
@@ -390,7 +397,7 @@ export function bindAllEvents() {
   // Video export
   document.getElementById('btnExportVideo').addEventListener('click', () => {
     if (session.playback.isRecording) cancelVideoRecording();
-    else startVideoRecording();
+    else exportVideo('reel');
   });
   document.getElementById('btnCancelExport').addEventListener('click', cancelVideoRecording);
 

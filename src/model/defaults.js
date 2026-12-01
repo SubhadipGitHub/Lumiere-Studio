@@ -40,7 +40,8 @@ export function createDefaultDoc(p = DEFAULT_PREFS) {
       duration: 8,
       style: 'cinematic-mix',
       zoomIntensity: 0.12,
-      textFade: true
+      textFade: true,
+      loop: false // seamless loop (schema v2)
     },
     seed: randomSeed()
   };

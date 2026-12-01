@@ -6,8 +6,12 @@ import { SLIDER_BINDINGS } from './sliders.js';
 // Anything loaded from a project file, an editable copy or autosave is untrusted. It is migrated
 // to the current schema, then rebuilt field by field onto a fresh default doc: invalid or unknown
 // values are dropped (and counted) rather than trusted.
-export const DOC_SCHEMA_VERSION = 1;
-export const DOC_MIGRATIONS = {}; // { 1: v1Doc => v2Doc, ... } — add one per schema bump, never edit old ones
+export const DOC_SCHEMA_VERSION = 2;
+// One step per schema bump: DOC_MIGRATIONS[n] upgrades a v(n) doc to v(n+1). Never edit old steps.
+export const DOC_MIGRATIONS = {
+  // v2 (app 0.5.0): motion.loop (seamless loop). Older designs keep their original, non-looping motion.
+  1: raw => (raw && typeof raw === 'object' ? { ...raw, motion: { ...(raw.motion && typeof raw.motion === 'object' ? raw.motion : {}), loop: false } } : raw)
+};
 export const MAX_TEXT_LENGTH = { eyebrow: 120, headline: 400, coupleNames: 120, subcaption: 200 };
 
 export function migrateDoc(raw, fromVersion) {
@@ -53,6 +57,7 @@ export function sanitizeDoc(raw, basePrefs = DEFAULT_PREFS) {
   pick(m.duration, OPTIONS.durations, v => { clean.motion.duration = v; });
   pick(m.style, OPTIONS.motionStyles, v => { clean.motion.style = v; });
   pick(m.textFade, [true, false], v => { clean.motion.textFade = v; });
+  pick(m.loop, [true, false], v => { clean.motion.loop = v; });
 
   // Numeric settings are clamped to each slider's own range (SLIDER_BINDINGS is the single source).
   SLIDER_BINDINGS.forEach(binding => {

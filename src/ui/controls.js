@@ -49,6 +49,9 @@ export function syncFormFromState() {
   setControlValue(document.getElementById('fontFamilySelect'), doc.quote.fontFamily);
   setControlValue(document.getElementById('textBackdropSelect'), doc.quote.backdropStyle);
   setControlValue(document.getElementById('textFadeToggle'), doc.motion.textFade);
+  setControlValue(document.getElementById('loopToggle'), doc.motion.loop);
+  // A seamless loop keeps the quote on screen, so the fade-in setting has no effect then.
+  document.getElementById('textFadeToggle').disabled = doc.motion.loop;
   SLIDER_BINDINGS.forEach(binding => {
     const value = Math.round(binding.get(doc));
     const slider = document.getElementById(binding.id);

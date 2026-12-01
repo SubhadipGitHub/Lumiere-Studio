@@ -229,7 +229,7 @@ const server = http.createServer((req, res) => {
     })()`);
     check('keyboard: arrow/Home/End tabs (wrapping); menus focus, arrow-navigate and return focus on Escape',
       keyboard.right === 'layout/tab-layout' && keyboard.end === 'motion' && keyboard.wrapped === 'photos'
-      && keyboard.first === 'btnSnapshot' && keyboard.second === 'btnVariantPack' && keyboard.closed && keyboard.focusBack === 'btnSaveMenu', JSON.stringify(keyboard));
+      && keyboard.first === 'btnSnapshot' && keyboard.second === 'btnSnapshotFrame' && keyboard.closed && keyboard.focusBack === 'btnSaveMenu', JSON.stringify(keyboard));
 
     // ---------- Phase 1: UI derived from state ----------
     const uiSync = await evaluate(`(() => {
@@ -431,7 +431,7 @@ const server = http.createServer((req, res) => {
         bytesEqual: restoredBytes.length === originalBytes.length && restoredBytes.every((v, i) => v === originalBytes[i]),
         imageDecodes: !!getPhotoImage(doc.photos[0]),
         zipNames: zip.names.join(','),
-        manifestOk: manifest.format === 'lumiere-project' && manifest.schemaVersion === 1 && manifest.assets.length === 1 && manifest.appVersion === APP_VERSION,
+        manifestOk: manifest.format === 'lumiere-project' && manifest.schemaVersion === DOC_SCHEMA_VERSION && manifest.assets.length === 1 && manifest.appVersion === APP_VERSION,
         toast, undoneToReset, redone: doc.layoutId === 'mosaic-5-gallery'
       };
     })()`);
@@ -663,7 +663,158 @@ const server = http.createServer((req, res) => {
       pipeline.cached && pipeline.sourceSize === '2400x1800' && pipeline.avgFrameMs < 150, JSON.stringify(pipeline));
     await evaluate(`resetDesign()`);
 
-    // ---------- Phase 0: export lock (now also undo/redo) ----------
+    // ---------- Phase 4: offline WebCodecs MP4 export (independently verified by mediabunny) ----------
+    const toBase64 = `blob => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result.split(',')[1]); fr.readAsDataURL(blob); })`;
+    const mb = await import('mediabunny');
+    const inspectMp4 = async b64 => {
+      const input = new mb.Input({ source: new mb.BufferSource(Buffer.from(b64, 'base64')), formats: mb.ALL_FORMATS });
+      const track = await input.getPrimaryVideoTrack();
+      const keys = [];
+      let packets = 0;
+      for await (const packet of new mb.EncodedPacketSink(track).packets()) {
+        if (packet.type === 'key') keys.push(packets);
+        packets++;
+      }
+      return {
+        format: (await input.getFormat()).name, codec: track.codec, codecString: await track.getCodecParameterString(),
+        size: track.codedWidth + 'x' + track.codedHeight, duration: await input.computeDuration(), packets, keys: keys.join(',')
+      };
+    };
+
+    const reel = await evaluate(`(async () => {
+      commitDoc(d => { d.motion.duration = 5; d.motion.loop = false; d.layoutId = 'classic-3-split'; d.aspectRatio = '9:16'; });
+      const supported = !!(await pickH264Config(1080, 1920, 8e6));
+      let got = null;
+      setDownloadHook((blob, name) => { got = { blob, name }; });
+      const exporting = exportVideo('reel');
+      await new Promise(r => setTimeout(r, 400));
+      const during = {
+        recording: session.playback.isRecording, offline: session.offlineExport,
+        inert: document.getElementById('controlPanel').hasAttribute('inert'),
+        editRefused: commitDoc(d => { d.layoutId = 'single-cinema'; }) === false,
+        overlay: !document.getElementById('recordingOverlay').classList.contains('hidden'),
+        progress: document.getElementById('recordProgressBar').style.width
+      };
+      await exporting;
+      setDownloadHook(null);
+      if (!got) return { supported, during, toast: document.getElementById('toastMessage').textContent };
+      const v = document.createElement('video');
+      v.muted = true;
+      v.src = URL.createObjectURL(got.blob);
+      await new Promise((res, rej) => { v.onloadeddata = res; v.onerror = () => rej(new Error('video element error')); });
+      // A decoded frame must match the renderer at the same time (patch averages, so grain/compression don't matter).
+      v.currentTime = 2.5;
+      await new Promise(r => { v.onseeked = r; });
+      await new Promise(r => setTimeout(r, 400)); // headless Chrome paints the decoded frame a moment after seeked
+      const grab = document.createElement('canvas'); grab.width = 1080; grab.height = 1920;
+      grab.getContext('2d').drawImage(v, 0, 0, 1080, 1920);
+      const ref = renderToCanvas(doc, 2.5);
+      const avg = (c, x, y) => { const p = c.getContext('2d').getImageData(x - 15, y - 15, 31, 31).data; const s = [0, 0, 0]; for (let i = 0; i < p.length; i += 4) { s[0] += p[i]; s[1] += p[i + 1]; s[2] += p[i + 2]; } return s.map(v => v / (p.length / 4)); };
+      const diffs = [[540, 520], [270, 1440], [810, 1440], [540, 1000]].map(([x, y]) => { const a = avg(grab, x, y), b = avg(ref, x, y); return Math.round(Math.max(...a.map((v, i) => Math.abs(v - b[i])))); });
+      return {
+        supported, during, name: got.name, type: got.blob.type, mb: +(got.blob.size / 1048576).toFixed(2),
+        duration: v.duration, size: v.videoWidth + 'x' + v.videoHeight, maxPatchDiff: Math.max(...diffs),
+        unlocked: !session.playback.isRecording && !session.offlineExport && !document.getElementById('controlPanel').hasAttribute('inert'),
+        layoutKept: doc.layoutId === 'classic-3-split',
+        base64: await (${toBase64})(got.blob)
+      };
+    })()`);
+    check('WebCodecs H.264 encoder available in this Chrome', reel.supported, JSON.stringify(reel.during));
+    check('offline export locks editing, shows progress, then unlocks',
+      reel.during.recording && reel.during.offline && reel.during.inert && reel.during.editRefused && reel.during.overlay && reel.unlocked && reel.layoutKept, JSON.stringify(reel.during));
+    check('Reels export is a playable 1080×1920 MP4 of exactly 5.0 s',
+      reel.type === 'video/mp4' && /-reel\.mp4$/.test(reel.name) && reel.size === '1080x1920' && Math.abs(reel.duration - 5) < 0.02, JSON.stringify({ ...reel, base64: undefined, during: undefined }));
+    check('decoded video frames match the renderer (frame-exact timing)', reel.maxPatchDiff <= 24, `max patch diff ${reel.maxPatchDiff}`);
+    const reelInfo = reel.base64 ? await inspectMp4(reel.base64) : {};
+    check('mediabunny parses it: MP4, AVC, 150 frames, keyframe every 2 s, 5 s',
+      reelInfo.format === 'MP4' && reelInfo.codec === 'avc' && reelInfo.size === '1080x1920' && reelInfo.packets === 150 && reelInfo.keys === '0,60,120' && Math.abs(reelInfo.duration - 5) < 0.001,
+      JSON.stringify(reelInfo));
+
+    const small = await evaluate(`(async () => {
+      let got = null;
+      setDownloadHook((blob, name) => { got = { blob, name }; });
+      document.getElementById('btnVideoSmall').click();
+      await new Promise(r => { const t = setInterval(() => { if (!session.playback.isRecording) { clearInterval(t); r(); } }, 50); });
+      setDownloadHook(null);
+      return got ? { name: got.name, mb: +(got.blob.size / 1048576).toFixed(2), base64: await (${toBase64})(got.blob) } : null;
+    })()`);
+    const smallInfo = small ? await inspectMp4(small.base64) : {};
+    check('720p export is 720×1280 and much smaller', !!small && /-720p\.mp4$/.test(small.name) && smallInfo.size === '720x1280' && smallInfo.packets === 150 && small.mb < reel.mb * 0.6,
+      JSON.stringify({ name: small && small.name, mb: small && small.mb, reelMb: reel.mb, smallInfo }));
+
+    const cancelOffline = await evaluate(`(async () => {
+      let downloaded = false;
+      setDownloadHook(() => { downloaded = true; });
+      const exporting = exportVideo('reel');
+      // Feedback must be immediate (the first encoder check can take seconds): same tick as the click.
+      const immediate = !document.getElementById('recordingOverlay').classList.contains('hidden') && document.getElementById('controlPanel').hasAttribute('inert');
+      await new Promise(r => setTimeout(r, 700));
+      document.getElementById('btnCancelExport').click();
+      await exporting;
+      setDownloadHook(null);
+      return { immediate, downloaded, recording: session.playback.isRecording, offline: session.offlineExport, overlayHidden: document.getElementById('recordingOverlay').classList.contains('hidden'), toast: document.getElementById('toastMessage').textContent };
+    })()`);
+    check('export shows progress at once; cancelling stops it with no download', cancelOffline.immediate && !cancelOffline.downloaded && !cancelOffline.recording && !cancelOffline.offline && cancelOffline.overlayHidden && cancelOffline.toast.includes('cancelled'), JSON.stringify(cancelOffline));
+
+    // ---------- Phase 4: seamless loop (#22), PNG of this moment, schema v2 ----------
+    const loop = await evaluate(`(() => {
+      const hash = c => { const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 2166136261; for (let i = 0; i < px.length; i += 7) h = Math.imul(h ^ px[i], 16777619); return h >>> 0; };
+      const warm = d => { for (let i = 0; i < 3; i++) hash(renderToCanvas(d, 1)); };
+      const base = JSON.parse(JSON.stringify(doc));
+      Object.assign(base.effects, { particleType: 'sparkles', grain: 0.3, lightLeak: 0.5 });
+      base.motion.duration = 8;
+      const looped = { ...base, motion: { ...base.motion, loop: true } };
+      const plain = { ...base, motion: { ...base.motion, loop: false } };
+      warm(looped);
+      const loopStart = hash(renderToCanvas(looped, 0)), loopEnd = hash(renderToCanvas(looped, 8)), loopMid = hash(renderToCanvas(looped, 4));
+      const plainStart = hash(renderToCanvas(plain, 0)), plainEnd = hash(renderToCanvas(plain, 8));
+      return { loopSeamless: loopStart === loopEnd, loopMoves: loopMid !== loopStart, plainJumps: plainStart !== plainEnd };
+    })()`);
+    check('seamless loop: frame at t = duration equals frame 0 (and it still moves) (#22)', loop.loopSeamless && loop.loopMoves && loop.plainJumps, JSON.stringify(loop));
+
+    const loopUi = await evaluate(`(() => {
+      const toggle = document.getElementById('loopToggle');
+      toggle.checked = true; toggle.dispatchEvent(new Event('change'));
+      const on = { loop: doc.motion.loop, fadeDisabled: document.getElementById('textFadeToggle').disabled };
+      undo();
+      return { on, off: { loop: doc.motion.loop, checked: toggle.checked, fadeEnabled: !document.getElementById('textFadeToggle').disabled } };
+    })()`);
+    check('loop toggle is undoable and disables the (then irrelevant) fade setting', loopUi.on.loop && loopUi.on.fadeDisabled && !loopUi.off.loop && !loopUi.off.checked && loopUi.off.fadeEnabled, JSON.stringify(loopUi));
+
+    const framePng = await evaluate(`(async () => {
+      commitDoc(d => { d.motion.zoomIntensity = 0.25; d.motion.style = 'slow-zoom-in'; d.motion.loop = false; });
+      session.playback.isPlaying = false;
+      session.playback.elapsed = 4;
+      let got = null;
+      setDownloadHook((blob, name) => { got = { blob, name }; });
+      document.getElementById('btnSnapshotFrame').click();
+      await new Promise(r => setTimeout(r, 800));
+      setDownloadHook(null);
+      const bmp = await createImageBitmap(got.blob);
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
+      const poster = renderToCanvas(doc, 4, { poster: true });
+      const at = (cv, x, y) => Array.from(cv.getContext('2d').getImageData(x, y, 1, 1).data.slice(0, 3));
+      session.playback.isPlaying = true;
+      return { name: got.name, differsFromPoster: JSON.stringify(at(c, 300, 700)) !== JSON.stringify(at(poster, 300, 700)) };
+    })()`);
+    check('"PNG of this moment" captures the moving frame at the playhead', /-at-4\.0s\.png$/.test(framePng.name) && framePng.differsFromPoster, JSON.stringify(framePng));
+
+    const v1Project = await evaluate(`(async () => {
+      const enc = new TextEncoder();
+      const v1 = { format: 'lumiere-project', schemaVersion: 1, appVersion: '0.4.0', doc: { layoutId: 'archway-duo', motion: { duration: 10, style: 'gentle-pan', textFade: true } } };
+      await importProjectFile(new File([createZip([{ name: 'manifest.json', data: enc.encode(JSON.stringify(v1)) }])], 'old.lumiere'));
+      const toast = document.getElementById('toastMessage').textContent;
+      const zip = readZip(await (await buildProjectZip()).arrayBuffer());
+      const manifest = JSON.parse(new TextDecoder().decode(await zip.read('manifest.json')));
+      return { layout: doc.layoutId, loop: doc.motion.loop, duration: doc.motion.duration, warned: /newer|couldn/.test(toast), savedVersion: manifest.schemaVersion };
+    })()`);
+    check('v0.4 (schema 1) projects migrate cleanly; new projects save as schema 2',
+      v1Project.layout === 'archway-duo' && v1Project.loop === false && v1Project.duration === 10 && !v1Project.warned && v1Project.savedVersion === 2, JSON.stringify(v1Project));
+    await evaluate(`resetDesign()`);
+
+    // ---------- Fallback: real-time MediaRecorder export (VideoEncoder hidden) ----------
+    // Browsers without WebCodecs H.264 record the live preview instead; these checks cover that path.
+    await evaluate(`window.__realVideoEncoder = window.VideoEncoder; window.VideoEncoder = undefined;`);
     await evaluate(`document.querySelector('.dur-btn[data-dur="5"]').click()`);
     await evaluate(`document.getElementById('btnExportVideo').click()`);
     await sleep(1200);
@@ -692,6 +843,7 @@ const server = http.createServer((req, res) => {
     await sleep(1500);
     const cancelled = await evaluate(`({ recording: session.playback.isRecording, overlayHidden: document.getElementById('recordingOverlay').classList.contains('hidden') })`);
     check('cancel stops export without downloading', !cancelled.recording && cancelled.overlayHidden && downloads().filter(f => /\.(webm|mp4)$/.test(f)).length === 1, JSON.stringify(cancelled));
+    await evaluate(`window.VideoEncoder = window.__realVideoEncoder;`);
 
     check('no uncaught errors in console', errors.length === 0, errors.join(' | '));
     check('no Content-Security-Policy violations', cspViolations.length === 0, cspViolations.slice(0, 3).join(' | '));
