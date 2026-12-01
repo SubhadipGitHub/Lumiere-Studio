@@ -290,20 +290,60 @@ const server = http.createServer((req, res) => {
 
     const dragUndo = await evaluate(`(() => {
       const r = canvas.getBoundingClientRect();
-      const at = (fx, fy) => ({ clientX: r.left + r.width * fx, clientY: r.top + r.height * fy, bubbles: true });
+      const at = (id, fx, fy) => ({ pointerId: id, pointerType: 'mouse', isPrimary: id === 1, clientX: r.left + r.width * fx, clientY: r.top + r.height * fy, bubbles: true, cancelable: true });
       const before = doc.photos[0].panX;
       const steps = undoHistory.past.length;
-      canvas.dispatchEvent(new MouseEvent('mousedown', at(0.30, 0.25)));
-      window.dispatchEvent(new MouseEvent('mousemove', at(0.35, 0.25)));
-      window.dispatchEvent(new MouseEvent('mousemove', at(0.40, 0.26)));
-      window.dispatchEvent(new MouseEvent('mousemove', at(0.45, 0.27)));
-      window.dispatchEvent(new MouseEvent('mouseup', at(0.45, 0.27)));
+      canvas.dispatchEvent(new PointerEvent('pointerdown', at(1, 0.30, 0.25)));
+      window.dispatchEvent(new PointerEvent('pointermove', at(1, 0.35, 0.25)));
+      window.dispatchEvent(new PointerEvent('pointermove', at(1, 0.40, 0.26)));
+      window.dispatchEvent(new PointerEvent('pointermove', at(1, 0.45, 0.27)));
+      window.dispatchEvent(new PointerEvent('pointerup', at(1, 0.45, 0.27)));
       const panned = doc.photos[0].panX;
       const added = undoHistory.past.length - steps;
       undo();
       return { before, panned, added, restored: doc.photos[0].panX === before };
     })()`);
-    check('canvas drag-to-pan is one undo step', dragUndo.panned > dragUndo.before && dragUndo.added === 1 && dragUndo.restored, JSON.stringify(dragUndo));
+    check('canvas drag-to-pan (pointer events) is one undo step', dragUndo.panned > dragUndo.before && dragUndo.added === 1 && dragUndo.restored, JSON.stringify(dragUndo));
+
+    const pinch = await evaluate(`(() => {
+      const r = canvas.getBoundingClientRect();
+      const at = (id, fx, fy) => ({ pointerId: id, pointerType: 'touch', isPrimary: id === 11, clientX: r.left + r.width * fx, clientY: r.top + r.height * fy, bubbles: true, cancelable: true });
+      const before = doc.photos[0].scale;
+      const steps = undoHistory.past.length;
+      canvas.dispatchEvent(new PointerEvent('pointerdown', at(11, 0.45, 0.25)));
+      canvas.dispatchEvent(new PointerEvent('pointerdown', at(12, 0.55, 0.25)));
+      for (const spread of [0.08, 0.12, 0.16]) {
+        window.dispatchEvent(new PointerEvent('pointermove', at(11, 0.5 - spread, 0.25)));
+        window.dispatchEvent(new PointerEvent('pointermove', at(12, 0.5 + spread, 0.25)));
+      }
+      window.dispatchEvent(new PointerEvent('pointerup', at(12, 0.66, 0.25)));
+      window.dispatchEvent(new PointerEvent('pointermove', at(11, 0.36, 0.25))); // remaining finger keeps panning, same step
+      window.dispatchEvent(new PointerEvent('pointerup', at(11, 0.36, 0.25)));
+      const zoomed = doc.photos[0].scale;
+      const added = undoHistory.past.length - steps;
+      undo();
+      return { before, zoomed: Math.round(zoomed * 100) / 100, added, restored: doc.photos[0].scale === before };
+    })()`);
+    check('two-finger pinch zooms the photo up to the 2.5x cap (one undo step)', pinch.zoomed === 2.5 && pinch.added === 1 && pinch.restored, JSON.stringify(pinch));
+
+    const hitTest = await evaluate(`(() => {
+      commitDoc(d => { d.layoutId = 'cameo-inset'; d.aspectRatio = '9:16'; });
+      const rects = currentTemplate().getRects(canvas.width, canvas.height, doc.borderWidth * 2.4);
+      const heart = rects[1];
+      const cornerOfHeartBox = findSlotAtPoint({ x: heart.x + 4, y: heart.y + 4 });       // outside the heart curve
+      const insideHeart = findSlotAtPoint({ x: heart.x + heart.w / 2, y: heart.y + heart.h * 0.6 });
+      // Wheel over the gap between panels must not block page scrolling (#18)
+      const gap = new WheelEvent('wheel', { deltaY: -100, clientX: canvas.getBoundingClientRect().left + 1, clientY: canvas.getBoundingClientRect().top + 1, bubbles: true, cancelable: true });
+      canvas.dispatchEvent(gap);
+      const r = canvas.getBoundingClientRect();
+      const before = doc.photos[0].scale;
+      const over = new WheelEvent('wheel', { deltaY: -100, clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.3, bubbles: true, cancelable: true });
+      canvas.dispatchEvent(over);
+      const result = { corner: cornerOfHeartBox && cornerOfHeartBox.index, inside: insideHeart && insideHeart.index, gapScrollAllowed: !gap.defaultPrevented, panelZoomed: over.defaultPrevented && doc.photos[0].scale > before };
+      undo(); undo();
+      return result;
+    })()`);
+    check('hit-testing follows panel shapes; wheel only captured over a panel (#17, #18)', hitTest.corner === 0 && hitTest.inside === 1 && hitTest.gapScrollAllowed && hitTest.panelZoomed, JSON.stringify(hitTest));
 
     const redoCleared = await evaluate(`(() => {
       document.querySelector('.tint-btn[data-tint="silver"]').click();
@@ -846,6 +886,18 @@ const server = http.createServer((req, res) => {
     const cancelled = await evaluate(`({ recording: session.playback.isRecording, overlayHidden: document.getElementById('recordingOverlay').classList.contains('hidden') })`);
     check('cancel stops export without downloading', !cancelled.recording && cancelled.overlayHidden && downloads().filter(f => /\.(webm|mp4)$/.test(f)).length === 1, JSON.stringify(cancelled));
     await evaluate(`window.VideoEncoder = window.__realVideoEncoder;`);
+
+    // ---------- Phase 5: reduced motion + input hints ----------
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await load();
+    await sleep(500);
+    const calm = await evaluate(`({ playing: session.playback.isPlaying, elapsed: session.playback.elapsed, playLabel: document.getElementById('btnPlayPause').getAttribute('aria-label'), hint: document.getElementById('canvasHint').textContent })`);
+    await evaluate(`document.getElementById('btnPlayPause').click()`);
+    const resumed = await evaluate(`session.playback.isPlaying`);
+    await send('Emulation.setEmulatedMedia', { features: [] });
+    check('prefers-reduced-motion: preview starts paused on a still (play still works)', !calm.playing && calm.elapsed === 2 && calm.playLabel === 'Play preview' && resumed, JSON.stringify(calm));
+    check('canvas hint matches the input type (#23)', calm.hint === 'Drag a panel to reposition · Scroll over it to zoom', calm.hint);
+    await load();
 
     check('no uncaught errors in console', errors.length === 0, errors.join(' | '));
     check('no Content-Security-Policy violations', cspViolations.length === 0, cspViolations.slice(0, 3).join(' | '));

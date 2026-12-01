@@ -7,7 +7,7 @@ import { commitDoc, doc, endCoalescing, flushPrefs, prefs, prefsSaveTimer, prefs
 import { canvas, syncTimelineUI } from '../render/stage.js';
 import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
 import { cancelVideoRecording, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
-import { findSlotAtPoint, getCanvasCoordinates, handleCanvasWheel, handlePointerDown, handlePointerMove, handlePointerUp } from './interaction.js';
+import { bindCanvasGestures, findSlotAtPoint, getCanvasCoordinates } from './interaction.js';
 
 // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
 
@@ -35,6 +35,24 @@ export function updatePlayPauseIcons() {
   document.getElementById('iconPause').classList.toggle('hidden', !playing);
   document.getElementById('iconPlay').classList.toggle('hidden', playing);
   document.getElementById('btnPlayPause').setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
+}
+
+// The canvas hint follows the input: pinch on touch screens, scroll with a mouse or trackpad (#23).
+export function updateInputHints() {
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  document.getElementById('canvasHint').textContent = coarse
+    ? 'Drag a panel to reposition · Pinch to zoom'
+    : 'Drag a panel to reposition · Scroll over it to zoom';
+}
+
+// prefers-reduced-motion: the preview starts paused on a still where the quote is fully shown.
+// Play still works, and exports are unaffected.
+export function applyReducedMotion() {
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  session.playback.isPlaying = false;
+  session.playback.elapsed = Math.min(2, doc.motion.duration);
+  updatePlayPauseIcons();
+  syncTimelineUI();
 }
 
 export function updateHistoryButtons() {
@@ -402,12 +420,5 @@ export function bindAllEvents() {
   document.getElementById('btnCancelExport').addEventListener('click', cancelVideoRecording);
 
   // Canvas Drag-to-Pan & Wheel-to-Zoom
-  canvas.addEventListener('mousedown', handlePointerDown);
-  window.addEventListener('mousemove', handlePointerMove);
-  window.addEventListener('mouseup', handlePointerUp);
-  canvas.addEventListener('wheel', handleCanvasWheel, { passive: false });
-
-  canvas.addEventListener('touchstart', handlePointerDown, { passive: false });
-  window.addEventListener('touchmove', handlePointerMove, { passive: false });
-  window.addEventListener('touchend', handlePointerUp);
+  bindCanvasGestures();
 }

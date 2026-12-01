@@ -9,7 +9,7 @@ import { doc, initStore, photoAssets, prefs, session } from './model/store.js';
 import { canvasFontLoads } from './render/fonts.js';
 import { createSamplePortrait } from './render/renderer.js';
 import { animationLoop, updateCanvasResolution } from './render/stage.js';
-import { bindAllEvents, updateHistoryButtons, updateStorageNote } from './ui/app.js';
+import { applyReducedMotion, bindAllEvents, updateHistoryButtons, updateInputHints, updateStorageNote } from './ui/app.js';
 import { installDebugGlobals } from './debug.js';
 import { renderFilterPresetsUI, renderLayoutTemplatesUI, renderQuotePresetsUI, syncFormFromState, syncSessionUI, syncUIFromState } from './ui/controls.js';
 
@@ -62,6 +62,8 @@ window.onload = async function () {
   renderQuotePresetsUI();
   renderFilterPresetsUI();
   bindAllEvents();
+  updateInputHints();
+  applyReducedMotion();
   syncUIFromState();
   updateHistoryButtons();
 

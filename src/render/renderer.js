@@ -6,6 +6,7 @@ import { FILTER_PRESETS, LAYOUT_TEMPLATES, SPARKLE_TINTS } from '../data/catalog
 import { getPhotoImage } from '../model/store.js';
 import { blurredBackdrop, gradedSource } from './assets.js';
 import { LINE_FONTS, cssFont, headlineFont } from './fonts.js';
+import { heartCurves } from './geometry.js';
 
 // The canvas context and design being drawn; set by drawDesign() for the duration of one call.
 let ctx = null;
@@ -158,15 +159,10 @@ export function buildPanelPath(rect, radius) {
       ctx.roundRect(rect.x, rect.y, rect.w, rect.h, radius);
     }
   } else if (rect.shape === 'heart') {
-    const cx = rect.x + rect.w / 2;
-    const topY = rect.y + rect.h * 0.28;
-    const w = rect.w;
-    const h = rect.h;
-    ctx.moveTo(cx, rect.y + h * 0.94);
-    ctx.bezierCurveTo(cx - w * 0.56, rect.y + h * 0.58, rect.x, rect.y + h * 0.22, cx - w * 0.25, rect.y + h * 0.1);
-    ctx.bezierCurveTo(cx - w * 0.1, rect.y + h * 0.04, cx, rect.y + h * 0.16, cx, topY);
-    ctx.bezierCurveTo(cx, rect.y + h * 0.16, cx + w * 0.1, rect.y + h * 0.04, cx + w * 0.25, rect.y + h * 0.1);
-    ctx.bezierCurveTo(rect.x + w, rect.y + h * 0.22, cx + w * 0.56, rect.y + h * 0.58, cx, rect.y + h * 0.94);
+    // Same curves the hit-test uses (geometry.js), so clicks land on exactly what is drawn.
+    const { start, curves } = heartCurves(rect);
+    ctx.moveTo(start[0], start[1]);
+    curves.forEach(c => ctx.bezierCurveTo(...c));
     ctx.closePath();
   } else if (rect.shape === 'circle') {
     ctx.arc(rect.x + rect.w / 2, rect.y + rect.h / 2, Math.min(rect.w, rect.h) / 2, 0, Math.PI * 2);
