@@ -1,123 +1,109 @@
 # Lumière Studio — Pre-Wedding Collage & Reel Studio
 
-A client-side web app that turns up to 5 couple photos into a 9:16 / 4:5 / 1:1 collage with
-animated sparkles, colour grading, Ken Burns motion and a 4-line quote. It exports a PNG or a
-5–15 s video. Everything runs in the browser: no backend, and photos never leave the device.
+A client-side web app that turns up to 5 couple photos into a 9:16 / 4:5 / 1:1 collage with animated
+sparkles, colour grading, Ken Burns motion and a 4-line quote. It exports PNG, a size pack, video, a
+`.lumiere` project file or a self-contained editable `.html` copy. Everything runs in the browser: no
+backend, and photos never leave the device.
 
-## Product intent (owner's goals)
-1. **Host on GitHub Pages**, a static site deployed from this repo by `.github/workflows/pages.yml`.
-2. **Version control on GitHub**, with SemVer tags `vX.Y.Z`, `CHANGELOG.md` and the visible `APP_VERSION`.
-3. **Download an editable variant.** Done in v0.3.0: a `.lumiere` project file, a self-contained editable `.html` copy, and an all-sizes PNG pack.
-4. **Save the user's work in the browser.** Prefs in localStorage (v0.2.0). Design + photos autosaved in IndexedDB (v0.3.0).
-5. **About dialog with credits.** Done in v0.2.1 (see guardrails).
-
-The full review is in [docs/REVIEW.md](docs/REVIEW.md) and the phased plan is in [docs/ROADMAP.md](docs/ROADMAP.md).
-Read them before starting feature work. Tick the roadmap checkboxes when an item ships.
 Live: https://subhadipgithub.github.io/Lumiere-Studio/ · Repo: https://github.com/SubhadipGitHub/Lumiere-Studio (public, `origin`).
+Review and plan: [docs/REVIEW.md](docs/REVIEW.md), [docs/ROADMAP.md](docs/ROADMAP.md). Read them before feature work, and tick
+roadmap boxes as items ship. Phases 0–3 are done (v0.4.0). Next is Phase 4: WebCodecs MP4 export.
 
-## Versions & releases (one minor version per roadmap stage)
-| Version | Stage |
-|---|---|
-| 0.1.x | Phase 0 |
-| 0.2.x | Phase 1 (0.2.1 = About dialog + versions page) |
-| 0.3.x | Phase 2 |
-| 0.4.x | Phase 3 |
-| … | … |
+## Owner's goals (all delivered; keep them working)
+GitHub Pages hosting · a version per roadmap stage · editable downloads (project file + editable HTML copy) ·
+preferences and work saved in the browser · About dialog credits.
 
-Release steps:
-1. Bump `APP_VERSION`, add a dated CHANGELOG section plus its compare link, and commit.
-2. `git tag -a vX.Y.Z -m "<stage>: <summary>"`. The tag subject is shown on the versions page.
-3. `git push --follow-tags origin main`. Pages deploys only from `main` (the environment rejects tag refs), and
-   `scripts/build-site.sh` publishes `/` (main) plus a frozen copy of every tag at `/releases/vX.Y.Z/` and an index at `/releases/`.
-4. `gh release create vX.Y.Z --notes-file <that CHANGELOG section>`.
+## Commands
+```
+npm ci              # install (exact pinned devDependencies)
+npm run dev         # Vite dev server (CSP meta stripped in dev)
+npm test            # Vitest unit tests (tests/unit, Node, pure modules only)
+npm run build       # dist/index.html: ONE self-contained file (JS + CSS inline), CSP hashes filled in
+npm run test:smoke  # headless-Chrome CDP test of dist/ (needs a build first; CHROME_PATH to override)
+npm run check       # all three, in order: run this before every commit
+```
+CI (`.github/workflows/pages.yml`) runs unit → build → smoke on every push/PR, and deploys from `main` only after they pass.
 
 ## Repo layout
 ```
-index.html                  # the whole app: HTML + pinned Tailwind Play CDN + one inline <script>
-favicon.svg  og-image.png  .nojekyll   # public assets
-scripts/build-site.sh        # assembles _site/: current + /releases/ snapshots (run locally to preview)
-.github/workflows/pages.yml  # runs build-site.sh and deploys on push to main
-tests/smoke-test.js          # headless-Chrome CDP smoke test, no deps (Node 22+, Chrome)
-CHANGELOG.md                 # Keep a Changelog; one section + compare link per release
-docs/REVIEW.md  docs/ROADMAP.md
+index.html               # page markup (Vite entry); CSP meta with a hash placeholder; module entry ./src/main.js
+src/
+  pristine.js            # MUST be main.js's first import: snapshots the untouched built page (editable copies)
+  main.js                # bootstrap (fonts, samples, bindings, restore prompt); ?debug -> debug.js
+  debug.js               # ?debug: every module export becomes a window getter (smoke test + devtools)
+  styles.css             # Tailwind directives, :focus-visible, app CSS (dialogs, sliders, sparkles)
+  core/  config.js (APP_VERSION from package.json, URLs) · util.js (ids, mulberry32, escapeHtml, slugify, relativeTime)
+  data/  catalog.js (LAYOUT_TEMPLATES, QUOTE_PRESETS, SPARKLE_TINTS, FILTER_PRESETS, OPTIONS allow-lists)
+  model/ defaults.js (default doc, prefs schema/validation) · schema.js (sanitizeDoc/migrateDoc) ·
+         sliders.js (SLIDER_BINDINGS with min/max, TEXT_FIELDS) · store.js (doc/session/prefs, assets, commitDoc, undo)
+  io/    zip.js · errors.js (ProjectError) · project.js (.lumiere, editable copy, import) · autosave.js (IndexedDB, restore)
+  render/ renderer.js (drawDesign: pure core) · stage.js (live canvas, loop, renderToCanvas) ·
+          assets.js (downscaled + graded photo cache, blur backdrop) · grade.js (colour matrices) · fonts.js (font config)
+  ui/    controls.js (UI-from-state, slot cards, photo loading, pickers) · interaction.js (canvas drag/wheel) ·
+         export.js (PNG, size pack, project, editable copy, video) · app.js (toast, menus, settings, dialogs, bindAllEvents)
+public/  favicon.svg og-image.png          # copied into dist/
+scripts/build-site.sh    # _site/ = dist/ + /releases/<tag>/ for every v* tag (Vite-era tags built in a git worktree)
+tests/unit/*.test.js     # Vitest
+tests/smoke-test.cjs     # end-to-end in real Chrome (CommonJS: package.json is "type": "module")
 ```
-When you add a public asset, add it to `PUBLIC_FILES` in `scripts/build-site.sh`. Nothing else in the repo is published.
+Pure modules (`core/`, `data/`, `model/defaults|schema|sliders`, `io/zip|errors`, `render/grade|fonts`) must never touch the
+DOM or storage: they are unit-tested in Node. Put DOM work in `ui/`, `render/stage|assets|renderer`, or `io/project|autosave`.
 
-## State model (read this before touching the script)
-- **`doc`**: the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects, motion, `seed`.
-  `photoAssets` maps `assetId → { img, blob, url }`. `blob` is the **original uploaded file** (exported byte for byte) and `url` is its
-  object URL (revoked on prune). Resolve images with `getPhotoImage(photo)`. Uploaded ids are `photo-<uuid>`, samples are `sample-0..4`
-  (`{img}` only). Assets referenced by neither the doc nor the undo history are pruned.
-  `doc.seed` drives sparkles (`initParticles(seed)`) and grain jitter via `mulberry32`. **No `Math.random()` in rendering**: same doc + same time = same frame.
-- **`session`**: transient state, never saved or undone: `activeTab`, `quoteCategory`, `projectId` (lineage id linking autosaves to
-  their project or editable copy), `ready` (boot finished), and `playback{isPlaying, elapsed, lastTimestamp, isRecording}`.
-- **`prefs`**: remembered choices in `localStorage['lumiere:prefs']` = `{schemaVersion, prefs}`.
-  `DOC_TRACKED_PREFS` lists the prefs that follow a doc field (ratio, font, text colour, tint, filter).
-  `lastTab` and `quoteCategory` are set directly. Loaded via `migratePrefs` → `sanitizePrefs` (per-field allow-list).
-  Writes are debounced (`setPref`) and flushed on `pagehide`. Storage failures flip `prefsStorageOk` and never throw.
-  `prefs.autosave` (default on) controls IndexedDB autosave; switching it off deletes all drafts.
+## State model (read before touching the code)
+- **`doc`** (store.js): the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects,
+  motion, `seed`. `photoAssets` maps `assetId → { img, blob, url }`, where `blob` is the **original file** (exported byte for byte).
+  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4`.
+- **`session`**: never saved or undone: `activeTab`, `quoteCategory`, `projectId`, `fontBeforeBengaliPreset`, `ready`, `playback{…}`.
+- **`prefs`**: `localStorage['lumiere:prefs'] = {schemaVersion, prefs}`, validated per field against `OPTIONS`.
+  `DOC_TRACKED_PREFS` follow doc fields. `prefs.autosave` gates IndexedDB autosave.
+
+**The one rule:** change the design only with `commitDoc(d => { … }, { key, coalesceMs })`. It records undo history (typing
+merges within 1 s; drags and sliders pass `coalesceMs: Infinity` and call `endCoalescing()` on release), updates tracked prefs,
+prunes assets, re-syncs the UI and schedules autosave. Handlers never toggle classes or write control values themselves;
+`syncUIFromState()` does that, using `SELECT_STYLES`.
+Add sliders to `SLIDER_BINDINGS` (with `min`/`max` matching the HTML) and choice values to `OPTIONS`. The smoke test fails if the
+HTML and those lists drift apart.
+
+## Rendering
+- `drawDesign(target, design, timeSec, {poster})` is pure: no globals except decoded photos and its caches. Use
+  `renderToCanvas(design, t, opts)` for anything offscreen (exports, thumbnails); never draw exports into the live canvas.
+- Photos are drawn from `gradedSource(img, css)` (downscaled to `MAX_SOURCE_SIDE` = 2400, grade baked once per filter); the matte
+  uses `blurredBackdrop(img, w, h)`. **Never apply `ctx.filter` per frame.** Without `ctx.filter` support, `grade.js` matrices are used.
+- Fonts come from `render/fonts.js` (`headlineFont`, `LINE_FONTS`). Only use loaded faces; keep the Bengali fallback in every stack.
+- No `Math.random()` in rendering: sparkles and grain come from `doc.seed`, so the same doc and time give the same frame.
+- Video export is real-time (MediaRecorder on the live canvas). While recording, `setExportLock` makes controls inert and
+  `commitDoc`/undo refuse. **Do not clamp `dt` while recording.**
 
 ## Persistence formats (bump `DOC_SCHEMA_VERSION` + add a `DOC_MIGRATIONS` step when `doc` changes shape)
-- **Project manifest** `{format:'lumiere-project', schemaVersion, appVersion, createdAt, projectId, title, doc, assets:[{id,type,path|dataUrl}]}`.
-- **`.lumiere`**: a ZIP (own writer/reader, §4e) with `manifest.json`, `photos/<id>.<ext>` (original bytes) and `README.txt`.
-- **Editable copy**: `PRISTINE_HTML` (captured as the **first statement** of the script) + `<script type=application/json id=lumiere-embedded-project>`
-  (photos as data URLs, `<` escaped) + `<style data-offline-tailwind>` (Tailwind's generated CSS, so it styles itself offline).
-  `ensureTailwindSafelist()` makes the CDN generate JS-only classes. Add any class you toggle from JS to `DYNAMIC_CLASSES`.
-- **Autosave**: IndexedDB `lumiere-studio`. `drafts` is keyed by projectId (max 5) and `assets` by asset id (ArrayBuffers, garbage-collected).
-  Autosave starts only after `restoreOnBoot()` (the "Welcome back" prompt) is answered.
-- Every load path goes through `parseProject()` → `migrateDoc()` → `sanitizeDoc()` (allow-lists, slider ranges, id/path regexes).
-
-**The one rule:** change the design only with `commitDoc(d => { … }, { key, coalesceMs })`. It snapshots for undo,
-merges same-`key` commits (typing: 1 s window; drags/sliders pass `coalesceMs: Infinity` and call `endCoalescing()` on
-release), updates tracked prefs, prunes assets, and calls `syncUIFromState()`. Handlers never toggle classes or write
-control values. Selection styling comes from `SELECT_STYLES` via `applySelection()`.
-New sliders go in `SLIDER_BINDINGS` (`get(d)` / `set(d, v)` / `fmt`). New text fields go in `TEXT_FIELDS`.
-
-## Architecture map of `index.html` (line numbers approximate)
-| Area | Where |
-|---|---|
-| Head: meta/OG, pinned Tailwind `3.4.17`, theme tokens | L1–50 |
-| Header: logo = About button, undo/redo, `#settingsMenu` (incl. autosave switch), `#saveMenu`, Export | ~L150–260 |
-| `#aboutDialog`, `#restoreDialog` (`<dialog>`s), toast | ~L265–360 |
-| Control panel `#controlPanel` (5 tabs) · canvas stage + `#dropOverlay` · `#playbackBar` | ~L367–830 |
-| `PRISTINE_HTML`, `APP_VERSION`, `randomId`/`randomSeed`/`mulberry32`, `escapeHtml` · §1–3 data tables | ~L850–1118 |
-| §4 `createDefaultDoc`, `session` · §4a assets · §4b prefs · §4c `commitDoc`/`undo`/`redo`/`onDocChanged`/`loadDocWithoutHistory` | ~L1119–1419 |
-| §4d `sanitizeDoc`/`migrateDoc` · §4e ZIP · §4f project files, editable copy, import · §4g autosave + `restoreOnBoot` | ~L1420–2150 |
-| §5–7 sample portraits, shapes, renderer (`renderFrame(opts)`; `{poster:true}` = PNG still) | ~L2152–2857 |
-| §8 rAF loop | ~L2858 |
-| §9 UI from state (`SELECT_STYLES`, `SLIDER_BINDINGS`, `syncUIFromState`), §9a slot cards, §9b photo loading, §9c pickers/presets | ~L2904–3237 |
-| §10 canvas drag/wheel (commit with coalescing) | ~L3238 |
-| §11 export: PNG, all-sizes pack, project file, editable copy, `setExportLock`, video record/cancel | ~L3313–3553 |
-| §12 toast, menus, settings/autosave, safelist, drop handling, `bindAllEvents` · §13 fonts + bootstrap | ~L3554–end |
-
-Export mechanics:
-- Video export is **real-time** (MediaRecorder on `canvas.captureStream(30)`). While recording:
-  - `setExportLock(true)` makes the panel and playback bar `inert` and disables settings/undo/redo.
-  - `commitDoc`, undo and redo all refuse to run.
-- `exportVariantPack()` is the one sanctioned direct `doc` write outside `commitDoc`: it switches `doc.aspectRatio` and restores it
-  synchronously before any paint. `toBlob` snapshots at call time.
-- **Do not clamp `dt` while recording.** Wall-clock time must drive the timeline, or slow devices get a longer, slow-motion file.
-- A hidden tab pauses the recorder, and returning resets `lastTimestamp`.
+- Manifest: `{format:'lumiere-project', schemaVersion, appVersion, createdAt, projectId, title, doc, assets:[{id,type,path|dataUrl}]}`.
+- `.lumiere` = ZIP (own writer/reader) with `manifest.json`, `photos/<id>.<ext>`, `README.txt`.
+- Editable copy = `PRISTINE_HTML` + `<script type=application/json id=lumiere-embedded-project>` (data URLs, `<` escaped).
+  The archive banner on `/releases/` pages is stripped from copies.
+- Autosave: IndexedDB `lumiere-studio`. `drafts` is keyed by projectId (max 5) and `assets` by id (ArrayBuffers, garbage-collected).
+  It starts only after `restoreOnBoot()` resolves.
+- Every load path: `parseProject()` → `migrateDoc()` → `sanitizeDoc(raw, prefs)`.
 
 ## Conventions & guardrails
-- **Never put user-supplied strings (file names, quote text, imported project fields) into `innerHTML` unescaped.**
-  Use `textContent` or `escapeHtml()`.
-- Everything read from storage or an imported file is untrusted: migrate, then validate against allow-lists (see `sanitizePrefs`).
-- Any persisted shape carries a `schemaVersion`. Add a migration step when it changes, and never reuse a version number.
-- User-facing failures call `showToast(msg, 'error')`. Never show a success check for an error.
-- Keep photos local. Do not add analytics, remote uploads or third-party image hosts without the owner's explicit decision.
-- Remote images must be CORS-clean, or `toBlob`/`captureStream` will throw on a tainted canvas.
-- Pin exact versions for every CDN dependency (Tailwind is pinned at 3.4.17 until the Phase 3 build step).
-- Release: bump `APP_VERSION`, date the CHANGELOG entry, commit, then tag `vX.Y.Z`.
-- Placeholder/preset names must be fictional (the site is public). The only real names are the owner-requested
-  About credits: *Conceptualized by Sneha Khasnabis*, *Supported by Subhadip Dutta*, *Built with LOVE*. Keep them as written.
-- Test rendering changes at all 3 aspect ratios and with the Bengali font/presets. Check the header at 375 px wide.
+- Never put user strings into `innerHTML` unescaped (`escapeHtml` / `textContent`). Treat storage and imported files as untrusted.
+- CSP is `default-src 'none'`: no `fetch`, no inline event handlers, no new origins (Google Fonts only). Any new inline script
+  needs to be in the built HTML so `vite.config.js` can hash it.
+- Tailwind scans `index.html` and `src/**/*.js`: always write full class names (never build them by concatenation).
+- Accessibility: every control needs an accessible name (label[for] / aria-label), and keyboard flows must keep working
+  (tabs, menus, dialogs). The smoke test audits this.
+- Exact devDependency versions only, each published at least two weeks before adoption.
+- Placeholder/preset names must be fictional. The only real names are the owner-requested About credits:
+  *Conceptualized by Sneha Khasnabis*, *Supported by Subhadip Dutta*, *Built with LOVE*. Keep them as written.
+- Check UI changes at 375 px wide and all 3 aspect ratios, with the Bengali presets.
 
-## Running & verifying locally
-- Serve: `npx serve .` or `python -m http.server`, then open `http://localhost:…/`.
-- **Test: `node tests/smoke-test.js`** (set `CHROME_PATH` if Chrome isn't at the default path). It must report all checks passing
-  before any commit that touches `index.html`. Add checks to it for new behaviour (Phase 3 migrates it to Playwright).
-- Only top-level `let`/`const`/functions are reachable from the test's `Runtime.evaluate` (`doc`, `session`, `prefs`, `undoHistory`, `commitDoc`,
-  `buildProjectZip`, `importProjectFile`, `loadDraft`, `clearAllDrafts`, `readZip`, `createZip`…). Keep those names stable or update the test.
-- Pixel-comparison tests must warm up first: Chrome moves a canvas from GPU to CPU rasterisation after a few `getImageData` reads,
-  which changes anti-aliasing slightly.
+## Versions & releases (one minor version per roadmap stage)
+0.1.x Phase 0 · 0.2.x Phase 1 (+0.2.1 About) · 0.3.x Phase 2 · 0.4.x Phase 3 · 0.5.x Phase 4 …
+1. Bump `"version"` in `package.json`, add a dated CHANGELOG section plus its compare link, run `npm run check`, commit.
+2. `git tag -a vX.Y.Z -m "<stage>: <summary>"` (the subject is shown on `/releases/`), then `git push --follow-tags origin main`.
+3. `gh release create vX.Y.Z --notes-file <that CHANGELOG section>`.
+
+## Testing notes
+- The smoke test drives the app through `?debug` globals (`doc`, `session`, `commitDoc`, `renderFrame`, `renderToCanvas`,
+  `setDownloadHook`, …). Keep export names stable or update the test.
+- Pixel tests must warm up first (Chrome moves a canvas from GPU to CPU after a few `getImageData` calls, which changes
+  anti-aliasing), and they compare structure (panel centres, margins), not golden images. Golden images would differ
+  between Windows and Linux CI.
