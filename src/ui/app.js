@@ -6,8 +6,11 @@ import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { commitDoc, doc, endCoalescing, flushPrefs, prefs, prefsSaveTimer, prefsStorageOk, redo, replaceDocContents, resetPrefs, session, setPref, undo, undoHistory } from '../model/store.js';
 import { canvas, ctx, syncTimelineUI } from '../render/stage.js';
 import { normalizeHex, rgbToHex } from '../render/color.js';
+import { getQuoteBounds } from '../render/renderer.js';
+import { countdownEyebrow } from '../model/countdown.js';
+import { isIsoDate } from '../model/schema.js';
 import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
-import { cancelVideoRecording, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
+import { cancelVideoRecording, exportCountdownSeries, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
 import { bindCanvasGestures, findSlotAtPoint, getCanvasCoordinates } from './interaction.js';
 
 // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
@@ -68,6 +71,46 @@ export function pickColorAt(pos) {
     else d.quote.color = hex;
   });
   showToast(`Picked ${hex} for the ${kind}. Undo (Ctrl+Z) to change it back.`);
+}
+
+// Instagram Reels safe zones: a DOM overlay on the preview (never drawn into exports). Only Reels
+// (9:16) have the interface on top of the video, so the overlay is offered for 9:16 only.
+export function applySafeZones() {
+  const reel = doc.aspectRatio === '9:16';
+  const on = !!prefs.showSafeZones && reel;
+  const btn = document.getElementById('btnSafeZones');
+  btn.disabled = !reel;
+  btn.title = reel ? 'Show Instagram Reels safe zones (preview only)' : 'Safe zones apply to 9:16 Reels';
+  btn.setAttribute('aria-pressed', String(on));
+  ['ring-2', 'ring-rose-400', 'bg-rose-50'].forEach(c => btn.classList.toggle(c, on));
+  document.getElementById('safeZoneOverlay').classList.toggle('hidden', !on);
+}
+
+// Called after each preview frame: warn when the quote sits under the Reels header or caption.
+export function updateSafeZoneWarning() {
+  const overlay = document.getElementById('safeZoneOverlay');
+  if (overlay.classList.contains('hidden')) return;
+  const bounds = getQuoteBounds(canvas);
+  const covered = !!bounds && (bounds.top < 0.13 || bounds.bottom > 0.8);
+  document.getElementById('safeZoneWarning').classList.toggle('hidden', !covered);
+}
+
+// Phones: the preview sticks under the header and shrinks once you scroll into the controls, so
+// you can see every change you make (hysteresis stops it flickering at the threshold).
+export function initStickyStage() {
+  const stage = document.getElementById('stage');
+  const header = document.querySelector('header');
+  // Only phones use a sticky stage: on desktop the stage is position:relative and `top` would shift it.
+  const place = () => { stage.style.top = window.innerWidth < 1024 ? `${header.offsetHeight}px` : ''; };
+  const update = () => {
+    if (window.innerWidth >= 1024) { stage.classList.remove('stage-compact'); return; }
+    if (window.scrollY > 80) stage.classList.add('stage-compact');
+    else if (window.scrollY < 8) stage.classList.remove('stage-compact');
+  };
+  place();
+  update();
+  window.addEventListener('resize', () => { place(); update(); });
+  window.addEventListener('scroll', update, { passive: true });
 }
 
 // The canvas hint follows the input: pinch on touch screens, scroll with a mouse or trackpad (#23).
@@ -277,6 +320,29 @@ export function bindAllEvents() {
     });
   });
 
+  // Wedding countdown
+  document.getElementById('weddingDateInput').addEventListener('change', (e) => {
+    const value = isIsoDate(e.target.value) ? e.target.value : '';
+    commitDoc(d => { d.quote.weddingDate = value; });
+    renderQuotePresetsUI(); // preset cards show the real count
+  });
+  document.getElementById('numeralsSelect').addEventListener('change', (e) => {
+    commitDoc(d => { d.quote.numerals = e.target.value; });
+    renderQuotePresetsUI();
+  });
+  document.getElementById('btnUseCountdown').addEventListener('click', () => {
+    commitDoc(d => { d.quote.eyebrow = countdownEyebrow(d.quote.numerals); });
+    showToast(doc.quote.weddingDate
+      ? 'The title now counts down to your wedding date.'
+      : 'Countdown title added. Set your wedding date to start the count.');
+  });
+
+  // Instagram safe zones (preview only)
+  document.getElementById('btnSafeZones').addEventListener('click', () => {
+    setPref('showSafeZones', !prefs.showSafeZones);
+    applySafeZones();
+  });
+
   // Quote category filter (session state, remembered as a preference)
   document.querySelectorAll('.qcat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -404,6 +470,7 @@ export function bindAllEvents() {
   menuAction('btnVideoReel', () => exportVideo('reel'));
   menuAction('btnVideoSmall', () => exportVideo('small'));
   menuAction('btnVariantPack', exportVariantPack);
+  menuAction('btnCountdownSeries', exportCountdownSeries);
   menuAction('btnSaveProject', exportProjectFile);
   menuAction('btnSaveEditableHtml', exportEditableHtml);
   menuAction('btnOpenProject', () => document.getElementById('projectFileInput').click());

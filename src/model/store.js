@@ -2,7 +2,7 @@ import { randomId } from '../core/util.js';
 import { scheduleAutosave } from '../io/autosave.js';
 import { DEFAULT_PREFS, DOC_TRACKED_PREFS, PREFS_KEY, PREFS_SAVE_DEBOUNCE_MS, PREFS_SCHEMA_VERSION, createDefaultDoc, migratePrefs, sanitizePrefs } from './defaults.js';
 import { updateCanvasResolution } from '../render/stage.js';
-import { updateHistoryButtons, updateStorageNote } from '../ui/app.js';
+import { applySafeZones, updateHistoryButtons, updateStorageNote } from '../ui/app.js';
 import { renderLayoutTemplatesUI, syncUIFromState } from '../ui/controls.js';
 
 // --- 4. APPLICATION STATE ---
@@ -178,6 +178,7 @@ export function onDocChanged(before) {
   if (before.aspectRatio !== doc.aspectRatio) {
     updateCanvasResolution();
     renderLayoutTemplatesUI(); // thumbnails show the current aspect ratio
+    applySafeZones();
   }
   if (before.motion.duration !== doc.motion.duration) session.playback.elapsed = 0;
   Object.entries(DOC_TRACKED_PREFS).forEach(([key, read]) => {

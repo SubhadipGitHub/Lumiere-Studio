@@ -26,7 +26,7 @@
 
 
 </head>
-<body class="bg-cream text-charcoal font-sans antialiased selection:bg-champagne/30 min-h-screen flex flex-col">
+<body class="bg-cream text-charcoal font-sans antialiased selection:bg-champagne/30 min-h-screen flex flex-col lg:h-screen lg:overflow-hidden">
 
   <!-- Top Editorial Header -->
   <header class="bg-white/90 backdrop-blur-md border-b border-stone-200/80 sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
@@ -110,6 +110,10 @@
           <button id="btnVariantPack" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
             <div class="text-xs font-semibold text-charcoal">All sizes pack (.zip)</div>
             <div class="text-[11px] text-warmGray leading-snug">9:16 reel, 4:5 post and 1:1 square PNGs of this design.</div>
+          </button>
+          <button id="btnCountdownSeries" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
+            <div class="text-xs font-semibold text-charcoal">Countdown series (.zip)</div>
+            <div class="text-[11px] text-warmGray leading-snug">One image per day until the wedding, each with its own number. Post a new one daily.</div>
           </button>
           <p class="px-3 pt-2 mt-1 pb-1 border-t border-stone-100 text-[11px] font-bold uppercase tracking-wider text-warmGray">Video</p>
           <button id="btnVideoReel" type="button" role="menuitem" class="w-full text-left px-3 py-2 rounded-xl hover:bg-sand transition">
@@ -244,10 +248,10 @@
   </div>
 
   <!-- Main Split Studio Workspace -->
-  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+  <main class="flex-1 flex flex-col lg:flex-row lg:overflow-hidden lg:min-h-0">
 
     <!-- LEFT / BOTTOM CONTROL DRAWER -->
-    <aside id="controlPanel" class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:h-[calc(100vh-61px)]">
+    <aside id="controlPanel" class="w-full lg:w-[460px] xl:w-[500px] bg-white border-r border-stone-200/80 flex flex-col order-2 lg:order-1 lg:min-h-0">
       <!-- Category Navigation Tabs -->
       <nav aria-label="Studio sections" class="grid grid-cols-5 border-b border-stone-200 bg-sand/50 p-1.5 gap-1 shrink-0" role="tablist">
         <button role="tab" id="tab-photos" aria-controls="panel-photos" data-tab="photos" class="tab-btn active-tab flex flex-col items-center justify-center py-2 px-1 rounded-xl text-xs font-semibold transition bg-white text-charcoal shadow-sm border border-stone-200/80">
@@ -380,6 +384,29 @@
             <div id="quotePresetsContainer" role="group" aria-labelledby="grp-presets" class="grid grid-cols-1 gap-2 max-h-44 overflow-y-auto pr-1">
               <!-- Populated via JS -->
             </div>
+          </div>
+
+          <!-- Wedding countdown: {days} in any line counts down to this date -->
+          <div class="space-y-2.5 bg-cream p-4 rounded-2xl border border-champagne/30">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-charcoal">Wedding Countdown</span>
+              <span id="countdownBadge" class="text-[11px] font-semibold text-champagne" aria-live="polite"></span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="weddingDateInput" class="block text-xs font-semibold text-warmGray mb-1">Wedding date</label>
+                <input id="weddingDateInput" type="date" class="w-full px-3 py-1.5 rounded-xl bg-white border border-stone-300 text-xs focus:border-champagne" />
+              </div>
+              <div>
+                <label for="numeralsSelect" class="block text-xs font-semibold text-warmGray mb-1">Numbers</label>
+                <select id="numeralsSelect" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 text-xs font-medium focus:border-champagne">
+                  <option value="latin">1 2 3 (English)</option>
+                  <option value="bengali">১ ২ ৩ (Bengali)</option>
+                </select>
+              </div>
+            </div>
+            <p class="text-[11px] text-warmGray leading-snug">Write <code class="px-1 rounded bg-white border border-stone-200 text-charcoal">{days}</code> in any line below and it counts down to your date by itself, every day you open or export the design.</p>
+            <button id="btnUseCountdown" type="button" class="text-xs font-semibold text-champagne hover:text-charcoal underline underline-offset-4">Use a countdown title</button>
           </div>
 
           <!-- 4-Field Multi-line Custom Quote Editor -->
@@ -671,10 +698,11 @@
     </aside>
 
     <!-- RIGHT / TOP LIVE CANVAS STAGE -->
-    <section class="flex-1 bg-sand/60 flex flex-col items-center justify-center p-4 sm:p-6 lg:p-8 order-1 lg:order-2 relative overflow-y-auto">
+    <!-- On phones the stage sticks under the header and shrinks while you edit (styles.css, initStickyStage) -->
+    <section id="stage" class="flex-1 bg-sand/60 flex flex-col items-center justify-center p-3 sm:p-6 lg:p-8 order-1 lg:order-2 relative lg:overflow-y-auto">
 
       <!-- Interactive Hint Pill -->
-      <div class="mb-3 flex items-center gap-2 text-[11px] text-warmGray bg-white/85 backdrop-blur px-3.5 py-1 rounded-full border border-stone-200/80 shadow-sm">
+      <div id="canvasHintPill" class="mb-3 flex items-center gap-2 text-[11px] text-warmGray bg-white/85 backdrop-blur px-3.5 py-1 rounded-full border border-stone-200/80 shadow-sm">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
         <span id="canvasHint">Drag a panel to reposition · Scroll over it to zoom</span>
       </div>
@@ -682,6 +710,14 @@
       <!-- Canvas Frame Wrapper -->
       <div id="canvasStageWrapper" class="relative flex items-center justify-center w-full max-w-[330px] sm:max-w-[360px] transition-all duration-300">
         <canvas id="reelCanvas" role="img" aria-label="Design preview" class="rounded-2xl canvas-shadow bg-charcoal w-full h-auto cursor-grab active:cursor-grabbing touch-none"></canvas>
+
+        <!-- Instagram Reels safe zones: preview only, never part of exports -->
+        <div id="safeZoneOverlay" class="hidden absolute inset-0 rounded-2xl overflow-hidden pointer-events-none" aria-hidden="true">
+          <div class="absolute inset-x-0 top-0 h-[13%] bg-rose-500/25 border-b border-dashed border-rose-300 flex items-end justify-center pb-1"><span class="text-[11px] font-semibold text-white drop-shadow">Reels header</span></div>
+          <div class="absolute right-0 top-[45%] h-[35%] w-[14%] bg-rose-500/25 border-l border-dashed border-rose-300 flex items-center justify-center"><span class="text-[11px] font-semibold text-white drop-shadow [writing-mode:vertical-rl]">Buttons</span></div>
+          <div class="absolute inset-x-0 bottom-0 h-[20%] bg-rose-500/25 border-t border-dashed border-rose-300 flex items-start justify-center pt-1"><span class="text-[11px] font-semibold text-white drop-shadow">Caption &amp; audio</span></div>
+          <div id="safeZoneWarning" class="hidden absolute left-1/2 -translate-x-1/2 top-[15%] px-2.5 py-1 rounded-full bg-rose-600 text-white text-[11px] font-semibold shadow">Part of the quote is under the Reels header or caption. Move it with Vertical Pos (Quotes tab)</div>
+        </div>
 
         <!-- Drag-and-drop target hint -->
         <div id="dropOverlay" class="hidden absolute inset-0 rounded-2xl border-2 border-dashed border-champagneLight bg-charcoal/55 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2 text-cream text-center px-6 pointer-events-none">
@@ -716,6 +752,10 @@
 
         <button id="btnReplay" type="button" aria-label="Replay from start" class="w-9 h-9 rounded-xl bg-sand hover:bg-stone-200 text-charcoal flex items-center justify-center shrink-0 transition" title="Replay from start">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5"/><path stroke-linecap="round" stroke-linejoin="round" d="M20.49 9A9 9 0 005.64 5.64L4 7m16 10l-1.64 1.36A9 9 0 013.51 15"/></svg>
+        </button>
+
+        <button id="btnSafeZones" type="button" aria-pressed="false" aria-label="Show Instagram safe zones" title="Show Instagram Reels safe zones (preview only)" class="w-9 h-9 rounded-xl bg-sand hover:bg-stone-200 text-charcoal flex items-center justify-center shrink-0 transition disabled:opacity-40 disabled:cursor-not-allowed">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path stroke-linecap="round" d="M6 6.5h12M6 17h12M15 10v4"/></svg>
         </button>
 
         <!-- Scrubber Timeline -->

@@ -6,12 +6,18 @@ import { FILTER_PRESETS, LAYOUT_TEMPLATES, SPARKLE_TINTS } from '../data/catalog
 import { getPhotoImage } from '../model/store.js';
 import { blurredBackdrop, gradedSource } from './assets.js';
 import { LINE_FONTS, cssFont, headlineFont } from './fonts.js';
+import { fillCountdown, localIsoDate } from '../model/countdown.js';
 import { isDarkColor } from './color.js';
 import { heartCurves } from './geometry.js';
 
 // The canvas context and design being drawn; set by drawDesign() for the duration of one call.
 let ctx = null;
 let d = null;
+let asOfDate = null; // calendar date the {days} countdown is computed for
+
+// Where the quote block landed on each canvas (fractions of its height), for the safe-zone check.
+const quoteBounds = new WeakMap();
+export const getQuoteBounds = canvas => quoteBounds.get(canvas) || null;
 
 // Seamless loop (#22). With design.motion.loop, every time-based motion completes a whole number of
 // cycles per reel, so the frame at t = duration is identical to the frame at t = 0 and an
@@ -520,10 +526,12 @@ function setTextStyle(font, sizePx, spacingPx) {
 
 export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
   const q = d.quote;
-  const eyebrow = q.eyebrow.trim();
-  const headline = q.headline.trim();
-  const coupleNames = q.coupleNames.trim();
-  const subcaption = q.subcaption.trim();
+  const countdown = { weddingDate: q.weddingDate, numerals: q.numerals, asOf: asOfDate };
+  const eyebrow = fillCountdown(q.eyebrow, countdown).trim();
+  const headline = fillCountdown(q.headline, countdown).trim();
+  const coupleNames = fillCountdown(q.coupleNames, countdown).trim();
+  const subcaption = fillCountdown(q.subcaption, countdown).trim();
+  quoteBounds.delete(ctx.canvas);
   if (!eyebrow && !headline && !coupleNames && !subcaption) return;
 
   let alpha1 = 1, alpha2 = 1, alpha3 = 1;
@@ -574,6 +582,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
 
   const anchorCenterY = h * q.posY;
   const blockTopY = anchorCenterY - totalBlockH / 2;
+  quoteBounds.set(ctx.canvas, { top: blockTopY / h, bottom: (blockTopY + totalBlockH) / h });
 
   // Quote backdrop
   const backdrop = q.backdropStyle;
@@ -701,16 +710,19 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
  * Draws `design` at `timeSec` into `target` (sized with canvasSizeFor(design.aspectRatio)).
  * poster: a still for PNG export/thumbnails (fully visible text, no Ken Burns offset).
  * fullText: the frame at timeSec exactly as it moves, but with the quote fully shown (PNG of this moment).
+ * asOf: the 'YYYY-MM-DD' day {days} counts from (default today; the countdown series sets each day).
  */
-export function drawDesign(target, design, timeSec, { poster = false, fullText = false } = {}) {
-  const outer = { ctx, d };
+export function drawDesign(target, design, timeSec, { poster = false, fullText = false, asOf = localIsoDate() } = {}) {
+  const outer = { ctx, d, asOfDate };
   ctx = target.getContext('2d');
   d = design;
+  asOfDate = asOf;
   try {
     drawFrame(target.width, target.height, timeSec, poster, fullText);
   } finally {
     ctx = outer.ctx;
     d = outer.d;
+    asOfDate = outer.asOfDate;
   }
 }
 

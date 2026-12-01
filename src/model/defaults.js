@@ -15,8 +15,8 @@ export function createDefaultDoc(p = DEFAULT_PREFS) {
     frameColor: '#1C1917',
     photos: SAMPLE_PHOTO_NAMES.map((name, i) => ({ assetId: `sample-${i}`, name, scale: 1.0, panX: 0, panY: 0 })),
     quote: {
-      eyebrow: '10 DAYS TO FOREVER',
-      headline: 'Just 10 Days until “I do”',
+      eyebrow: '{days} DAYS TO FOREVER',
+      headline: 'Just {days} Days until “I do”',
       coupleNames: 'Aarav & Diya',
       subcaption: 'Counting every heartbeat till we say I do • Dec 2026',
       fontFamily: p.fontFamily,
@@ -24,7 +24,7 @@ export function createDefaultDoc(p = DEFAULT_PREFS) {
       color: p.textColor,
       sizeScale: 1.0,
       letterSpacing: 1,
-      posY: 0.14,
+      posY: 0.2, // clear of the Instagram Reels header (top ~13%)
       glow: 0.75,
       weddingDate: '',   // 'YYYY-MM-DD' or ''; drives {days} in any text line (schema v3)
       numerals: 'latin'  // 'latin' | 'bengali' digits for {days} (schema v3)
@@ -63,7 +63,8 @@ export const DEFAULT_PREFS = Object.freeze({
   filterId: 'golden-hour',
   lastTab: 'photos',
   quoteCategory: 'All',
-  autosave: true
+  autosave: true,
+  showSafeZones: false
 });
 
 // Preferences that follow the design: when the doc field changes (by the user, a preset or
@@ -89,7 +90,8 @@ export function allowedPrefValues() {
     filterId: FILTER_PRESETS.map(f => f.id),
     lastTab: OPTIONS.tabs,
     quoteCategory: OPTIONS.quoteCategories,
-    autosave: [true, false]
+    autosave: [true, false],
+    showSafeZones: [true, false]
   };
 }
 

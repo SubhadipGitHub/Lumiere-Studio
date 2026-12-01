@@ -4,6 +4,7 @@ import { SLIDER_BINDINGS, TEXT_FIELDS } from '../model/sliders.js';
 import { addPhotoAsset, commitDoc, doc, photoAssets, session } from '../model/store.js';
 import { canvas, syncTimelineUI } from '../render/stage.js';
 import { layoutThumbnailSvg } from '../render/thumbnail.js';
+import { daysUntil, fillCountdown, localIsoDate, toNumerals } from '../model/countdown.js';
 import { showToast } from './app.js';
 
 // --- 9. UI: RENDERED FROM STATE ---
@@ -54,6 +55,13 @@ export function syncFormFromState() {
   setControlValue(document.getElementById('textBackdropSelect'), doc.quote.backdropStyle);
   setControlValue(document.getElementById('textFadeToggle'), doc.motion.textFade);
   setControlValue(document.getElementById('loopToggle'), doc.motion.loop);
+  setControlValue(document.getElementById('weddingDateInput'), doc.quote.weddingDate);
+  setControlValue(document.getElementById('numeralsSelect'), doc.quote.numerals);
+  const q = doc.quote;
+  const left = q.weddingDate ? daysUntil(q.weddingDate, localIsoDate()) : null;
+  document.getElementById('countdownBadge').textContent = left === null
+    ? 'Set a date to start'
+    : left === 0 ? 'It’s the day! ❤' : `${toNumerals(left, q.numerals)} day${left === 1 ? '' : 's'} to go`;
   // A seamless loop keeps the quote on screen, so the fade-in setting has no effect then.
   document.getElementById('textFadeToggle').disabled = doc.motion.loop;
   SLIDER_BINDINGS.forEach(binding => {
@@ -98,7 +106,8 @@ export function describeDesign(d) {
   const layout = LAYOUT_TEMPLATES.find(t => t.id === d.layoutId);
   const photos = d.photos.slice(0, layout ? layout.slotsCount : 1);
   const uploaded = photos.filter(p => !p.assetId.startsWith('sample-')).length;
-  const words = [d.quote.eyebrow, d.quote.headline, d.quote.coupleNames, d.quote.subcaption].map(s => s.trim()).filter(Boolean).join(' · ');
+  const words = [d.quote.eyebrow, d.quote.headline, d.quote.coupleNames, d.quote.subcaption]
+    .map(s => fillCountdown(s, d.quote).trim()).filter(Boolean).join(' · ');
   return `Design preview, ${d.aspectRatio}: ${layout ? layout.name : 'collage'} with ${photos.length} photo panel${photos.length === 1 ? '' : 's'} (${uploaded} uploaded)${words ? `. Text: ${words}` : ''}.`;
 }
 
@@ -324,11 +333,11 @@ export function renderQuotePresetsUI() {
     btn.className = 'p-2.5 rounded-xl bg-cream hover:bg-sand border border-stone-200/80 text-left transition group';
     btn.innerHTML = `
       <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] uppercase tracking-widest font-bold text-champagne">${escapeHtml(preset.eyebrow)}</span>
+        <span class="text-[11px] uppercase tracking-widest font-bold text-champagne">${escapeHtml(fillCountdown(preset.eyebrow, doc.quote))}</span>
         <span class="text-[11px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full bg-white text-warmGray border border-stone-200 shrink-0">${escapeHtml(preset.category)}</span>
       </div>
-      <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${escapeHtml(preset.headline)}</div>
-      <div class="text-[11px] text-warmGray truncate mt-0.5">${escapeHtml(preset.names)} • ${escapeHtml(preset.subcaption)}</div>
+      <div class="font-serif italic font-semibold text-sm text-charcoal group-hover:text-champagne mt-0.5 whitespace-pre-line">${escapeHtml(fillCountdown(preset.headline, doc.quote))}</div>
+      <div class="text-[11px] text-warmGray truncate mt-0.5">${escapeHtml(preset.names)} • ${escapeHtml(fillCountdown(preset.subcaption, doc.quote))}</div>
     `;
     btn.addEventListener('click', () => applyQuotePreset(preset));
     container.appendChild(btn);

@@ -939,6 +939,98 @@ const server = http.createServer((req, res) => {
     check('pick-from-preview samples the clicked colour (and does not start a drag)', colours.armed.session === 'frame' && colours.armed.pressed === 'true' && /pick the frame colour/.test(colours.armed.hint) && nearGreen && colours.picked.done && colours.picked.panUnchanged && colours.roundTrip, JSON.stringify(colours));
     await evaluate(`resetDesign()`);
 
+    // ---------- Phase 5: wedding countdown, countdown series, safe zones ----------
+    const countdown = await evaluate(`(() => {
+      resetDesign();
+      const iso = n => addDays(localIsoDate(), n);
+      const date = document.getElementById('weddingDateInput');
+      date.value = iso(12);
+      date.dispatchEvent(new Event('change', { bubbles: true }));
+      const latin = { label: canvas.getAttribute('aria-label'), badge: document.getElementById('countdownBadge').textContent, preset: document.querySelector('#quotePresetsContainer button').textContent.replace(/\\s+/g, ' ') };
+      const numerals = document.getElementById('numeralsSelect');
+      numerals.value = 'bengali';
+      numerals.dispatchEvent(new Event('change', { bubbles: true }));
+      document.getElementById('btnUseCountdown').click();
+      const bengali = { eyebrow: doc.quote.eyebrow, label: canvas.getAttribute('aria-label'), badge: document.getElementById('countdownBadge').textContent };
+      undo(); undo();
+      date.value = iso(1);
+      date.dispatchEvent(new Event('change', { bubbles: true }));
+      const oneDay = canvas.getAttribute('aria-label');
+      return { latin, bengali, oneDay };
+    })()`);
+    check('countdown: {days} counts down to the wedding date everywhere (preview, badge, presets)',
+      /12 DAYS TO FOREVER/.test(countdown.latin.label) && countdown.latin.badge === '12 days to go' && /12 DAYS TO FOREVER/.test(countdown.latin.preset), JSON.stringify(countdown.latin));
+    check('countdown: Bengali digits and title; singular "1 DAY"',
+      countdown.bengali.eyebrow === 'বিয়ের আর {days} দিন' && /বিয়ের আর ১২ দিন/.test(countdown.bengali.label) && countdown.bengali.badge === '১২ days to go' && /1 DAY TO FOREVER/.test(countdown.oneDay) && /Just 1 Day until/.test(countdown.oneDay),
+      JSON.stringify({ bengali: countdown.bengali, oneDay: countdown.oneDay }));
+
+    const series = await evaluate(`(async () => {
+      const date = document.getElementById('weddingDateInput');
+      date.value = addDays(localIsoDate(), 5);
+      date.dispatchEvent(new Event('change', { bubbles: true }));
+      let got = null;
+      setDownloadHook((blob, name) => { got = { blob, name }; });
+      await exportCountdownSeries();
+      setDownloadHook(null);
+      const zip = readZip(await got.blob.arrayBuffer());
+      const first = await createImageBitmap(new Blob([await zip.read(zip.names[0])], { type: 'image/jpeg' }));
+      const last = await createImageBitmap(new Blob([await zip.read(zip.names[zip.names.length - 1])], { type: 'image/jpeg' }));
+      const pixels = bmp => { const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const g = c.getContext('2d'); g.drawImage(bmp, 0, 0); return g.getImageData(0, Math.round(bmp.height * 0.15), bmp.width, Math.round(bmp.height * 0.1)).data; };
+      const a = pixels(first), b = pixels(last);
+      let diff = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) > 40) diff++;
+      // No date: a clear message instead of a download
+      date.value = ''; date.dispatchEvent(new Event('change', { bubbles: true }));
+      let noDate = false; setDownloadHook(() => { noDate = true; });
+      await exportCountdownSeries(); setDownloadHook(null);
+      return { name: got.name, files: zip.names, size: first.width + 'x' + first.height, titleDiffers: diff > 200, noDateDownloaded: noDate, toast: document.getElementById('toastMessage').textContent };
+    })()`);
+    check('countdown series: one JPEG per day (5 → 1), each with its own number; needs a date',
+      /-countdown-series\.zip$/.test(series.name) && series.files.length === 5 && /-05-days-to-go\.jpg$/.test(series.files[0]) && /-01-days-to-go\.jpg$/.test(series.files[4])
+      && series.size === '1080x1920' && series.titleDiffers && !series.noDateDownloaded && /wedding date/.test(series.toast), JSON.stringify(series));
+
+    const safe = await evaluate(`(() => {
+      const overlay = document.getElementById('safeZoneOverlay');
+      const btn = document.getElementById('btnSafeZones');
+      commitDoc(d => { d.aspectRatio = '9:16'; d.quote.posY = 0.2; });
+      btn.click();
+      renderFrame();
+      const shownReel = !overlay.classList.contains('hidden') && btn.getAttribute('aria-pressed') === 'true';
+      const clearAtDefault = document.getElementById('safeZoneWarning').classList.contains('hidden');
+      commitDoc(d => { d.quote.posY = 0.08; });
+      renderFrame();
+      const warnsWhenCovered = !document.getElementById('safeZoneWarning').classList.contains('hidden');
+      commitDoc(d => { d.aspectRatio = '1:1'; });
+      const hiddenForSquare = overlay.classList.contains('hidden') && btn.disabled;
+      undo(); undo();
+      const backOnReel = !overlay.classList.contains('hidden');
+      btn.click();
+      const pngUnaffected = renderToCanvas(doc, 0, { poster: true }).width === 1080; // overlay is DOM-only
+      return { shownReel, clearAtDefault, warnsWhenCovered, hiddenForSquare, backOnReel, off: overlay.classList.contains('hidden'), pref: prefs.showSafeZones, pngUnaffected };
+    })()`);
+    check('safe-zone overlay: Reels only, warns when the quote is covered, remembered as a preference',
+      safe.shownReel && safe.clearAtDefault && safe.warnsWhenCovered && safe.hiddenForSquare && safe.backOnReel && safe.off && safe.pref === false && safe.pngUnaffected, JSON.stringify(safe));
+    await evaluate(`resetDesign()`);
+
+    // ---------- Phase 5: sticky, shrinking preview on phones ----------
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
+    await load();
+    const sticky = await evaluate(`(async () => {
+      const stage = document.getElementById('stage');
+      const headerH = document.querySelector('header').offsetHeight;
+      const before = { top: Math.round(stage.getBoundingClientRect().top), canvasH: Math.round(canvas.getBoundingClientRect().height) };
+      window.scrollTo(0, 900);
+      await new Promise(r => setTimeout(r, 400));
+      const after = { top: Math.round(stage.getBoundingClientRect().top), canvasH: Math.round(canvas.getBoundingClientRect().height), compact: stage.classList.contains('stage-compact') };
+      const tab = document.getElementById('tab-quotes').getBoundingClientRect();
+      window.scrollTo(0, 0);
+      await new Promise(r => setTimeout(r, 400));
+      return { headerH, before, after, expanded: !stage.classList.contains('stage-compact'), overflowX: document.documentElement.scrollWidth > innerWidth };
+    })()`);
+    await send('Emulation.clearDeviceMetricsOverride');
+    await load();
+    check('phones: preview sticks under the header and shrinks while editing',
+      sticky.after.top === sticky.headerH && sticky.after.compact && sticky.after.canvasH < sticky.before.canvasH * 0.7 && sticky.expanded && !sticky.overflowX, JSON.stringify(sticky));
+
     // ---------- Phase 5: reduced motion + input hints ----------
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await load();

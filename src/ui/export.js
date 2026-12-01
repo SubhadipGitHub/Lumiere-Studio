@@ -4,6 +4,7 @@ import { pct } from '../model/sliders.js';
 import { doc, session } from '../model/store.js';
 import { canvas, renderToCanvas, syncTimelineUI } from '../render/stage.js';
 import { closeMenus, showToast, updateHistoryButtons, updatePlayPauseIcons } from './app.js';
+import { addDays, daysUntil, hasCountdown, localIsoDate } from '../model/countdown.js';
 import { ReorderedFramesError, VIDEO_PRESETS, encodeDesignVideo, outputSize, pickH264Config } from '../video/encoder.js';
 
 // --- 11. VIDEO RECORDING & SNAPSHOT EXPORT ---
@@ -104,6 +105,45 @@ export async function exportEditableHtml() {
   } catch (err) {
     console.warn('Editable copy export failed', err);
     showToast('Couldn’t create the editable copy in this browser.', 'error');
+  }
+}
+
+// Countdown series: one JPEG per day from today down to "1 day to go", each rendered as of that day
+// (JPEG keeps a month of images around 20 MB instead of ~100 MB of PNGs).
+export const MAX_SERIES_DAYS = 30;
+
+export async function exportCountdownSeries() {
+  if (session.playback.isRecording) return;
+  const q = doc.quote;
+  if (!q.weddingDate) {
+    showToast('Set your wedding date in the Quotes tab first.', 'error');
+    return;
+  }
+  if (![q.eyebrow, q.headline, q.coupleNames, q.subcaption].some(hasCountdown)) {
+    showToast('Add {days} to a line of your quote, so each image shows its own number.', 'error');
+    return;
+  }
+  const remaining = daysUntil(q.weddingDate, localIsoDate());
+  if (remaining === 0) {
+    showToast('The wedding date is today or has passed, so there is nothing left to count down.', 'error');
+    return;
+  }
+  const count = Math.min(remaining, MAX_SERIES_DAYS);
+  const design = JSON.parse(JSON.stringify(doc));
+  const slug = fileSlug();
+  showToast(`Creating ${count} countdown image${count === 1 ? '' : 's'}…`);
+  try {
+    const files = [];
+    for (let k = count; k >= 1; k--) {
+      const day = renderToCanvas(design, 0, { poster: true, asOf: addDays(q.weddingDate, -k) });
+      const blob = await new Promise(resolve => day.toBlob(resolve, 'image/jpeg', 0.92));
+      files.push({ name: `${slug}-${String(k).padStart(2, '0')}-days-to-go.jpg`, data: new Uint8Array(await blob.arrayBuffer()) });
+    }
+    downloadBlob(createZip(files), `${slug}-countdown-series.zip`);
+    showToast(`Saved ${count} countdown image${count === 1 ? '' : 's'}, one per day until the wedding.`);
+  } catch (err) {
+    console.warn('Countdown series failed', err);
+    showToast('Couldn’t create the countdown series in this browser.', 'error');
   }
 }
 

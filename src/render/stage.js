@@ -2,6 +2,7 @@
 // use renderToCanvas() instead, so they never disturb (or get disturbed by) the preview.
 import { doc, session } from '../model/store.js';
 import { stopVideoRecording } from '../ui/export.js';
+import { updateSafeZoneWarning } from '../ui/app.js';
 import { canvasSizeFor, drawDesign } from './renderer.js';
 
 export const canvas = document.getElementById('reelCanvas');
@@ -24,6 +25,7 @@ export function updateCanvasResolution() {
 // Draws the current design into the live canvas at the playhead. opts.poster: see drawDesign.
 export function renderFrame(opts = {}) {
   drawDesign(canvas, doc, session.playback.elapsed, opts);
+  updateSafeZoneWarning();
 }
 
 // A fresh full-resolution canvas with `design` drawn at `timeSec`.

@@ -160,8 +160,8 @@ export const LAYOUT_TEMPLATES = [
 export const QUOTE_PRESETS = [
   {
     category: 'Countdown',
-    eyebrow: '10 DAYS TO FOREVER',
-    headline: 'Just 10 Days until “I do”',
+    eyebrow: '{days} DAYS TO FOREVER',
+    headline: 'Just {days} Days until “I do”',
     names: 'Aarav & Diya',
     subcaption: 'Counting every heartbeat till we say I do • Dec 2026'
   },
@@ -170,7 +170,7 @@ export const QUOTE_PRESETS = [
     eyebrow: 'SAVE THE DATE',
     headline: 'From “Yes” to “Always” — Almost There',
     names: 'Rohan & Meera',
-    subcaption: '7 Days Until Our Forever Begins'
+    subcaption: '{days} Days Until Our Forever Begins'
   },
   {
     category: 'Poetic',
