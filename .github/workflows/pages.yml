@@ -1,9 +1,10 @@
 name: CI & Deploy
 
-# test: unit tests -> production build -> headless-Chrome smoke test of the build (every push/PR).
-# deploy: only from main, only after `test` passes. The github-pages environment rejects other refs.
-# Release flow: tag on main, `git push --follow-tags`; the site build picks up every v* tag
-# for the /releases/ snapshots (scripts/build-site.sh).
+# test:  unit tests -> production build -> headless-Chrome smoke test of the build (every push/PR).
+# site:  main only, after `test`: build dist/ + every v* release snapshot and upload the Pages artifact.
+# deploy: publish that artifact. Kept in its own job (as in GitHub's Pages template) so the
+#         artifact is listed reliably; deploying in the uploading job raced the artifact API.
+# Release flow: tag on main, `git push --follow-tags` (scripts/build-site.sh picks up every v* tag).
 on:
   push:
     branches: [main]
@@ -17,9 +18,9 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -37,12 +38,37 @@ jobs:
         env:
           CI: 'true'
 
-  deploy:
+  site:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all tags, for the /releases/ snapshots
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run build
+
+      - uses: actions/configure-pages@v6
+
+      - name: Assemble site (current + every release)
+        run: bash scripts/build-site.sh _site
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: site
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
       pages: write
       id-token: write
     # One deployment at a time; don't cancel an in-flight production deploy.
@@ -53,27 +79,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # all tags, for the /releases/ snapshots
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - run: npm ci --no-audit --no-fund
-
-      - run: npm run build
-
-      - uses: actions/configure-pages@v5
-
-      - name: Assemble site (current + every release)
-        run: bash scripts/build-site.sh _site
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
