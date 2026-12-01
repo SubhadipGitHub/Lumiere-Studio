@@ -100,13 +100,15 @@ Tick boxes as items ship and note the release tag beside each phase.
 ---
 
 ## Phase 5: Design & UX upgrade (target `v0.6.0`)
-- [ ] SVG layout thumbnails generated from `getRects`
-- [ ] Mobile: sticky shrinking preview or bottom-sheet controls, pinch-to-zoom, touch-aware hints (#23)
-- [ ] Instagram safe-zone overlay (preview-only)
-- [ ] Wedding-date field → auto countdown text (Bengali numerals option) + "countdown series" batch export
-- [ ] Unified selected-state token. 12 px minimum UI label size. Custom colour picker + pick-from-photo
-- [ ] Hit-testing that respects rotation and shapes (#17). Wheel only blocks scroll over a slot (#18)
-- [ ] Respect `prefers-reduced-motion` in the preview
+- [x] SVG layout thumbnails generated from `getRects` (`render/thumbnail.js`), redrawn on aspect change
+- [x] Mobile: sticky shrinking preview, pinch-to-zoom (Pointer Events), touch-aware hints (#23). *Sticky preview chosen over a bottom sheet: no new interaction model, and every control stays reachable*
+- [x] Instagram safe-zone overlay (preview-only, 9:16), with a warning chip when the quote is covered. *No auto-snap of the text: the chip points to Vertical Pos, and the default quote moved to posY 0.2*
+- [x] Wedding-date field → `{days}` token in any quote line (Bengali numerals option) + "countdown series" batch export (JPEG zip, ≤30 days). Schema v3
+- [x] Unified selected-state token (`option` / `swatch` in `SELECT_STYLES`; tabs and filter pills keep their own). 12 px for buttons and labels, 11 px floor for hints (smoke-audited). Custom colour picker + pick-from-preview. *Pick samples the live preview (5×5 average) instead of the EyeDropper API, which Safari and Firefox lack*
+- [x] Hit-testing that respects rotation and shapes (#17, `render/geometry.js`). Wheel only blocks scroll over a slot (#18)
+- [x] Respect `prefers-reduced-motion` in the preview (starts paused, transitions off)
+
+**Done when:** the studio works one-handed on a phone and the countdown reel is one click. ✅ Verified in the smoke test at 1366 px and 375 px (85 checks).
 
 ---
 
@@ -114,6 +116,7 @@ Tick boxes as items ship and note the release tag beside each phase.
 - [ ] Music track (upload, trim, fade) muxed into the MP4
 - [ ] Story mode: multi-scene sequences with transitions
 - [ ] Per-slot rotate/flip/swap, per-slot grade override, on-device face-aware auto-framing
+- [ ] Quote text: alignment, per-line size ratio, auto-fit to width (review §4 "Text")
 - [ ] Bengali UI localisation. Devanagari font support
 - [ ] Template packs (alpona borders, shola/topor motifs as SVG overlays)
 - [ ] PWA: manifest + service worker, installable, fully offline

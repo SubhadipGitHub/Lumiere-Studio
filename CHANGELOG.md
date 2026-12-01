@@ -14,6 +14,38 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.3.x | Phase 2: editable downloads + autosave |
 | 0.4.x | Phase 3: build, modules, render pipeline, accessibility |
 | 0.5.x | Phase 4: frame-exact MP4 export, seamless loop |
+| 0.6.x | Phase 5: design & UX upgrade |
+
+## [0.6.0] - 2026-12-01
+
+A friendlier studio on phones and desktops, plus a wedding countdown (roadmap Phase 5).
+
+### Added
+- **Wedding countdown.** Set your wedding date in the Quotes tab and write `{days}` in any line of the
+  quote: it shows the days left, updated every day you open or export the design. Choose English or
+  Bengali numbers (১ ২ ৩). *Use a countdown title* adds one in a click, and one day left reads "1 Day".
+- **Countdown series** (Save menu): one image per day from today until the wedding (up to 30), each with
+  its own number, in one .zip. Post a new one every day.
+- **Instagram safe zones** (button under the 9:16 preview): shows where the Reels header, buttons and
+  caption cover the video, and warns if your quote sits underneath. Preview only, never in exports.
+- **Pinch to zoom** a photo with two fingers on phones and tablets, and drag to reposition it.
+- **Your own colours**: a custom colour for the frame and the text, or pick one straight from your photo
+  on the preview.
+- **Layout thumbnails** drawn from the real layout geometry, in the current aspect ratio.
+
+### Changed
+- **Phones**: the preview stays pinned under the header and shrinks while you scroll through the
+  controls, so you see every change. Hints say "tap" and "pinch" on touch screens.
+- Dragging and zooming follow each photo's real shape (rotated polaroids, arches, circles, the heart),
+  and the mouse wheel only zooms over a photo: elsewhere it scrolls the page as normal.
+- One consistent look for selected options, and larger text: nothing below 11 px, buttons and labels at 12 px.
+- The preview respects your system's *reduce motion* setting (it starts paused, without transitions).
+- The default quote sits a little lower (clear of the Reels header).
+- Project files now use schema version 3 (wedding date, numbers, custom colours). Older projects open
+  unchanged.
+
+### Fixed
+- On desktop the control panel now fills the window height exactly (it left a gap and the page scrolled).
 
 ## [0.5.0] - 2026-12-01
 
@@ -149,6 +181,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.6.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.1...v0.3.0

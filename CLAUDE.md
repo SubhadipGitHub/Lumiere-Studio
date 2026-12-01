@@ -7,7 +7,7 @@ backend, and photos never leave the device.
 
 Live: https://subhadipgithub.github.io/Lumiere-Studio/ · Repo: https://github.com/SubhadipGitHub/Lumiere-Studio (public, `origin`).
 Review and plan: [docs/REVIEW.md](docs/REVIEW.md), [docs/ROADMAP.md](docs/ROADMAP.md). Read them before feature work, and tick
-roadmap boxes as items ship. Phases 0–4 are done (v0.5.0). Next is Phase 5: design & UX upgrade.
+roadmap boxes as items ship. Phases 0–5 are done (v0.6.0). Next is Phase 6: growth features.
 
 ## Owner's goals (all delivered; keep them working)
 GitHub Pages hosting · a version per roadmap stage · editable downloads (project file + editable HTML copy) ·
@@ -35,39 +35,52 @@ src/
   core/  config.js (APP_VERSION from package.json, URLs) · util.js (ids, mulberry32, escapeHtml, slugify, relativeTime)
   data/  catalog.js (LAYOUT_TEMPLATES, QUOTE_PRESETS, SPARKLE_TINTS, FILTER_PRESETS, OPTIONS allow-lists)
   model/ defaults.js (default doc, prefs schema/validation) · schema.js (sanitizeDoc/migrateDoc) ·
-         sliders.js (SLIDER_BINDINGS with min/max, TEXT_FIELDS) · store.js (doc/session/prefs, assets, commitDoc, undo)
+         sliders.js (SLIDER_BINDINGS with min/max, TEXT_FIELDS) · countdown.js ({days} token, daysUntil, Bengali numerals) ·
+         store.js (doc/session/prefs, assets, commitDoc, undo)
   io/    zip.js · errors.js (ProjectError) · project.js (.lumiere, editable copy, import) · autosave.js (IndexedDB, restore)
   render/ renderer.js (drawDesign: pure core) · stage.js (live canvas, loop, renderToCanvas) ·
-          assets.js (downscaled + graded photo cache, blur backdrop) · grade.js (colour matrices) · fonts.js (font config)
+          assets.js (downscaled + graded photo cache, blur backdrop) · grade.js (colour matrices) · fonts.js (font config) ·
+          geometry.js (panel shapes, rotation-aware hit-testing) · sizes.js (canvasSizeFor) · thumbnail.js (layout SVGs) ·
+          color.js (hex parsing, luminance)
   video/ mp4.js (pure H.264 MP4 muxer + box reader) · encoder.js (offline WebCodecs encode, presets)
-  ui/    controls.js (UI-from-state, slot cards, photo loading, pickers) · interaction.js (canvas drag/wheel) ·
-         export.js (PNG, frame PNG, size pack, project, editable copy, exportVideo + recorder fallback) ·
-         app.js (toast, menus, settings, dialogs, bindAllEvents)
+  ui/    controls.js (UI-from-state, slot cards, photo loading, pickers) · interaction.js (Pointer Events drag/pinch, wheel) ·
+         export.js (PNG, frame PNG, size pack, countdown series, project, editable copy, exportVideo + recorder fallback) ·
+         app.js (toast, menus, settings, dialogs, colour pick, safe zones, sticky mobile stage, bindAllEvents)
 public/  favicon.svg og-image.png          # copied into dist/
 scripts/build-site.sh    # _site/ = dist/ + /releases/<tag>/ for every v* tag (Vite-era tags built in a git worktree)
 tests/unit/*.test.js     # Vitest
 tests/smoke-test.cjs     # end-to-end in real Chrome (CommonJS: package.json is "type": "module")
 ```
-Pure modules (`core/`, `data/`, `model/defaults|schema|sliders`, `io/zip|errors`, `render/grade|fonts`, `video/mp4`) must never touch the
+Pure modules (`core/`, `data/`, `model/defaults|schema|sliders|countdown`, `io/zip|errors`,
+`render/grade|fonts|geometry|sizes|thumbnail|color`, `video/mp4`) must never touch the
 DOM or storage: they are unit-tested in Node. Put DOM work in `ui/`, `render/stage|assets|renderer`, or `io/project|autosave`.
 
 ## State model (read before touching the code)
 - **`doc`** (store.js): the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects,
   motion, `seed`. `photoAssets` maps `assetId → { img, blob, url }`, where `blob` is the **original file** (exported byte for byte).
-  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4`. Schema v2 added `motion.loop`.
-- **`session`**: never saved or undone: `activeTab`, `quoteCategory`, `projectId`, `fontBeforeBengaliPreset`, `ready`, `playback{…}`.
+  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4`. Schema v2 added `motion.loop`; v3 added `quote.weddingDate`
+  (`YYYY-MM-DD` or ''), `quote.numerals` (`latin`|`bengali`) and custom `#rrggbb` frame/text colours.
+- **`session`**: never saved or undone: `activeTab`, `quoteCategory`, `projectId`, `fontBeforeBengaliPreset`, `pickingColor`,
+  `offlineExport`, `ready`, `playback{…}`.
 - **`prefs`**: `localStorage['lumiere:prefs'] = {schemaVersion, prefs}`, validated per field against `OPTIONS`.
   `DOC_TRACKED_PREFS` follow doc fields. `prefs.autosave` gates IndexedDB autosave.
 
 **The one rule:** change the design only with `commitDoc(d => { … }, { key, coalesceMs })`. It records undo history (typing
 merges within 1 s; drags and sliders pass `coalesceMs: Infinity` and call `endCoalescing()` on release), updates tracked prefs,
 prunes assets, re-syncs the UI and schedules autosave. Handlers never toggle classes or write control values themselves;
-`syncUIFromState()` does that, using `SELECT_STYLES`.
+`syncUIFromState()` does that, using `SELECT_STYLES`. Choice buttons use the one `option` style (charcoal border + ring-1 +
+cream fill) and colour swatches the `swatch` ring; tabs and filter pills keep their own. Type scale: buttons and labels
+`text-xs` (12 px), hints at least 11 px (the smoke test audits both).
 Add sliders to `SLIDER_BINDINGS` (with `min`/`max` matching the HTML) and choice values to `OPTIONS`. The smoke test fails if the
 HTML and those lists drift apart.
 
 ## Rendering
-- `drawDesign(target, design, timeSec, {poster})` is pure: no globals except decoded photos and its caches. Use
+- **Countdown:** `{days}` in any quote line is filled by `fillCountdown` at draw time from `quote.weddingDate`, as of today
+  (or the `asOf` draw option, used by the countdown series). Never write the number into the doc.
+- **Hit-testing** goes through `render/geometry.js` (`panelAt`), which shares `heartCurves` with the renderer: change a panel shape
+  in one place and both follow. Wheel/drag/pinch only act over a panel.
+- **Safe zones** (9:16 only) and the colour-pick sampling are preview-only DOM/live-canvas features; never draw them into exports.
+- `drawDesign(target, design, timeSec, {poster, fullText, asOf})` is pure: no globals except decoded photos and its caches. Use
   `renderToCanvas(design, t, opts)` for anything offscreen (exports, thumbnails); never draw exports into the live canvas.
 - Photos are drawn from `gradedSource(img, css)` (downscaled to `MAX_SOURCE_SIDE` = 2400, grade baked once per filter); the matte
   uses `blurredBackdrop(img, w, h)`. **Never apply `ctx.filter` per frame.** Without `ctx.filter` support, `grade.js` matrices are used.
@@ -108,6 +121,8 @@ HTML and those lists drift apart.
 - Placeholder/preset names must be fictional. The only real names are the owner-requested About credits:
   *Conceptualized by Sneha Khasnabis*, *Supported by Subhadip Dutta*, *Built with LOVE*. Keep them as written.
 - Check UI changes at 375 px wide and all 3 aspect ratios, with the Bengali presets.
+- Layout: below 1024 px the `#stage` is sticky under the header and gets `.stage-compact` on scroll (`initStickyStage`,
+  phones only: never set `top` on desktop). From `lg` the body is viewport-high and the aside and stage scroll on their own.
 
 ## Versions & releases (one minor version per roadmap stage)
 0.1.x Phase 0 · 0.2.x Phase 1 (+0.2.1 About) · 0.3.x Phase 2 · 0.4.x Phase 3 · 0.5.x Phase 4 · 0.6.x Phase 5 …

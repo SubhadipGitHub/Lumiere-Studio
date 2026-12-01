@@ -6,7 +6,10 @@
 > (object URLs, no base64 copies); downscaling and pre-baked filters remain in Phase 3.
 > Phase 3 (v0.4.0) fixed #4, #8, #11, #12, #14, #15, #20 and the §4 accessibility gaps, and delivered the §5 target
 > architecture (build, modules, pure renderer, CI). Phase 4 (v0.5.0) fixed #2 (frame-exact WebCodecs MP4) and #22 (seamless loop).
-> Still open: #17, #18, #23 and the §4 design items (Phase 5).
+> Phase 5 (v0.6.0) fixed #17 (shape/rotation-aware hit-testing), #18 (wheel only over a slot), #23 (sticky mobile preview, pinch,
+> touch hints) and the §4 design items (layout thumbnails, one selected state, type scale, custom colours, safe zones,
+> countdown, reduced motion). Text snapping to safe positions was replaced by a warning chip.
+> Still open: the §4 "Text" row (alignment, per-line size, auto-fit), now in Phase 6.
 > Line numbers below refer to the original file (the baseline commit), not the current `index.html`.
 
 **Reviewed:** 2026-12-01 · **Subject:** `source_code/Lumiere Pre-Wedding Reel Studio.html` (2,316 lines, single file)
