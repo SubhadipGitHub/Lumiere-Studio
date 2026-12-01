@@ -788,8 +788,10 @@ const server = http.createServer((req, res) => {
       let got = null;
       setDownloadHook((blob, name) => { got = { blob, name }; });
       document.getElementById('btnSnapshotFrame').click();
-      await new Promise(r => setTimeout(r, 800));
+      // Wait for the download itself (PNG encoding is slow on CI runners), up to 15 s.
+      for (let i = 0; i < 150 && !got; i++) await new Promise(r => setTimeout(r, 100));
       setDownloadHook(null);
+      if (!got) return { name: null, differsFromPoster: false, error: 'no PNG within 15 s' };
       const bmp = await createImageBitmap(got.blob);
       const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; c.getContext('2d').drawImage(bmp, 0, 0);
       const poster = renderToCanvas(doc, 4, { poster: true });
