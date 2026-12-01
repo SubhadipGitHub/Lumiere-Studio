@@ -7,7 +7,7 @@ backend, and photos never leave the device.
 
 Live: https://subhadipgithub.github.io/Lumiere-Studio/ · Repo: https://github.com/SubhadipGitHub/Lumiere-Studio (public, `origin`).
 Review and plan: [docs/REVIEW.md](docs/REVIEW.md), [docs/ROADMAP.md](docs/ROADMAP.md). Read them before feature work, and tick
-roadmap boxes as items ship. Phases 0–3 are done (v0.4.0). Next is Phase 4: WebCodecs MP4 export.
+roadmap boxes as items ship. Phases 0–4 are done (v0.5.0). Next is Phase 5: design & UX upgrade.
 
 ## Owner's goals (all delivered; keep them working)
 GitHub Pages hosting · a version per roadmap stage · editable downloads (project file + editable HTML copy) ·
@@ -39,20 +39,22 @@ src/
   io/    zip.js · errors.js (ProjectError) · project.js (.lumiere, editable copy, import) · autosave.js (IndexedDB, restore)
   render/ renderer.js (drawDesign: pure core) · stage.js (live canvas, loop, renderToCanvas) ·
           assets.js (downscaled + graded photo cache, blur backdrop) · grade.js (colour matrices) · fonts.js (font config)
+  video/ mp4.js (pure H.264 MP4 muxer + box reader) · encoder.js (offline WebCodecs encode, presets)
   ui/    controls.js (UI-from-state, slot cards, photo loading, pickers) · interaction.js (canvas drag/wheel) ·
-         export.js (PNG, size pack, project, editable copy, video) · app.js (toast, menus, settings, dialogs, bindAllEvents)
+         export.js (PNG, frame PNG, size pack, project, editable copy, exportVideo + recorder fallback) ·
+         app.js (toast, menus, settings, dialogs, bindAllEvents)
 public/  favicon.svg og-image.png          # copied into dist/
 scripts/build-site.sh    # _site/ = dist/ + /releases/<tag>/ for every v* tag (Vite-era tags built in a git worktree)
 tests/unit/*.test.js     # Vitest
 tests/smoke-test.cjs     # end-to-end in real Chrome (CommonJS: package.json is "type": "module")
 ```
-Pure modules (`core/`, `data/`, `model/defaults|schema|sliders`, `io/zip|errors`, `render/grade|fonts`) must never touch the
+Pure modules (`core/`, `data/`, `model/defaults|schema|sliders`, `io/zip|errors`, `render/grade|fonts`, `video/mp4`) must never touch the
 DOM or storage: they are unit-tested in Node. Put DOM work in `ui/`, `render/stage|assets|renderer`, or `io/project|autosave`.
 
 ## State model (read before touching the code)
 - **`doc`** (store.js): the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects,
   motion, `seed`. `photoAssets` maps `assetId → { img, blob, url }`, where `blob` is the **original file** (exported byte for byte).
-  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4`.
+  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4`. Schema v2 added `motion.loop`.
 - **`session`**: never saved or undone: `activeTab`, `quoteCategory`, `projectId`, `fontBeforeBengaliPreset`, `ready`, `playback{…}`.
 - **`prefs`**: `localStorage['lumiere:prefs'] = {schemaVersion, prefs}`, validated per field against `OPTIONS`.
   `DOC_TRACKED_PREFS` follow doc fields. `prefs.autosave` gates IndexedDB autosave.
@@ -71,8 +73,20 @@ HTML and those lists drift apart.
   uses `blurredBackdrop(img, w, h)`. **Never apply `ctx.filter` per frame.** Without `ctx.filter` support, `grade.js` matrices are used.
 - Fonts come from `render/fonts.js` (`headlineFont`, `LINE_FONTS`). Only use loaded faces; keep the Bengali fallback in every stack.
 - No `Math.random()` in rendering: sparkles and grain come from `doc.seed`, so the same doc and time give the same frame.
-- Video export is real-time (MediaRecorder on the live canvas). While recording, `setExportLock` makes controls inert and
-  `commitDoc`/undo refuse. **Do not clamp `dt` while recording.**
+- **Seamless loop** (`doc.motion.loop`): every time-based term must go through `loopRate(omega, min)` or
+  `loopTravel(v, t, phase)` in renderer.js, or the loop gets a jump. The smoke test checks that frame T equals frame 0.
+
+## Video export
+- `exportVideo(preset)` (ui/export.js): locks the UI immediately, then `pickH264Config`. With WebCodecs H.264 it runs
+  `encodeDesignVideo` (video/encoder.js): a doc **snapshot** drawn offline at t = i/30 → VideoEncoder → `muxH264`. That makes it
+  frame-exact, always MP4, keyframes every 2 s, retried in `realtime` latency mode if B-frames appear (the muxer can't
+  reorder). Without WebCodecs H.264 it falls back to `startVideoRecording()`: real-time MediaRecorder on the live canvas.
+  **Do not clamp `dt` while recording.**
+- During either export `session.playback.isRecording` is true (inert controls, `commitDoc`/undo refuse).
+  `session.offlineExport` also stops live preview drawing.
+- Presets: `VIDEO_PRESETS.reel` (1080p, 8 Mbps), `.small` (720p, 2.5 Mbps). Output dimensions must be even.
+- mediabunny is a **test-only** devDependency: the smoke test parses the browser's MP4 with it. Don't import it into `src/`
+  (it would add 210 KB to every editable copy).
 
 ## Persistence formats (bump `DOC_SCHEMA_VERSION` + add a `DOC_MIGRATIONS` step when `doc` changes shape)
 - Manifest: `{format:'lumiere-project', schemaVersion, appVersion, createdAt, projectId, title, doc, assets:[{id,type,path|dataUrl}]}`.
@@ -96,7 +110,7 @@ HTML and those lists drift apart.
 - Check UI changes at 375 px wide and all 3 aspect ratios, with the Bengali presets.
 
 ## Versions & releases (one minor version per roadmap stage)
-0.1.x Phase 0 · 0.2.x Phase 1 (+0.2.1 About) · 0.3.x Phase 2 · 0.4.x Phase 3 · 0.5.x Phase 4 …
+0.1.x Phase 0 · 0.2.x Phase 1 (+0.2.1 About) · 0.3.x Phase 2 · 0.4.x Phase 3 · 0.5.x Phase 4 · 0.6.x Phase 5 …
 1. Bump `"version"` in `package.json`, add a dated CHANGELOG section plus its compare link, run `npm run check`, commit.
 2. `git tag -a vX.Y.Z -m "<stage>: <summary>"` (the subject is shown on `/releases/`), then `git push --follow-tags origin main`.
 3. `gh release create vX.Y.Z --notes-file <that CHANGELOG section>`.

@@ -13,6 +13,28 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.2.x | Phase 1: state model, undo/redo, saved preferences |
 | 0.3.x | Phase 2: editable downloads + autosave |
 | 0.4.x | Phase 3: build, modules, render pipeline, accessibility |
+| 0.5.x | Phase 4: frame-exact MP4 export, seamless loop |
+
+## [0.5.0] - 2026-12-01
+
+Reliable, Instagram-ready video (roadmap Phase 4).
+
+### Added
+- **Frame-perfect MP4 export.** Videos are now built frame by frame instead of recorded live, so they
+  are always MP4, never drop frames on slower phones or laptops, aren't affected by switching tabs, and
+  are usually ready faster than the video's own length. Progress and Cancel as before.
+- **Two video sizes** in Save → Video: *MP4 for Reels (1080p)* and a *Smaller MP4 (720p)*, about a third of
+  the size, for WhatsApp status and messages.
+- **Seamless Loop** (Motion tab): for Reels that auto-repeat. The camera motion and sparkles return to
+  exactly where they started and the quote stays on screen, so the loop has no visible jump.
+- **PNG of this moment** (Save menu): saves the frame at the playhead, motion and sparkles included.
+  Pause and scrub to choose it.
+
+### Changed
+- Browsers without the modern video encoder (WebCodecs H.264) still export by recording the preview,
+  as before (MP4 or WebM, depending on the browser).
+- Project files now use schema version 2 (adds the loop setting). Older projects open unchanged. A 0.4
+  app opening a new project warns that it was made with a newer version.
 
 ## [0.4.0] - 2026-12-01
 
@@ -127,6 +149,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.5.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.2.0...v0.2.1

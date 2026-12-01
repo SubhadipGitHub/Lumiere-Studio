@@ -89,10 +89,13 @@ Tick boxes as items ship and note the release tag beside each phase.
 ## Phase 4: Export quality (target `v0.5.0`)
 *Goal: a reliable Instagram-ready MP4 on every major browser.*
 
-- [ ] WebCodecs `VideoEncoder` (H.264) + MP4 muxer, rendering frame-exact offline at 30 fps (#2). Progress + cancel
-- [ ] Fallback: MediaRecorder (current path). If the result is WebM, offer a clear note or an optional ffmpeg.wasm transcode
-- [ ] Seamless loop option: motion eases back to start, text holds (#22)
-- [ ] Poster-frame picker for PNG. Optional GIF/short MP4 for WhatsApp status
+- [x] WebCodecs `VideoEncoder` (H.264 High→Main→Baseline) + MP4 muxer, frame-exact offline at 30 fps (#2). Progress + cancel, immediate feedback. *Muxer: our own `src/video/mp4.js` (~11 KB) instead of mediabunny (210 KB, which would bloat every editable copy); mediabunny is a test-only devDependency that independently verifies the output*
+- [x] Fallback: MediaRecorder (previous path) where WebCodecs H.264 is missing, with the WebM note. *ffmpeg.wasm transcode dropped: ~25 MB, and it needs `wasm-unsafe-eval` + workers, which the CSP forbids. WebCodecs covers current Chrome, Edge, Safari and Firefox*
+- [x] Seamless loop option (#22): `motion.loop` (schema v2 + migration). Ken Burns eases back, oscillations get whole cycles per reel, the quote holds. Verified frame T == frame 0
+- [x] "PNG of this moment" (frame at the playhead) next to the clean poster PNG. 720p "Smaller MP4" for WhatsApp. *GIF dropped: large and banded for photos, and WhatsApp/Instagram take MP4*
+- [ ] Manual check on iOS Safari + Android Chrome: exported MP4 plays and uploads in Instagram/WhatsApp (owner)
+
+**Done when:** every current browser exports a frame-exact MP4. ✅ Verified in Chrome (smoke: mediabunny parses AVC, 150 frames, keyframes 0/60/120, exactly 5 s; decoded frames within 1 level of the renderer). Phone upload check pending.
 
 ---
 
