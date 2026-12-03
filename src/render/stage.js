@@ -3,7 +3,7 @@
 import { doc, session } from '../model/store.js';
 import { stopVideoRecording } from '../ui/export.js';
 import { updateSafeZoneWarning } from '../ui/app.js';
-import { canvasSizeFor, drawDesign } from './renderer.js';
+import { canvasSizeFor, drawDesign, drawDesignScaled } from './renderer.js';
 
 export const canvas = document.getElementById('reelCanvas');
 export const ctx = canvas.getContext('2d');
@@ -28,13 +28,14 @@ export function renderFrame(opts = {}) {
   updateSafeZoneWarning();
 }
 
-// A fresh full-resolution canvas with `design` drawn at `timeSec`.
-export function renderToCanvas(design, timeSec, opts = {}) {
+// A fresh canvas with `design` drawn at `timeSec`: full resolution, or `scale` times it (thumbnails).
+export function renderToCanvas(design, timeSec, { scale = 1, ...opts } = {}) {
   const { w, h } = canvasSizeFor(design.aspectRatio);
   const out = document.createElement('canvas');
-  out.width = w;
-  out.height = h;
-  drawDesign(out, design, timeSec, opts);
+  out.width = Math.round(w * scale);
+  out.height = Math.round(h * scale);
+  if (scale === 1) drawDesign(out, design, timeSec, opts);
+  else drawDesignScaled(out, design, timeSec, opts);
   return out;
 }
 
@@ -62,7 +63,9 @@ export function animationLoop(timestamp) {
     syncTimelineUI();
   }
 
-  if (!session.offlineExport) renderFrame(); // offline video export renders its own frames: leave it the CPU
+  // Offline video export renders its own frames, and the template preview dialog draws its own
+  // animation over a hidden preview: leave them the CPU.
+  if (!session.offlineExport && !session.templatePreviewOpen) renderFrame();
   requestAnimationFrame(animationLoop);
 }
 

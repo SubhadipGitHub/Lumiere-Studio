@@ -2,8 +2,10 @@ import { randomId } from '../core/util.js';
 import { scheduleAutosave } from '../io/autosave.js';
 import { DEFAULT_PREFS, DOC_TRACKED_PREFS, PREFS_KEY, PREFS_SAVE_DEBOUNCE_MS, PREFS_SCHEMA_VERSION, createDefaultDoc, migratePrefs, sanitizePrefs } from './defaults.js';
 import { updateCanvasResolution } from '../render/stage.js';
+import { ensureSceneAsset } from '../render/scenes.js';
 import { applySafeZones, updateHistoryButtons, updateStorageNote } from '../ui/app.js';
 import { renderLayoutTemplatesUI, syncUIFromState } from '../ui/controls.js';
+import { refreshTemplateThumbnails } from '../ui/templates.js';
 
 // --- 4. APPLICATION STATE ---
 //
@@ -21,6 +23,10 @@ export const session = {
   pickingColor: null,   // 'frame' | 'text' while waiting for a click on the preview
   fontBeforeBengaliPreset: null, // set only while a Bengali preset's auto font switch is in effect
   projectId: randomId(), // lineage id: links autosaves to the project/editable copy they came from
+  templateCategory: 'All', // template gallery filter
+  templateQuery: '',       // template gallery search text
+  templatePreviewOpen: false, // the template preview dialog draws instead of the live preview
+  lastTemplateId: null,    // the template applied last (marked in the gallery)
   playback: {
     isPlaying: true,
     elapsed: 0,
@@ -45,7 +51,8 @@ export function addPhotoAsset(asset, id = `photo-${randomId()}`) {
 }
 
 export function getPhotoImage(photo) {
-  const asset = photo && photoAssets.get(photo.assetId);
+  // Template sample scenes are painted on first use (render/scenes.js).
+  const asset = photo && (photoAssets.get(photo.assetId) || ensureSceneAsset(photo.assetId));
   const img = asset && asset.img;
   return img && img.complete && img.naturalWidth > 0 ? img : null;
 }
@@ -181,10 +188,13 @@ export function onDocChanged(before) {
     applySafeZones();
   }
   if (before.motion.duration !== doc.motion.duration) session.playback.elapsed = 0;
+  // Gallery thumbnails are drawn at the current ratio, counting down to the couple's date.
+  if (before.aspectRatio !== doc.aspectRatio || before.quote.weddingDate !== doc.quote.weddingDate) refreshTemplateThumbnails();
   Object.entries(DOC_TRACKED_PREFS).forEach(([key, read]) => {
     if (read(before) !== read(doc)) setPref(key, read(doc));
   });
   pruneUnusedAssets();
+  doc.photos.forEach(p => ensureSceneAsset(p.assetId)); // slot cards need the sample scenes' images
   syncUIFromState();
   updateHistoryButtons();
   scheduleAutosave();

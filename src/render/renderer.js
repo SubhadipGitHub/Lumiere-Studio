@@ -9,6 +9,7 @@ import { LINE_FONTS, cssFont, headlineFont } from './fonts.js';
 import { fillCountdown, localIsoDate } from '../model/countdown.js';
 import { isDarkColor } from './color.js';
 import { heartCurves } from './geometry.js';
+import { canvasSizeFor } from './sizes.js';
 
 // The canvas context and design being drawn; set by drawDesign() for the duration of one call.
 let ctx = null;
@@ -723,6 +724,22 @@ export function drawDesign(target, design, timeSec, { poster = false, fullText =
     ctx = outer.ctx;
     d = outer.d;
     asOfDate = outer.asOfDate;
+  }
+}
+
+/**
+ * drawDesign into a canvas of any size (gallery thumbnails, the template preview): the design is laid
+ * out at its full export size and scaled down by the context transform, so it looks exactly like the
+ * export, only smaller and much cheaper to fill.
+ */
+export function drawDesignScaled(target, design, timeSec, opts = {}) {
+  const { w, h } = canvasSizeFor(design.aspectRatio);
+  const context = target.getContext('2d');
+  context.setTransform(target.width / w, 0, 0, target.height / h, 0, 0);
+  try {
+    drawDesign({ width: w, height: h, getContext: () => context }, design, timeSec, opts);
+  } finally {
+    context.setTransform(1, 0, 0, 1, 0, 0);
   }
 }
 

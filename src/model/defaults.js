@@ -1,5 +1,6 @@
 import { randomSeed } from '../core/util.js';
 import { FILTER_PRESETS, OPTIONS, SPARKLE_TINTS } from '../data/catalog.js';
+import { SCENE_IDS } from '../data/scenes.js';
 import { HEX_COLOR_RE } from '../render/color.js';
 
 // Pure defaults and preference validation (no DOM, no storage): unit-testable.
@@ -50,7 +51,9 @@ export function createDefaultDoc(p = DEFAULT_PREFS) {
   };
 }
 
-export const ASSET_ID_RE = /^(sample-[0-4]|photo-[A-Za-z0-9-]{1,64})$/;
+// sample-0..4: the default placeholders; sample-<scene>: a template's illustrated sample (data/scenes.js);
+// photo-<id>: an uploaded photo. Samples are generated on the device and never stored.
+export const ASSET_ID_RE = new RegExp(`^(sample-[0-4]|sample-(?:${SCENE_IDS.join('|')})|photo-[A-Za-z0-9-]{1,64})$`);
 
 export const PREFS_KEY = 'lumiere:prefs';
 export const PREFS_SCHEMA_VERSION = 1;
@@ -61,7 +64,7 @@ export const DEFAULT_PREFS = Object.freeze({
   textColor: '#F6D365',
   sparkleTint: 'gold',
   filterId: 'golden-hour',
-  lastTab: 'photos',
+  lastTab: 'templates', // first visit opens the template gallery
   quoteCategory: 'All',
   autosave: true,
   showSafeZones: false

@@ -12,6 +12,7 @@ import { isIsoDate } from '../model/schema.js';
 import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessionUI } from './controls.js';
 import { cancelVideoRecording, exportCountdownSeries, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
 import { bindCanvasGestures, findSlotAtPoint, getCanvasCoordinates } from './interaction.js';
+import { bindTemplateEvents, showTemplateGallery } from './templates.js';
 
 // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
 
@@ -223,6 +224,7 @@ export function selectTab(tab) {
   session.activeTab = tab;
   setPref('lastTab', tab);
   syncSessionUI();
+  if (tab === 'templates') showTemplateGallery(); // thumbnails render only when the gallery is on screen
 }
 
 export function bindAllEvents() {
@@ -535,6 +537,9 @@ export function bindAllEvents() {
     else exportVideo('reel');
   });
   document.getElementById('btnCancelExport').addEventListener('click', cancelVideoRecording);
+
+  // Template gallery: search, categories, preview dialog
+  bindTemplateEvents();
 
   // Canvas Drag-to-Pan & Wheel-to-Zoom
   bindCanvasGestures();

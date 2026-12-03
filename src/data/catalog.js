@@ -249,6 +249,6 @@ export const OPTIONS = Object.freeze({
   particleTypes: ['sparkles', 'stars', 'glitter', 'fireflies', 'petals', 'fairylights', 'hearts', 'none'],
   durations: [5, 8, 10, 15],
   motionStyles: ['cinematic-mix', 'slow-zoom-in', 'slow-zoom-out', 'gentle-pan'],
-  tabs: ['photos', 'layout', 'quotes', 'effects', 'motion'],
+  tabs: ['templates', 'photos', 'layout', 'quotes', 'effects', 'motion'],
   quoteCategories: ['All', 'Countdown', 'Poetic', 'Bengali']
 });

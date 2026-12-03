@@ -15,6 +15,29 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.4.x | Phase 3: build, modules, render pipeline, accessibility |
 | 0.5.x | Phase 4: frame-exact MP4 export, seamless loop |
 | 0.6.x | Phase 5: design & UX upgrade |
+| 0.7.x | Phase 6: growth features (template gallery) |
+
+## [0.7.0] - 2026-12-04
+
+The first growth feature (roadmap Phase 6): start from a template.
+
+### Added
+- **Template gallery** (the new first tab): 50 ready-made designs: 17 for the wedding itself (haldi, mehendi,
+  sangeet, reception, thank-you), 17 countdowns and 16 save-the-dates, including trending formats like *Wedding
+  Loading…*, *Plot Twist*, *POV* and *Soft Launch → Hard Launch*, and 5 in Bengali. Search them, filter by
+  category, and see each one as a real thumbnail.
+- **Template preview**: tap a template to watch it play with your own photos. Browse with the arrows (or ← →), and
+  try it as a 9:16 reel, a 4:5 post or a 1:1 square before using it.
+- **One-click apply, one-step undo**: using a template keeps your uploaded photos (and their framing), your wedding
+  date and, if you like, your names. Everything else, from layout and fonts to sparkles, grade and motion, comes from
+  the template and stays editable.
+- **15 illustrated sample scenes** (sunset, beach, starry night, marigold mandap, haldi, rings, love letter and more)
+  fill the slots you haven't uploaded yet, so every template looks finished from the start. They are drawn on your
+  device and never saved into project files.
+
+### Changed
+- First-time visitors now open on the Templates tab. Returning visitors still open on the tab they used last.
+- On phones the six tabs sit in two rows of three.
 
 ## [0.6.0] - 2026-12-01
 
@@ -181,6 +204,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.7.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.3.0...v0.4.0

@@ -7,7 +7,8 @@ backend, and photos never leave the device.
 
 Live: https://subhadipgithub.github.io/Lumiere-Studio/ · Repo: https://github.com/SubhadipGitHub/Lumiere-Studio (public, `origin`).
 Review and plan: [docs/REVIEW.md](docs/REVIEW.md), [docs/ROADMAP.md](docs/ROADMAP.md). Read them before feature work, and tick
-roadmap boxes as items ship. Phases 0–5 are done (v0.6.0). Next is Phase 6: growth features.
+roadmap boxes as items ship. Phases 0–5 are done (v0.6.0). Phase 6 (growth features) is under way: the template gallery
+shipped in v0.7.0.
 
 ## Owner's goals (all delivered; keep them working)
 GitHub Pages hosting · a version per roadmap stage · editable downloads (project file + editable HTML copy) ·
@@ -33,35 +34,45 @@ src/
   debug.js               # ?debug: every module export becomes a window getter (smoke test + devtools)
   styles.css             # Tailwind directives, :focus-visible, app CSS (dialogs, sliders, sparkles)
   core/  config.js (APP_VERSION from package.json, URLs) · util.js (ids, mulberry32, escapeHtml, slugify, relativeTime)
-  data/  catalog.js (LAYOUT_TEMPLATES, QUOTE_PRESETS, SPARKLE_TINTS, FILTER_PRESETS, OPTIONS allow-lists)
+  data/  catalog.js (LAYOUT_TEMPLATES, QUOTE_PRESETS, SPARKLE_TINTS, FILTER_PRESETS, OPTIONS allow-lists) ·
+         templates.js (TEMPLATES: 50 gallery designs as overrides of TEMPLATE_BASE) · scenes.js (SCENES: sample-scene ids/names)
   model/ defaults.js (default doc, prefs schema/validation) · schema.js (sanitizeDoc/migrateDoc) ·
          sliders.js (SLIDER_BINDINGS with min/max, TEXT_FIELDS) · countdown.js ({days} token, daysUntil, Bengali numerals) ·
+         templates.js (templateDoc, filterTemplates, hasPersonalNames, templateSeed) ·
          store.js (doc/session/prefs, assets, commitDoc, undo)
   io/    zip.js · errors.js (ProjectError) · project.js (.lumiere, editable copy, import) · autosave.js (IndexedDB, restore)
   render/ renderer.js (drawDesign: pure core) · stage.js (live canvas, loop, renderToCanvas) ·
           assets.js (downscaled + graded photo cache, blur backdrop) · grade.js (colour matrices) · fonts.js (font config) ·
           geometry.js (panel shapes, rotation-aware hit-testing) · sizes.js (canvasSizeFor) · thumbnail.js (layout SVGs) ·
-          color.js (hex parsing, luminance)
+          color.js (hex parsing, luminance) · scenes.js (paints the 15 illustrated sample scenes, ensureSceneAsset, loadScenes)
   video/ mp4.js (pure H.264 MP4 muxer + box reader) · encoder.js (offline WebCodecs encode, presets)
   ui/    controls.js (UI-from-state, slot cards, photo loading, pickers) · interaction.js (Pointer Events drag/pinch, wheel) ·
          export.js (PNG, frame PNG, size pack, countdown series, project, editable copy, exportVideo + recorder fallback) ·
-         app.js (toast, menus, settings, dialogs, colour pick, safe zones, sticky mobile stage, bindAllEvents)
+         app.js (toast, menus, settings, dialogs, colour pick, safe zones, sticky mobile stage, bindAllEvents) ·
+         templates.js (Templates tab: grid, progressive thumbnails, preview dialog, applyTemplate)
 public/  favicon.svg og-image.png          # copied into dist/
 scripts/build-site.sh    # _site/ = dist/ + /releases/<tag>/ for every v* tag (Vite-era tags built in a git worktree)
 tests/unit/*.test.js     # Vitest
 tests/smoke-test.cjs     # end-to-end in real Chrome (CommonJS: package.json is "type": "module")
 ```
-Pure modules (`core/`, `data/`, `model/defaults|schema|sliders|countdown`, `io/zip|errors`,
+Pure modules (`core/`, `data/`, `model/defaults|schema|sliders|countdown|templates`, `io/zip|errors`,
 `render/grade|fonts|geometry|sizes|thumbnail|color`, `video/mp4`) must never touch the
 DOM or storage: they are unit-tested in Node. Put DOM work in `ui/`, `render/stage|assets|renderer`, or `io/project|autosave`.
 
 ## State model (read before touching the code)
 - **`doc`** (store.js): the design. Plain JSON: layout, frame, `photos[{assetId, name, scale, panX, panY}]`, quote, effects,
   motion, `seed`. `photoAssets` maps `assetId → { img, blob, url }`, where `blob` is the **original file** (exported byte for byte).
-  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4`. Schema v2 added `motion.loop`; v3 added `quote.weddingDate`
+  Uploaded ids are `photo-<uuid>`; samples are `sample-0..4` (placeholders) and `sample-<scene>` (a template's illustrated
+  scene, painted on first use by `ensureSceneAsset`). Anything `sample-*` is generated on the device and never saved into project
+  files, editable copies or autosave. Schema v2 added `motion.loop`; v3 added `quote.weddingDate`
   (`YYYY-MM-DD` or ''), `quote.numerals` (`latin`|`bengali`) and custom `#rrggbb` frame/text colours.
 - **`session`**: never saved or undone: `activeTab`, `quoteCategory`, `projectId`, `fontBeforeBengaliPreset`, `pickingColor`,
-  `offlineExport`, `ready`, `playback{…}`.
+  `offlineExport`, `templateCategory`, `templateQuery`, `templatePreviewOpen` (the live preview pauses while the template dialog
+  animates), `lastTemplateId`, `ready`, `playback{…}`.
+- **Templates** (`data/templates.js`): each entry lists only what differs from `TEMPLATE_BASE`; `templateDoc()` expands it into a full
+  doc. Applying one is a single `commitDoc` that keeps uploaded photos (slot + framing), the wedding date and, optionally, the
+  couple's own names; the other slots get the template's scenes. The unit tests require every template to pass `sanitizeDoc`
+  unchanged, so new templates may only use allow-listed values and whole-percent slider values.
 - **`prefs`**: `localStorage['lumiere:prefs'] = {schemaVersion, prefs}`, validated per field against `OPTIONS`.
   `DOC_TRACKED_PREFS` follow doc fields. `prefs.autosave` gates IndexedDB autosave.
 
@@ -81,7 +92,8 @@ HTML and those lists drift apart.
   in one place and both follow. Wheel/drag/pinch only act over a panel.
 - **Safe zones** (9:16 only) and the colour-pick sampling are preview-only DOM/live-canvas features; never draw them into exports.
 - `drawDesign(target, design, timeSec, {poster, fullText, asOf})` is pure: no globals except decoded photos and its caches. Use
-  `renderToCanvas(design, t, opts)` for anything offscreen (exports, thumbnails); never draw exports into the live canvas.
+  `renderToCanvas(design, t, opts)` for anything offscreen (exports, thumbnails; `{ scale }` draws a smaller copy via
+  `drawDesignScaled`, which lays out at full size under a context transform); never draw exports into the live canvas.
 - Photos are drawn from `gradedSource(img, css)` (downscaled to `MAX_SOURCE_SIDE` = 2400, grade baked once per filter); the matte
   uses `blurredBackdrop(img, w, h)`. **Never apply `ctx.filter` per frame.** Without `ctx.filter` support, `grade.js` matrices are used.
 - Fonts come from `render/fonts.js` (`headlineFont`, `LINE_FONTS`). Only use loaded faces; keep the Bengali fallback in every stack.
@@ -125,7 +137,7 @@ HTML and those lists drift apart.
   phones only: never set `top` on desktop). From `lg` the body is viewport-high and the aside and stage scroll on their own.
 
 ## Versions & releases (one minor version per roadmap stage)
-0.1.x Phase 0 · 0.2.x Phase 1 (+0.2.1 About) · 0.3.x Phase 2 · 0.4.x Phase 3 · 0.5.x Phase 4 · 0.6.x Phase 5 …
+0.1.x Phase 0 · 0.2.x Phase 1 (+0.2.1 About) · 0.3.x Phase 2 · 0.4.x Phase 3 · 0.5.x Phase 4 · 0.6.x Phase 5 · 0.7.x Phase 6 (templates) …
 1. Bump `"version"` in `package.json`, add a dated CHANGELOG section plus its compare link, run `npm run check`, commit.
 2. `git tag -a vX.Y.Z -m "<stage>: <summary>"` (the subject is shown on `/releases/`), then `git push --follow-tags origin main`.
 3. `gh release create vX.Y.Z --notes-file <that CHANGELOG section>`.

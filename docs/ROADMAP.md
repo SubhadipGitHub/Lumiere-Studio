@@ -113,6 +113,11 @@ Tick boxes as items ship and note the release tag beside each phase.
 ---
 
 ## Phase 6: Growth features (`v1.0.0` and beyond)
+- [x] Template gallery: 50 ready-made designs (17 Wedding, 17 Countdown, 16 Save the Date, 5 in Bengali), as a Templates tab
+  with search, category filters and real-render thumbnails. A preview dialog animates the template with the couple's own photos
+  (prev/next, arrow keys, 9:16 / 4:5 / 1:1). Applying is one undo step that keeps uploaded photos, the wedding date and
+  (optionally) the couple's names. 15 illustrated sample scenes are painted on the device (`sample-<scene>`, never stored), so
+  templates look finished before any upload. *Shipped in `v0.7.0`*
 - [ ] Music track (upload, trim, fade) muxed into the MP4
 - [ ] Story mode: multi-scene sequences with transitions
 - [ ] Per-slot rotate/flip/swap, per-slot grade override, on-device face-aware auto-framing

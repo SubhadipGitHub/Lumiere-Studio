@@ -195,7 +195,7 @@ const server = http.createServer((req, res) => {
         unnamedFields: fields.filter(el => !hasName(el)).map(el => el.id || el.className.slice(0, 24)),
         unnamedButtons: buttons.filter(b => !(b.getAttribute('aria-label') || b.textContent.trim())).map(b => b.id || b.className.slice(0, 24)),
         uploadsKeyboardReachable: Array.from(document.querySelectorAll('#batchUploadInput, .slot-file-input')).every(el => getComputedStyle(el).display !== 'none' && el.tabIndex >= 0),
-        tabs: tabs.length === 5 && tabs.filter(t => t.getAttribute('aria-selected') === 'true').length === 1
+        tabs: tabs.length === 6 && tabs.filter(t => t.getAttribute('aria-selected') === 'true').length === 1
           && tabs.every(t => document.getElementById(t.getAttribute('aria-controls'))?.getAttribute('role') === 'tabpanel')
           && tabs.filter(t => t.tabIndex === 0).length === 1,
         namedGroups: Array.from(document.querySelectorAll('[role=group]')).filter(g => document.getElementById(g.getAttribute('aria-labelledby'))).length,
@@ -228,7 +228,7 @@ const server = http.createServer((req, res) => {
       return { right, end, wrapped, first, second, closed: document.getElementById('saveMenu').classList.contains('hidden'), focusBack: document.activeElement.id };
     })()`);
     check('keyboard: arrow/Home/End tabs (wrapping); menus focus, arrow-navigate and return focus on Escape',
-      keyboard.right === 'layout/tab-layout' && keyboard.end === 'motion' && keyboard.wrapped === 'photos'
+      keyboard.right === 'layout/tab-layout' && keyboard.end === 'motion' && keyboard.wrapped === 'templates'
       && keyboard.first === 'btnSnapshot' && keyboard.second === 'btnSnapshotFrame' && keyboard.closed && keyboard.focusBack === 'btnSaveMenu', JSON.stringify(keyboard));
 
     // ---------- Phase 1: UI derived from state ----------
@@ -393,11 +393,89 @@ const server = http.createServer((req, res) => {
     await evaluate(`document.getElementById('btnResetPrefs').click()`);
     check('Reset preferences clears storage', (await evaluate(`localStorage.getItem('lumiere:prefs')`)) === null);
     await load();
-    check('after reset, reload uses defaults', await evaluate(`doc.aspectRatio === '9:16' && session.activeTab === 'photos' && doc.effects.filterId === 'golden-hour'`));
+    check('after reset, reload uses defaults', await evaluate(`doc.aspectRatio === '9:16' && session.activeTab === 'templates' && doc.effects.filterId === 'golden-hour'`));
+
+    // ---------- Phase 6: template gallery ----------
+    const gallery = await evaluate(`(() => {
+      const cards = () => Array.from(document.querySelectorAll('#templateGrid [data-template]'));
+      const all = cards().length;
+      const counts = Object.fromEntries(Array.from(document.querySelectorAll('.tcat-btn'), b => [b.dataset.cat, b.querySelector('[data-count]').textContent]));
+      document.querySelector('.tcat-btn[data-cat="Countdown"]').click();
+      const countdownOnly = cards().every(c => templateById(c.dataset.template).category === 'Countdown') && cards().length === 17;
+      const pillPressed = document.querySelector('.tcat-btn[data-cat="Countdown"]').getAttribute('aria-pressed');
+      document.querySelector('.tcat-btn[data-cat="All"]').click();
+      const search = document.getElementById('templateSearch');
+      search.value = 'bengali'; search.dispatchEvent(new Event('input'));
+      const bengali = cards().length;
+      search.value = 'zzqx'; search.dispatchEvent(new Event('input'));
+      const none = { cards: cards().length, message: document.getElementById('templateCount').textContent };
+      search.value = ''; search.dispatchEvent(new Event('input'));
+      return { visible: !document.getElementById('panel-templates').classList.contains('hidden'), all, counts, countdownOnly, pillPressed, bengali, none, back: cards().length };
+    })()`);
+    check('template gallery: 50 cards, category filter and search',
+      gallery.visible && gallery.all === 50 && gallery.counts.All === '50' && gallery.counts.Wedding === '17' && gallery.counts.Countdown === '17' && gallery.counts['Save the Date'] === '16'
+      && gallery.countdownOnly && gallery.pillPressed === 'true' && gallery.bengali >= 5 && gallery.none.cards === 0 && /No templates match/.test(gallery.none.message) && gallery.back === 50, JSON.stringify(gallery));
+    const thumbsReady = await waitFor(() => evaluate(`Array.from(document.querySelectorAll('#templateGrid img')).every(i => i.src.startsWith('data:image/jpeg') && i.src.length > 4000)`), 45000);
+    check('template thumbnails are real renders of every template', thumbsReady, await evaluate(`Array.from(document.querySelectorAll('#templateGrid img')).filter(i => !i.src).length + ' missing'`));
+
+    const tplPreview = await evaluate(`(async () => {
+      const dialog = document.getElementById('templateDialog');
+      const card = document.querySelector('#templateGrid [data-template="t-minus"]');
+      card.click();
+      await new Promise(r => setTimeout(r, 400));
+      const opened = { open: dialog.open, paused: session.templatePreviewOpen, title: document.getElementById('templateDialogTitle').textContent, pos: document.getElementById('templateDialogPosition').textContent, size: document.getElementById('templatePreviewCanvas').width + 'x' + document.getElementById('templatePreviewCanvas').height, focus: document.activeElement.id };
+      document.getElementById('btnTemplateNext').click();
+      const next = document.getElementById('templateDialogTitle').textContent;
+      dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      const back = document.getElementById('templateDialogTitle').textContent;
+      document.querySelector('.tpl-ratio-btn[data-ratio="1:1"]').click();
+      const square = document.getElementById('templatePreviewCanvas').width + 'x' + document.getElementById('templatePreviewCanvas').height;
+      const ratioPressed = document.querySelector('.tpl-ratio-btn[data-ratio="1:1"]').getAttribute('aria-pressed');
+      // Pixels: the preview canvas really draws (not blank)
+      const px = document.getElementById('templatePreviewCanvas').getContext('2d').getImageData(0, 0, 540, 540).data;
+      let lit = 0; for (let i = 0; i < px.length; i += 16) if (px[i] + px[i + 1] + px[i + 2] > 60) lit++;
+      document.getElementById('btnTemplateCancel').click();
+      await new Promise(r => setTimeout(r, 150)); // the dialog's close event is queued
+      return { opened, next, back, square, ratioPressed, lit, closed: !dialog.open, resumed: !session.templatePreviewOpen, focusBack: document.activeElement.dataset.template, docUntouched: doc.layoutId === 'classic-3-split' };
+    })()`);
+    check('template preview: opens, animates, browses with buttons and arrow keys, previews other sizes, closes without changes',
+      tplPreview.opened.open && tplPreview.opened.paused && tplPreview.opened.title === 'T-Minus: Mission Forever' && /^\d+ of 50$/.test(tplPreview.opened.pos) && tplPreview.opened.size === '540x960' && tplPreview.opened.focus === 'btnTemplateApply'
+      && tplPreview.next !== tplPreview.opened.title && tplPreview.back === tplPreview.opened.title && tplPreview.square === '540x540' && tplPreview.ratioPressed === 'true' && tplPreview.lit > 2000
+      && tplPreview.closed && tplPreview.resumed && tplPreview.focusBack === 't-minus' && tplPreview.docUntouched, JSON.stringify(tplPreview));
+
+    const applied = await evaluate(`(async () => {
+      const c = document.createElement('canvas'); c.width = 60; c.height = 40;
+      c.getContext('2d').fillStyle = '#3366aa'; c.getContext('2d').fillRect(0, 0, 60, 40);
+      await loadImageIntoSlot(new File([await new Promise(r => c.toBlob(r, 'image/png'))], 'ours.png', { type: 'image/png' }), 0);
+      commitDoc(d => { d.quote.coupleNames = 'Test Pair'; d.quote.weddingDate = addDays(localIsoDate(), 12); });
+      const before = JSON.stringify(doc);
+      const steps = undoHistory.past.length;
+      document.querySelector('#templateGrid [data-template="char-haat-countdown"]').click();
+      await new Promise(r => setTimeout(r, 300));
+      const keepRow = !document.getElementById('templateKeepNamesRow').classList.contains('hidden') && document.getElementById('templateKeepNames').checked;
+      document.getElementById('btnTemplateApply').click();
+      await new Promise(r => setTimeout(r, 600));
+      const after = {
+        layout: doc.layoutId, font: doc.quote.fontFamily, numerals: doc.quote.numerals, names: doc.quote.coupleNames, date: doc.quote.weddingDate,
+        ownPhoto: doc.photos[0].assetId.startsWith('photo-'), scene: doc.photos[1].assetId, sceneDrawn: !!getPhotoImage(doc.photos[1]),
+        label: canvas.getAttribute('aria-label'), oneStep: undoHistory.past.length === steps + 1, applied: !document.querySelector('[data-template="char-haat-countdown"] [data-applied]').classList.contains('hidden'),
+        toast: document.getElementById('toastMessage').textContent,
+        clean: sanitizeDoc(JSON.parse(JSON.stringify(doc)), prefs).issues === 0, notSaved: !uploadedAssetIds(doc).some(id => id.startsWith('sample-'))
+      };
+      const slotCard = document.querySelectorAll('#photoSlotsContainer img')[1].src.startsWith('data:image/jpeg');
+      undo();
+      return { keepRow, after, slotCard, undone: JSON.stringify(doc) === before };
+    })()`);
+    check('using a template: one undo step, keeps our photo, names and date, fills the rest with sample scenes',
+      applied.keepRow && applied.after.layout === 'classic-3-split' && applied.after.font.includes('Bengali') && applied.after.numerals === 'bengali' && applied.after.names === 'Test Pair'
+      && applied.after.ownPhoto && applied.after.scene === 'sample-haldi' && applied.after.sceneDrawn && /বিয়ের আর ১২ দিন/.test(applied.after.label) && applied.after.oneStep
+      && applied.after.applied && /Applied “Char Haat Countdown”/.test(applied.after.toast) && applied.after.clean && applied.after.notSaved && applied.slotCard && applied.undone, JSON.stringify(applied));
+    await sleep(600); // let the debounced prefs save land, or the page's pagehide flush would overwrite the next step
 
     await evaluate(`localStorage.setItem('lumiere:prefs', JSON.stringify({ schemaVersion: 1, prefs: { aspectRatio: '<img src=x>', fontFamily: 'evil, serif', lastTab: 'quotes', filterId: 'vintage-film', extra: 1 } }))`);
     await load();
-    check('tampered prefs are sanitised field by field', await evaluate(`doc.aspectRatio === '9:16' && doc.quote.fontFamily === DEFAULT_PREFS.fontFamily && session.activeTab === 'quotes' && doc.effects.filterId === 'vintage-film' && !('extra' in prefs)`));
+    const tamperedPrefs = await evaluate(`({ ratio: doc.aspectRatio, font: doc.quote.fontFamily === DEFAULT_PREFS.fontFamily, tab: session.activeTab, filter: doc.effects.filterId, extra: 'extra' in prefs })`);
+    check('tampered prefs are sanitised field by field', tamperedPrefs.ratio === '9:16' && tamperedPrefs.font && tamperedPrefs.tab === 'quotes' && tamperedPrefs.filter === 'vintage-film' && !tamperedPrefs.extra, JSON.stringify(tamperedPrefs));
 
     await evaluate(`localStorage.setItem('lumiere:prefs', '{not json')`);
     check('corrupt prefs JSON falls back to defaults', (await load()) && await evaluate(`doc.aspectRatio === '9:16' && prefsStorageOk`));
