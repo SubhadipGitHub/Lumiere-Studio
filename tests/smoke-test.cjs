@@ -1089,6 +1089,61 @@ const server = http.createServer((req, res) => {
       safe.shownReel && safe.clearAtDefault && safe.warnsWhenCovered && safe.hiddenForSquare && safe.backOnReel && safe.off && safe.pref === false && safe.pngUnaffected, JSON.stringify(safe));
     await evaluate(`resetDesign()`);
 
+    // ---------- Phase 6: full-screen preview ----------
+    const fullscreen = await evaluate(`(async () => {
+      const frame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const dlg = document.getElementById('fullscreenDialog');
+      const out = document.getElementById('fullscreenCanvas');
+      const box = () => document.getElementById('fsFrame').getBoundingClientRect();
+      commitDoc(d => { d.aspectRatio = '9:16'; });
+      document.getElementById('btnFullscreen').click();
+      await frame();
+      const b = box();
+      const opened = { open: dlg.open, flag: session.fullscreenPreview, size: out.width + 'x' + out.height, aspect: +(b.width / b.height).toFixed(2),
+        fits: b.width <= innerWidth && b.height <= innerHeight, large: b.height >= innerHeight - 60, focus: document.activeElement.id, label: out.getAttribute('aria-label') === canvas.getAttribute('aria-label') };
+      // The view mirrors the live preview frame by frame (paused, so both hold the same frame).
+      session.playback.isPlaying = false; session.playback.elapsed = 3; updatePlayPauseIcons();
+      await frame(); await frame();
+      for (let i = 0; i < 4; i++) { ctx.getImageData(0, 0, 1, 1); out.getContext('2d').getImageData(0, 0, 1, 1); } // warm up CPU readback
+      const live = ctx.getImageData(0, 0, 1080, 1920).data, mirror = out.getContext('2d').getImageData(0, 0, 1080, 1920).data;
+      let diff = 0; for (let i = 0; i < live.length; i += 64) if (Math.abs(live[i] - mirror[i]) > 8) diff++;
+      const paused = { icon: !document.getElementById('fsIconPlay').classList.contains('hidden'), label: document.getElementById('fsBtnPlayPause').getAttribute('aria-label') };
+      // Space plays, a click on the design (controls showing) pauses again
+      dlg.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      const spacePlays = session.playback.isPlaying;
+      out.click();
+      const clickPauses = !session.playback.isPlaying;
+      // Safe zones follow the shared preference
+      document.getElementById('fsBtnSafeZones').click();
+      const zones = { overlay: !document.getElementById('fsSafeZoneOverlay').classList.contains('hidden'), stage: !document.getElementById('safeZoneOverlay').classList.contains('hidden'), pref: prefs.showSafeZones };
+      document.getElementById('fsBtnSafeZones').click();
+      // A square design re-lays out the view
+      commitDoc(d => { d.aspectRatio = '1:1'; });
+      await frame(); await frame();
+      const square = { size: out.width + 'x' + out.height, aspect: +(box().width / box().height).toFixed(2), zonesOff: document.getElementById('fsBtnSafeZones').disabled };
+      document.getElementById('fsBtnClose').click();
+      await new Promise(r => setTimeout(r, 100));
+      const closed = { open: dlg.open, flag: session.fullscreenPreview, focus: document.activeElement.id };
+      // F opens it from the page, F inside it closes it; not while typing
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+      const fOpens = dlg.open;
+      dlg.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+      await new Promise(r => setTimeout(r, 100));
+      const fCloses = !dlg.open;
+      document.getElementById('coupleNamesInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+      const typingIgnored = !dlg.open;
+      undo(); undo();
+      session.playback.isPlaying = true; updatePlayPauseIcons();
+      return { opened, diff, paused, spacePlays, clickPauses, zones, square, closed, fOpens, fCloses, typingIgnored };
+    })()`);
+    check('full-screen preview: largest fit at the design ratio, mirrors the live frame, own playback + safe zones, closes back to its button',
+      fullscreen.opened.open && fullscreen.opened.flag && fullscreen.opened.size === '1080x1920' && Math.abs(fullscreen.opened.aspect - 0.56) < 0.02 && fullscreen.opened.fits && fullscreen.opened.large
+      && fullscreen.opened.focus === 'fsBtnPlayPause' && fullscreen.opened.label && fullscreen.diff < 50 && fullscreen.paused.icon && /^Play/.test(fullscreen.paused.label)
+      && fullscreen.spacePlays && fullscreen.clickPauses && fullscreen.zones.overlay && fullscreen.zones.stage && fullscreen.zones.pref
+      && fullscreen.square.size === '1080x1080' && Math.abs(fullscreen.square.aspect - 1) < 0.02 && fullscreen.square.zonesOff
+      && !fullscreen.closed.open && !fullscreen.closed.flag && fullscreen.closed.focus === 'btnFullscreen' && fullscreen.fOpens && fullscreen.fCloses && fullscreen.typingIgnored,
+      JSON.stringify(fullscreen));
+
     // ---------- Phase 5: sticky, shrinking preview on phones ----------
     await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
     await load();

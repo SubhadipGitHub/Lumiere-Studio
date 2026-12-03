@@ -118,6 +118,9 @@ Tick boxes as items ship and note the release tag beside each phase.
   (prev/next, arrow keys, 9:16 / 4:5 / 1:1). Applying is one undo step that keeps uploaded photos, the wedding date and
   (optionally) the couple's names. 15 illustrated sample scenes are painted on the device (`sample-<scene>`, never stored), so
   templates look finished before any upload. *Shipped in `v0.7.0`*
+- [x] Full-screen preview: the live preview mirrored (one `drawImage` per frame) into a modal at the largest size that fits
+  the design's ratio, edge to edge on phones. Browser full screen where allowed (iPhone: the modal alone). Own auto-hiding
+  play / replay / timeline, safe-zone toggle (shared preference), keys F, Space/K, R, S, Esc. *Shipped in `v0.7.1`*
 - [ ] Music track (upload, trim, fade) muxed into the MP4
 - [ ] Story mode: multi-scene sequences with transitions
 - [ ] Per-slot rotate/flip/swap, per-slot grade override, on-device face-aware auto-framing

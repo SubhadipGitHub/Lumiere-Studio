@@ -49,7 +49,8 @@ src/
   ui/    controls.js (UI-from-state, slot cards, photo loading, pickers) · interaction.js (Pointer Events drag/pinch, wheel) ·
          export.js (PNG, frame PNG, size pack, countdown series, project, editable copy, exportVideo + recorder fallback) ·
          app.js (toast, menus, settings, dialogs, colour pick, safe zones, sticky mobile stage, bindAllEvents) ·
-         templates.js (Templates tab: grid, progressive thumbnails, preview dialog, applyTemplate)
+         templates.js (Templates tab: grid, progressive thumbnails, preview dialog, applyTemplate) ·
+         fullscreen.js (full-screen preview: mirrors the live canvas each frame, own playback controls, F key)
 public/  favicon.svg og-image.png          # copied into dist/
 scripts/build-site.sh    # _site/ = dist/ + /releases/<tag>/ for every v* tag (Vite-era tags built in a git worktree)
 tests/unit/*.test.js     # Vitest
@@ -68,7 +69,8 @@ DOM or storage: they are unit-tested in Node. Put DOM work in `ui/`, `render/sta
   (`YYYY-MM-DD` or ''), `quote.numerals` (`latin`|`bengali`) and custom `#rrggbb` frame/text colours.
 - **`session`**: never saved or undone: `activeTab`, `quoteCategory`, `projectId`, `fontBeforeBengaliPreset`, `pickingColor`,
   `offlineExport`, `templateCategory`, `templateQuery`, `templatePreviewOpen` (the live preview pauses while the template dialog
-  animates), `lastTemplateId`, `ready`, `playback{…}`.
+  animates), `lastTemplateId`, `fullscreenPreview` (the animation loop copies each live frame into the full-screen view),
+  `ready`, `playback{…}`.
 - **Templates** (`data/templates.js`): each entry lists only what differs from `TEMPLATE_BASE`; `templateDoc()` expands it into a full
   doc. Applying one is a single `commitDoc` that keeps uploaded photos (slot + framing), the wedding date and, optionally, the
   couple's own names; the other slots get the template's scenes. The unit tests require every template to pass `sanitizeDoc`
@@ -91,6 +93,7 @@ HTML and those lists drift apart.
 - **Hit-testing** goes through `render/geometry.js` (`panelAt`), which shares `heartCurves` with the renderer: change a panel shape
   in one place and both follow. Wheel/drag/pinch only act over a panel.
 - **Safe zones** (9:16 only) and the colour-pick sampling are preview-only DOM/live-canvas features; never draw them into exports.
+  The stage overlay and the full-screen one share `prefs.showSafeZones`: toggle with `toggleSafeZones()`, paint with `applySafeZones()`.
 - `drawDesign(target, design, timeSec, {poster, fullText, asOf})` is pure: no globals except decoded photos and its caches. Use
   `renderToCanvas(design, t, opts)` for anything offscreen (exports, thumbnails; `{ scale }` draws a smaller copy via
   `drawDesignScaled`, which lays out at full size under a context transform); never draw exports into the live canvas.

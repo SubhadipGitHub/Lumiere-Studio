@@ -27,6 +27,7 @@ export const session = {
   templateQuery: '',       // template gallery search text
   templatePreviewOpen: false, // the template preview dialog draws instead of the live preview
   lastTemplateId: null,    // the template applied last (marked in the gallery)
+  fullscreenPreview: false, // the full-screen preview is open (it mirrors each live frame)
   playback: {
     isPlaying: true,
     elapsed: 0,

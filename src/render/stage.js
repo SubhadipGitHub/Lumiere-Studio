@@ -3,6 +3,7 @@
 import { doc, session } from '../model/store.js';
 import { stopVideoRecording } from '../ui/export.js';
 import { updateSafeZoneWarning } from '../ui/app.js';
+import { drawFullscreenFrame } from '../ui/fullscreen.js';
 import { canvasSizeFor, drawDesign, drawDesignScaled } from './renderer.js';
 
 export const canvas = document.getElementById('reelCanvas');
@@ -65,7 +66,10 @@ export function animationLoop(timestamp) {
 
   // Offline video export renders its own frames, and the template preview dialog draws its own
   // animation over a hidden preview: leave them the CPU.
-  if (!session.offlineExport && !session.templatePreviewOpen) renderFrame();
+  if (!session.offlineExport && !session.templatePreviewOpen) {
+    renderFrame();
+    if (session.fullscreenPreview) drawFullscreenFrame(); // mirror the frame into the full-screen view
+  }
   requestAnimationFrame(animationLoop);
 }
 

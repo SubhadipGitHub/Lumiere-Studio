@@ -17,6 +17,16 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.6.x | Phase 5: design & UX upgrade |
 | 0.7.x | Phase 6: growth features (template gallery) |
 
+## [0.7.1] - 2026-12-04
+
+A full-screen preview (roadmap Phase 6).
+
+### Added
+- **Full-screen preview** (the new button under the preview, or press **F**): your design as large as your
+  screen allows, exactly as it will look when posted. A reel fills a phone screen edge to edge. It plays with
+  its own controls that fade away while it runs (Space play / pause, R replay, S Instagram safe zones,
+  F or Esc to exit), and uses the browser's real full-screen mode where available.
+
 ## [0.7.0] - 2026-12-04
 
 The first growth feature (roadmap Phase 6): start from a template.
@@ -204,6 +214,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.7.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.4.0...v0.5.0

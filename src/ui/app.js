@@ -13,6 +13,7 @@ import { loadImageIntoSlot, loadImagesIntoSlots, renderQuotePresetsUI, syncSessi
 import { cancelVideoRecording, exportCountdownSeries, exportEditableHtml, exportFramePNG, exportProjectFile, exportSnapshotPNG, exportVariantPack, exportVideo } from './export.js';
 import { bindCanvasGestures, findSlotAtPoint, getCanvasCoordinates } from './interaction.js';
 import { bindTemplateEvents, showTemplateGallery } from './templates.js';
+import { bindFullscreenEvents, openFullscreenPreview, syncFullscreenUI } from './fullscreen.js';
 
 // --- 12. HELPER UI FUNCTIONS & EVENT BINDINGS ---
 
@@ -40,6 +41,7 @@ export function updatePlayPauseIcons() {
   document.getElementById('iconPause').classList.toggle('hidden', !playing);
   document.getElementById('iconPlay').classList.toggle('hidden', playing);
   document.getElementById('btnPlayPause').setAttribute('aria-label', playing ? 'Pause preview' : 'Play preview');
+  syncFullscreenUI();
 }
 
 // Pick-from-preview: the next click/tap on the preview samples its colour (a 5x5 average, so
@@ -79,21 +81,30 @@ export function pickColorAt(pos) {
 export function applySafeZones() {
   const reel = doc.aspectRatio === '9:16';
   const on = !!prefs.showSafeZones && reel;
-  const btn = document.getElementById('btnSafeZones');
-  btn.disabled = !reel;
-  btn.title = reel ? 'Show Instagram Reels safe zones (preview only)' : 'Safe zones apply to 9:16 Reels';
-  btn.setAttribute('aria-pressed', String(on));
-  ['ring-2', 'ring-rose-400', 'bg-rose-50'].forEach(c => btn.classList.toggle(c, on));
+  // The stage button and its twin in the full-screen preview share one preference.
+  [['btnSafeZones', ['ring-2', 'ring-rose-400', 'bg-rose-50']], ['fsBtnSafeZones', ['ring-2', 'ring-rose-400', 'bg-rose-500/30']]].forEach(([id, onClasses]) => {
+    const btn = document.getElementById(id);
+    btn.disabled = !reel;
+    btn.title = reel ? 'Show Instagram Reels safe zones (preview only)' : 'Safe zones apply to 9:16 Reels';
+    btn.setAttribute('aria-pressed', String(on));
+    onClasses.forEach(c => btn.classList.toggle(c, on));
+  });
   document.getElementById('safeZoneOverlay').classList.toggle('hidden', !on);
+  document.getElementById('fsSafeZoneOverlay').classList.toggle('hidden', !on);
+}
+
+export function toggleSafeZones() {
+  setPref('showSafeZones', !prefs.showSafeZones);
+  applySafeZones();
 }
 
 // Called after each preview frame: warn when the quote sits under the Reels header or caption.
 export function updateSafeZoneWarning() {
-  const overlay = document.getElementById('safeZoneOverlay');
-  if (overlay.classList.contains('hidden')) return;
+  if (document.getElementById('safeZoneOverlay').classList.contains('hidden')) return;
   const bounds = getQuoteBounds(canvas);
   const covered = !!bounds && (bounds.top < 0.13 || bounds.bottom > 0.8);
   document.getElementById('safeZoneWarning').classList.toggle('hidden', !covered);
+  document.getElementById('fsSafeZoneWarning').classList.toggle('hidden', !covered);
 }
 
 // Phones: the preview sticks under the header and shrinks once you scroll into the controls, so
@@ -340,10 +351,10 @@ export function bindAllEvents() {
   });
 
   // Instagram safe zones (preview only)
-  document.getElementById('btnSafeZones').addEventListener('click', () => {
-    setPref('showSafeZones', !prefs.showSafeZones);
-    applySafeZones();
-  });
+  document.getElementById('btnSafeZones').addEventListener('click', toggleSafeZones);
+
+  // Full-screen preview (button under the stage, or F anywhere outside a text field)
+  bindFullscreenEvents();
 
   // Quote category filter (session state, remembered as a preference)
   document.querySelectorAll('.qcat-btn').forEach(btn => {
@@ -416,6 +427,13 @@ export function bindAllEvents() {
     if (e.key === 'Escape') {
       closeMenus();
       if (session.pickingColor) setColorPick(null);
+    }
+    // F: full-screen preview, unless typing or another dialog/menu is open (inside the view, F closes it).
+    const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"], [role="menu"], dialog');
+    if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey && !e.altKey && !typing && !e.repeat) {
+      e.preventDefault();
+      openFullscreenPreview();
+      return;
     }
     if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
     const key = e.key.toLowerCase();
