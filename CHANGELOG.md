@@ -15,7 +15,32 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.4.x | Phase 3: build, modules, render pipeline, accessibility |
 | 0.5.x | Phase 4: frame-exact MP4 export, seamless loop |
 | 0.6.x | Phase 5: design & UX upgrade |
-| 0.7.x | Phase 6: growth features (template gallery) |
+| 0.7.x | Phase 6: growth features (template gallery, full-screen preview) |
+| 0.8.x | Phase 6: layer effects + optional content packs (schema v4) |
+
+## [0.8.0] - 2026-12-04
+
+Layer effects and the Studio Cuts template pack, as optional content you can switch off or delete (roadmap Phase 6).
+
+### Added
+- **Layer effects** (Sparkles & FX → Layer Effects): 12 effects that go over your photos, with a strength slider each.
+  - *Cut-outs:* Heart Window, Jharokha Arch, Moon Gate, Postage Stamp, Torn Paper.
+  - *Fades:* Soft Edge Fade, Dip to Colour (fades up from your frame colour at the start and back at the end).
+  - *Reveals:* Iris Reveal (an old-film iris opening), Curtain Reveal (velvet curtains part for a big announcement).
+  - *Overlays:* Cinema Letterbox, Double Exposure (your second photo blended over everything), Colour Wash.
+  They use your frame colour (or the blurred-photo matte), keep the quote and sparkles on top, and work with the
+  seamless loop. Stills and PNGs always show the finished look.
+- **Studio Cuts**: 16 uncommon templates built on the new effects (Peekaboo Heart, Royal Jharokha, Moon Gate,
+  Sealed with Love Stamp, Torn Diary Page, Widescreen Love Story, Silent Film Iris, Curtain Call and more), as their own
+  category in the Templates tab.
+- **Optional content packs** (`src/packs/`): every layer effect is its own file, and Studio Cuts is its own template
+  pack. One config file switches any effect, pack or single template (built-in ones too) on or off, and each can be
+  deleted on its own (see `src/packs/README.md`). Designs that used something you remove still open, with "None" in
+  its place.
+
+### Changed
+- Project files are now saved as schema v4 (layer effects). Older projects open unchanged. v0.7.1 and earlier open v4
+  files with a "made with a newer version" note and without the layer effect.
 
 ## [0.7.1] - 2026-12-04
 
@@ -214,6 +239,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.8.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.5.0...v0.6.0

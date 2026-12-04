@@ -3,17 +3,20 @@ import { FILTER_PRESETS, LAYOUT_TEMPLATES, OPTIONS, SPARKLE_TINTS } from '../dat
 import { ASSET_ID_RE, DEFAULT_PREFS, createDefaultDoc } from './defaults.js';
 import { SLIDER_BINDINGS } from './sliders.js';
 import { normalizeHex } from '../render/color.js';
+import { LAYER_EFFECT_IDS } from '../packs/index.js';
 
 // Anything loaded from a project file, an editable copy or autosave is untrusted. It is migrated
 // to the current schema, then rebuilt field by field onto a fresh default doc: invalid or unknown
 // values are dropped (and counted) rather than trusted.
-export const DOC_SCHEMA_VERSION = 3;
+export const DOC_SCHEMA_VERSION = 4;
 // One step per schema bump: DOC_MIGRATIONS[n] upgrades a v(n) doc to v(n+1). Never edit old steps.
 export const DOC_MIGRATIONS = {
   // v2 (app 0.5.0): motion.loop (seamless loop). Older designs keep their original, non-looping motion.
   1: raw => (raw && typeof raw === 'object' ? { ...raw, motion: { ...(raw.motion && typeof raw.motion === 'object' ? raw.motion : {}), loop: false } } : raw),
   // v3 (app 0.6.0): custom colours, wedding-date countdown. Existing designs have no date, Latin digits.
-  2: raw => (raw && typeof raw === 'object' ? { ...raw, quote: { ...(raw.quote && typeof raw.quote === 'object' ? raw.quote : {}), weddingDate: '', numerals: 'latin' } } : raw)
+  2: raw => (raw && typeof raw === 'object' ? { ...raw, quote: { ...(raw.quote && typeof raw.quote === 'object' ? raw.quote : {}), weddingDate: '', numerals: 'latin' } } : raw),
+  // v4 (app 0.8.0): layer effects (src/packs). Existing designs have none.
+  3: raw => (raw && typeof raw === 'object' ? { ...raw, effects: { ...(raw.effects && typeof raw.effects === 'object' ? raw.effects : {}), layerEffect: 'none', layerStrength: 0.6 } } : raw)
 };
 
 // 'YYYY-MM-DD' that is a real calendar date.
@@ -66,6 +69,8 @@ export function sanitizeDoc(raw, basePrefs = DEFAULT_PREFS) {
   pick(e.filterId, FILTER_PRESETS.map(f => f.id), v => { clean.effects.filterId = v; });
   pick(e.particleType, OPTIONS.particleTypes, v => { clean.effects.particleType = v; });
   pick(e.sparkleTint, Object.keys(SPARKLE_TINTS), v => { clean.effects.sparkleTint = v; });
+  // Only effects that are switched on (src/packs/config.js); a removed one falls back to 'none'.
+  pick(e.layerEffect, LAYER_EFFECT_IDS, v => { clean.effects.layerEffect = v; });
   pick(m.duration, OPTIONS.durations, v => { clean.motion.duration = v; });
   pick(m.style, OPTIONS.motionStyles, v => { clean.motion.style = v; });
   pick(m.textFade, [true, false], v => { clean.motion.textFade = v; });

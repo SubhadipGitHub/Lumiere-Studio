@@ -38,7 +38,9 @@ export function createDefaultDoc(p = DEFAULT_PREFS) {
       sparkleSize: 1.0,
       lightLeak: 0.45,
       vignette: 0.35,
-      grain: 0.18
+      grain: 0.18,
+      layerEffect: 'none', // a layer effect id from src/packs (cut-out, fade, reveal, overlay) (schema v4)
+      layerStrength: 0.6   // 0..1, its meaning depends on the effect (schema v4)
     },
     motion: {
       duration: 8,

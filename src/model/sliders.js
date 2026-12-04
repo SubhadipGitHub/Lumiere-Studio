@@ -15,6 +15,7 @@ export const SLIDER_BINDINGS = [
   { id: 'sparkleSizeSlider', label: 'sparkleSizeVal', min: 50, max: 180, get: d => d.effects.sparkleSize * 100, set: (d, v) => { d.effects.sparkleSize = v / 100; }, fmt: pct },
   { id: 'lightLeakSlider', label: 'lightLeakVal', min: 0, max: 100, get: d => d.effects.lightLeak * 100, set: (d, v) => { d.effects.lightLeak = v / 100; }, fmt: pct },
   { id: 'vignetteSlider', label: 'vignetteVal', min: 0, max: 100, get: d => d.effects.vignette * 100, set: (d, v) => { d.effects.vignette = v / 100; }, fmt: pct },
+  { id: 'layerStrengthSlider', label: 'layerStrengthVal', min: 0, max: 100, get: d => d.effects.layerStrength * 100, set: (d, v) => { d.effects.layerStrength = v / 100; }, fmt: pct },
   { id: 'grainSlider', label: 'grainVal', min: 0, max: 80, get: d => d.effects.grain * 100, set: (d, v) => { d.effects.grain = v / 100; }, fmt: pct },
   { id: 'zoomIntensitySlider', label: 'zoomIntensityVal', min: 0, max: 25, get: d => d.motion.zoomIntensity * 100, set: (d, v) => { d.motion.zoomIntensity = v / 100; }, fmt: pct }
 ];

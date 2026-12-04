@@ -121,6 +121,10 @@ Tick boxes as items ship and note the release tag beside each phase.
 - [x] Full-screen preview: the live preview mirrored (one `drawImage` per frame) into a modal at the largest size that fits
   the design's ratio, edge to edge on phones. Browser full screen where allowed (iPhone: the modal alone). Own auto-hiding
   play / replay / timeline, safe-zone toggle (shared preference), keys F, Space/K, R, S, Esc. *Shipped in `v0.7.1`*
+- [x] Layer effects + "Studio Cuts" template pack as optional, removable content (`src/packs/`): 12 effects (cut-outs:
+  heart, jharokha arch, moon gate, postage stamp, torn paper · fades: edge fade, dip to colour · reveals: iris, curtains ·
+  overlays: letterbox, double exposure, colour wash), 16 templates, one config file to switch anything off. Schema v4.
+  *Shipped in `v0.8.0`*. Popularity can't be measured in-app (no analytics by design): decide by asking the audience.
 - [ ] Music track (upload, trim, fade) muxed into the MP4
 - [ ] Story mode: multi-scene sequences with transitions
 - [ ] Per-slot rotate/flip/swap, per-slot grade override, on-device face-aware auto-framing

@@ -45,7 +45,7 @@
           <span class="hidden sm:inline-block text-[11px] uppercase tracking-widest font-semibold px-2 py-0.5 rounded-full bg-sand text-champagne border border-champagne/30">Pre-Wedding Reel Creator</span>
           <span id="appVersion" class="text-[11px] font-mono text-warmGray" title="App version"></span>
         </div>
-        <p class="text-[11px] text-warmGray hidden md:block">100% original photo preservation • 50 templates • 10 layouts • 7 sparkle styles • Multi-line custom quotes</p>
+        <p class="text-[11px] text-warmGray hidden md:block">100% original photo preservation • Ready-made templates • Cut-outs, fades &amp; reveals • Multi-line custom quotes</p>
       </div>
     </div>
 
@@ -392,7 +392,7 @@
             </div>
             <div>
               <h2 class="text-xs font-bold uppercase tracking-wider text-charcoal">Start from a Template</h2>
-              <p class="text-xs text-warmGray mt-0.5 leading-relaxed">50 ready-made wedding, countdown and save-the-date looks. Tap one to preview it with your photos, then use it in one click. Your uploaded photos and wedding date stay, and Undo brings back your design.</p>
+              <p class="text-xs text-warmGray mt-0.5 leading-relaxed">Ready-made wedding, countdown and save-the-date looks, plus unusual Studio Cuts. Tap one to preview it with your photos, then use it in one click. Your uploaded photos and wedding date stay, and Undo brings back your design.</p>
             </div>
           </div>
 
@@ -406,10 +406,7 @@
 
           <div class="flex flex-wrap gap-1.5" id="templateCategoryPills" role="group" aria-labelledby="grp-tcat">
             <span id="grp-tcat" class="sr-only">Template category</span>
-            <button type="button" data-cat="All" class="tcat-btn px-2.5 py-1 rounded-full text-xs font-bold bg-charcoal text-cream">All <span data-count class="opacity-70">50</span></button>
-            <button type="button" data-cat="Wedding" class="tcat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-sand text-warmGray hover:text-charcoal">Wedding <span data-count class="opacity-70"></span></button>
-            <button type="button" data-cat="Countdown" class="tcat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-sand text-warmGray hover:text-charcoal">Countdown <span data-count class="opacity-70"></span></button>
-            <button type="button" data-cat="Save the Date" class="tcat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-sand text-warmGray hover:text-charcoal">Save the Date <span data-count class="opacity-70"></span></button>
+            <!-- One pill per category with templates (ui/templates.js; packs add their own) -->
           </div>
 
           <p id="templateCount" class="text-[11px] text-warmGray" aria-live="polite"></p>
@@ -736,6 +733,26 @@
                   <span id="sparkleSizeVal" class="font-mono text-warmGray">100%</span>
                 </div>
                 <input id="sparkleSizeSlider" type="range" aria-label="Sparkle size and glow" min="50" max="180" value="100" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Layer effects: cut-outs, fades, reveals, overlays (optional pack: src/packs) -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label id="grp-layer" class="text-xs font-bold uppercase tracking-wider text-warmGray">Layer Effects: Cut-outs, Fades &amp; Reveals</label>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="layerEffectSelector" role="group" aria-labelledby="grp-layer">
+              <!-- Populated via JS (one button per enabled effect) -->
+            </div>
+            <div class="mt-2.5 bg-cream p-3.5 rounded-2xl border border-stone-200/80 space-y-2">
+              <p id="layerEffectHint" class="text-[11px] text-warmGray leading-snug" aria-live="polite"></p>
+              <div>
+                <div class="flex justify-between text-xs mb-1">
+                  <span id="layerStrengthLabel" class="font-semibold text-charcoal">Effect Strength</span>
+                  <span id="layerStrengthVal" class="font-mono text-warmGray">60%</span>
+                </div>
+                <input id="layerStrengthSlider" type="range" aria-labelledby="layerStrengthLabel" min="0" max="100" value="60" class="w-full disabled:opacity-40 disabled:cursor-not-allowed" />
               </div>
             </div>
           </div>

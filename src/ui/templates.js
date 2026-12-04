@@ -5,8 +5,8 @@
 // responsive, and cached per template + aspect ratio + wedding date.
 import { escapeHtml } from '../core/util.js';
 import { FILTER_PRESETS, LAYOUT_TEMPLATES } from '../data/catalog.js';
-import { TEMPLATES, TEMPLATE_CATEGORY_HINTS } from '../data/templates.js';
-import { filterTemplates, hasPersonalNames, isUploadedPhoto, templateById, templateDoc } from '../model/templates.js';
+import { layerEffectById } from '../packs/index.js';
+import { GALLERY_CATEGORIES, GALLERY_CATEGORY_HINTS, GALLERY_TEMPLATES, filterTemplates, hasPersonalNames, isUploadedPhoto, templateById, templateDoc } from '../model/templates.js';
 import { commitDoc, doc, replaceDocContents, session } from '../model/store.js';
 import { drawDesignScaled } from '../render/renderer.js';
 import { loadScenes } from '../render/scenes.js';
@@ -32,7 +32,10 @@ const PARTICLE_LABELS = {
   sparkles: 'Golden dust sparkles', stars: 'Star twinkles', glitter: 'Champagne glitter', fireflies: 'Firefly orbs',
   petals: 'Rose petals', fairylights: 'Fairy-light bokeh', hearts: 'Stardust & hearts', none: 'No particles'
 };
+// Names for the frame colours templates use (others show as "Custom colour").
 const FRAME_NAMES = {
+  '#F6E4E1': 'Blush Paper', '#C9A27E': 'Kraft Brown', '#FBF5EA': 'Diary Paper', '#F3E9DC': 'Faded Cream',
+  '#C94458': 'Rose Pink', '#1E2A5A': 'Midnight Blue', '#7A1426': 'Velvet Red', '#E9D8BE': 'Kraft Paper',
   '#1C1917': 'Editorial Charcoal', '#FAF7F2': 'Warm Cream', '#FFFFFF': 'Pure White', '#D4AF37': 'Champagne Gold',
   '#E8CFC9': 'Rose Blush', transparent: 'Blurred photo matte', '#0F1E3A': 'Midnight Navy', '#5B1A2A': 'Wedding Maroon',
   '#2F4A3A': 'Mehendi Green', '#F2B33D': 'Haldi Yellow', '#2A1B3D': 'Night Plum', '#3D2B1F': 'Film Brown',
@@ -42,19 +45,35 @@ const MOTION_LABELS = {
   'cinematic-mix': 'Alternating zooms', 'slow-zoom-in': 'Slow push-in', 'slow-zoom-out': 'Gentle pull-out', 'gentle-pan': 'Dreamy drift'
 };
 
-export const currentTemplateList = () => filterTemplates(TEMPLATES, session.templateCategory, session.templateQuery);
+export const currentTemplateList = () => filterTemplates(GALLERY_TEMPLATES, session.templateCategory, session.templateQuery);
 const galleryVisible = () => session.activeTab === 'templates';
 const layoutOf = tpl => LAYOUT_TEMPLATES.find(l => l.id === templateDoc(tpl).layoutId) || LAYOUT_TEMPLATES[0];
 
 // --- Grid ---
 
+// One pill per category that has templates (built-in categories, then one per enabled pack).
+function renderCategoryPills() {
+  const group = document.getElementById('templateCategoryPills');
+  group.querySelectorAll('.tcat-btn').forEach(b => b.remove());
+  GALLERY_CATEGORIES.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.cat = cat;
+    btn.className = 'tcat-btn px-2.5 py-1 rounded-full text-xs font-medium bg-sand text-warmGray hover:text-charcoal';
+    btn.innerHTML = `${escapeHtml(cat)} <span data-count class="opacity-70"></span>`;
+    group.appendChild(btn);
+  });
+  if (!GALLERY_CATEGORIES.includes(session.templateCategory)) session.templateCategory = 'All';
+}
+
 export function renderTemplateGalleryUI() {
+  if (!document.querySelector('.tcat-btn')) renderCategoryPills();
   const grid = document.getElementById('templateGrid');
   const list = currentTemplateList();
   const query = session.templateQuery.trim();
 
   document.querySelectorAll('.tcat-btn').forEach(btn => {
-    btn.querySelector('[data-count]').textContent = String(filterTemplates(TEMPLATES, btn.dataset.cat, session.templateQuery).length);
+    btn.querySelector('[data-count]').textContent = String(filterTemplates(GALLERY_TEMPLATES, btn.dataset.cat, session.templateQuery).length);
   });
   applySelection('.tcat-btn', 'cat', session.templateCategory, SELECT_STYLES.pill);
   document.getElementById('templateCount').textContent = list.length
@@ -211,6 +230,8 @@ export function updateTemplatePreview() {
     ['Frame', FRAME_NAMES[frame] || 'Custom colour', false, swatch],
     ['Motion', `${design.motion.duration}s · ${MOTION_LABELS[design.motion.style]}${design.motion.loop ? ' · seamless loop' : ''}`, true]
   ];
+  const layer = layerEffectById(design.effects.layerEffect);
+  if (layer) details.splice(1, 0, ['Layer effect', `${layer.name} (${layer.kind})`, true]);
   document.getElementById('templateDialogDetails').innerHTML = details.map(([k, v, wide, prefix = '']) => `
     <div class="${wide ? 'col-span-2 ' : ''}rounded-xl bg-cream border border-stone-200/80 px-2.5 py-1.5 min-w-0">
       <dt class="text-[11px] uppercase tracking-wider font-bold text-warmGray">${escapeHtml(k)}</dt>
@@ -225,7 +246,7 @@ export function updateTemplatePreview() {
   const photoNote = own
     ? `Your ${own} photo${own === 1 ? ' stays' : 's stay'} in place${own < used.length ? '; the other slots show sample art until you upload' : ''}.`
     : 'Shown with sample art: upload your photos in the Photos tab and they drop straight in.';
-  document.getElementById('templateDialogHint').textContent = `${TEMPLATE_CATEGORY_HINTS[tpl.category] || ''} ${photoNote} You can change everything afterwards, and Undo brings back your current design.`;
+  document.getElementById('templateDialogHint').textContent = `${GALLERY_CATEGORY_HINTS[tpl.category] || ''} ${photoNote} You can change everything afterwards, and Undo brings back your current design.`;
 
   const canvas = document.getElementById('templatePreviewCanvas');
   const { w, h } = canvasSizeFor(design.aspectRatio);
@@ -263,7 +284,7 @@ function previewTick(ts) {
 }
 
 function stepTemplate(delta) {
-  const list = currentTemplateList().length ? currentTemplateList() : TEMPLATES;
+  const list = currentTemplateList().length ? currentTemplateList() : GALLERY_TEMPLATES;
   const at = list.findIndex(t => t.id === preview.id);
   const next = list[((at < 0 ? 0 : at + delta) + list.length) % list.length];
   openTemplatePreview(next.id);
@@ -312,11 +333,12 @@ export function bindTemplateEvents() {
     session.templateQuery = search.value;
     renderTemplateGalleryUI();
   });
-  document.querySelectorAll('.tcat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      session.templateCategory = btn.dataset.cat;
-      renderTemplateGalleryUI();
-    });
+  // Pills are generated (one per enabled pack), so listen on their group.
+  document.getElementById('templateCategoryPills').addEventListener('click', (e) => {
+    const btn = e.target.closest('.tcat-btn');
+    if (!btn) return;
+    session.templateCategory = btn.dataset.cat;
+    renderTemplateGalleryUI();
   });
 
   const dialog = document.getElementById('templateDialog');

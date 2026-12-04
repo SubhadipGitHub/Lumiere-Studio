@@ -11,7 +11,7 @@ import { createSamplePortrait } from './render/renderer.js';
 import { animationLoop, updateCanvasResolution } from './render/stage.js';
 import { applyReducedMotion, applySafeZones, bindAllEvents, initStickyStage, updateHistoryButtons, updateInputHints, updateStorageNote } from './ui/app.js';
 import { installDebugGlobals } from './debug.js';
-import { renderFilterPresetsUI, renderLayoutTemplatesUI, renderQuotePresetsUI, syncFormFromState, syncSessionUI, syncUIFromState } from './ui/controls.js';
+import { renderFilterPresetsUI, renderLayerEffectsUI, renderLayoutTemplatesUI, renderQuotePresetsUI, syncFormFromState, syncSessionUI, syncUIFromState } from './ui/controls.js';
 import { renderTemplateGalleryUI } from './ui/templates.js';
 
 // --- BOOTSTRAP ---
@@ -62,6 +62,7 @@ window.onload = async function () {
   renderLayoutTemplatesUI();
   renderQuotePresetsUI();
   renderFilterPresetsUI();
+  renderLayerEffectsUI();
   renderTemplateGalleryUI(); // cards now; thumbnails render a few at a time while the gallery is shown
   bindAllEvents();
   updateInputHints();

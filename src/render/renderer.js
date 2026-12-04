@@ -10,6 +10,7 @@ import { fillCountdown, localIsoDate } from '../model/countdown.js';
 import { isDarkColor } from './color.js';
 import { heartCurves } from './geometry.js';
 import { canvasSizeFor } from './sizes.js';
+import { layerEffectById } from '../packs/index.js';
 
 // The canvas context and design being drawn; set by drawDesign() for the duration of one call.
 let ctx = null;
@@ -743,6 +744,48 @@ export function drawDesignScaled(target, design, timeSec, opts = {}) {
   }
 }
 
+// Runs the design's layer effect (src/packs/layer-effects) with the env described in its helpers.js.
+function drawLayerEffect(w, h, timeSec, isPoster) {
+  const effect = layerEffectById(d.effects.layerEffect);
+  if (!effect) return;
+  const blur = d.frameColor === 'transparent';
+  const matte = { color: blur ? '#1C1917' : d.frameColor, solid: !blur };
+  const filterObj = FILTER_PRESETS.find(f => f.id === d.effects.filterId);
+  const env = {
+    w, h,
+    t: timeSec,
+    duration: d.motion.duration,
+    loop: !!d.motion.loop,
+    poster: !!isPoster,
+    strength: d.effects.layerStrength,
+    seed: d.seed,
+    matte,
+    // Fill the current path with the matte: the frame colour, or the blurred first photo.
+    fillMatte(rule = 'nonzero') {
+      const bgImg = blur ? getPhotoImage(d.photos[0]) : null;
+      if (!bgImg) {
+        ctx.fillStyle = matte.color;
+        ctx.fill(rule);
+        return;
+      }
+      ctx.save();
+      ctx.clip(rule);
+      ctx.drawImage(blurredBackdrop(bgImg, w, h), 0, 0);
+      ctx.restore();
+    },
+    photo(i) {
+      const img = getPhotoImage(d.photos[i]);
+      return img ? gradedSource(img, filterObj ? filterObj.css : 'none') : null;
+    }
+  };
+  ctx.save();
+  try {
+    effect.draw(ctx, env);
+  } finally {
+    ctx.restore();
+  }
+}
+
 function drawFrame(w, h, timeSec, isPoster, fullText) {
   const duration = d.motion.duration;
   const progress = isPoster ? null : Math.min(1, timeSec / duration);
@@ -772,6 +815,9 @@ function drawFrame(w, h, timeSec, isPoster, fullText) {
   if (template.isFilmstrip) {
     drawFilmstripSprockets(w, h);
   }
+
+  // 2b. Layer effect (cut-out, fade, reveal, overlay; src/packs): over the photos, under sparkles and text
+  drawLayerEffect(w, h, timeSec, isPoster);
 
   // 3. Atmospheric Effects & Sparkles
   drawAtmosphereEffects(w, h, timeSec);

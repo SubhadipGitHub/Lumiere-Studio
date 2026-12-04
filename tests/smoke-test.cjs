@@ -401,7 +401,7 @@ const server = http.createServer((req, res) => {
       const all = cards().length;
       const counts = Object.fromEntries(Array.from(document.querySelectorAll('.tcat-btn'), b => [b.dataset.cat, b.querySelector('[data-count]').textContent]));
       document.querySelector('.tcat-btn[data-cat="Countdown"]').click();
-      const countdownOnly = cards().every(c => templateById(c.dataset.template).category === 'Countdown') && cards().length === 17;
+      const countdownOnly = cards().every(c => templateById(c.dataset.template).category === 'Countdown') && cards().length === GALLERY_TEMPLATES.filter(t => t.category === 'Countdown').length;
       const pillPressed = document.querySelector('.tcat-btn[data-cat="Countdown"]').getAttribute('aria-pressed');
       document.querySelector('.tcat-btn[data-cat="All"]').click();
       const search = document.getElementById('templateSearch');
@@ -410,12 +410,14 @@ const server = http.createServer((req, res) => {
       search.value = 'zzqx'; search.dispatchEvent(new Event('input'));
       const none = { cards: cards().length, message: document.getElementById('templateCount').textContent };
       search.value = ''; search.dispatchEvent(new Event('input'));
-      return { visible: !document.getElementById('panel-templates').classList.contains('hidden'), all, counts, countdownOnly, pillPressed, bengali, none, back: cards().length };
+      // What config.js switches on (src/packs): every category with templates gets a pill with its count
+      const expected = Object.fromEntries(GALLERY_CATEGORIES.map(c => [c, String(c === 'All' ? GALLERY_TEMPLATES.length : GALLERY_TEMPLATES.filter(t => t.category === c).length)]));
+      return { visible: !document.getElementById('panel-templates').classList.contains('hidden'), all, total: GALLERY_TEMPLATES.length, counts, expected, countdownOnly, pillPressed, bengali, none, back: cards().length };
     })()`);
-    check('template gallery: 50 cards, category filter and search',
-      gallery.visible && gallery.all === 50 && gallery.counts.All === '50' && gallery.counts.Wedding === '17' && gallery.counts.Countdown === '17' && gallery.counts['Save the Date'] === '16'
-      && gallery.countdownOnly && gallery.pillPressed === 'true' && gallery.bengali >= 5 && gallery.none.cards === 0 && /No templates match/.test(gallery.none.message) && gallery.back === 50, JSON.stringify(gallery));
-    const thumbsReady = await waitFor(() => evaluate(`Array.from(document.querySelectorAll('#templateGrid img')).every(i => i.src.startsWith('data:image/jpeg') && i.src.length > 4000)`), 45000);
+    check('template gallery: every enabled template (built-in + packs), one pill per category, filter and search',
+      gallery.visible && gallery.all === gallery.total && gallery.total > 0 && JSON.stringify(gallery.counts) === JSON.stringify(gallery.expected)
+      && gallery.countdownOnly && gallery.pillPressed === 'true' && gallery.bengali >= 5 && gallery.none.cards === 0 && /No templates match/.test(gallery.none.message) && gallery.back === gallery.total, JSON.stringify(gallery));
+    const thumbsReady = await waitFor(() => evaluate(`Array.from(document.querySelectorAll('#templateGrid img')).every(i => i.src.startsWith('data:image/jpeg') && i.src.length > 4000)`), 60000);
     check('template thumbnails are real renders of every template', thumbsReady, await evaluate(`Array.from(document.querySelectorAll('#templateGrid img')).filter(i => !i.src).length + ' missing'`));
 
     const tplPreview = await evaluate(`(async () => {
@@ -423,7 +425,7 @@ const server = http.createServer((req, res) => {
       const card = document.querySelector('#templateGrid [data-template="t-minus"]');
       card.click();
       await new Promise(r => setTimeout(r, 400));
-      const opened = { open: dialog.open, paused: session.templatePreviewOpen, title: document.getElementById('templateDialogTitle').textContent, pos: document.getElementById('templateDialogPosition').textContent, size: document.getElementById('templatePreviewCanvas').width + 'x' + document.getElementById('templatePreviewCanvas').height, focus: document.activeElement.id };
+      const opened = { total: GALLERY_TEMPLATES.length, open: dialog.open, paused: session.templatePreviewOpen, title: document.getElementById('templateDialogTitle').textContent, pos: document.getElementById('templateDialogPosition').textContent, size: document.getElementById('templatePreviewCanvas').width + 'x' + document.getElementById('templatePreviewCanvas').height, focus: document.activeElement.id };
       document.getElementById('btnTemplateNext').click();
       const next = document.getElementById('templateDialogTitle').textContent;
       dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
@@ -439,7 +441,7 @@ const server = http.createServer((req, res) => {
       return { opened, next, back, square, ratioPressed, lit, closed: !dialog.open, resumed: !session.templatePreviewOpen, focusBack: document.activeElement.dataset.template, docUntouched: doc.layoutId === 'classic-3-split' };
     })()`);
     check('template preview: opens, animates, browses with buttons and arrow keys, previews other sizes, closes without changes',
-      tplPreview.opened.open && tplPreview.opened.paused && tplPreview.opened.title === 'T-Minus: Mission Forever' && /^\d+ of 50$/.test(tplPreview.opened.pos) && tplPreview.opened.size === '540x960' && tplPreview.opened.focus === 'btnTemplateApply'
+      tplPreview.opened.open && tplPreview.opened.paused && tplPreview.opened.title === 'T-Minus: Mission Forever' && new RegExp(`^\\d+ of ${tplPreview.opened.total}$`).test(tplPreview.opened.pos) && tplPreview.opened.size === '540x960' && tplPreview.opened.focus === 'btnTemplateApply'
       && tplPreview.next !== tplPreview.opened.title && tplPreview.back === tplPreview.opened.title && tplPreview.square === '540x540' && tplPreview.ratioPressed === 'true' && tplPreview.lit > 2000
       && tplPreview.closed && tplPreview.resumed && tplPreview.focusBack === 't-minus' && tplPreview.docUntouched, JSON.stringify(tplPreview));
 
@@ -929,7 +931,7 @@ const server = http.createServer((req, res) => {
       return { layout: doc.layoutId, loop: doc.motion.loop, duration: doc.motion.duration, warned: /newer|couldn/.test(toast), savedVersion: manifest.schemaVersion };
     })()`);
     check('v0.4 (schema 1) projects migrate cleanly; new projects save at the current schema',
-      v1Project.layout === 'archway-duo' && v1Project.loop === false && v1Project.duration === 10 && !v1Project.warned && v1Project.savedVersion === 3, JSON.stringify(v1Project));
+      v1Project.layout === 'archway-duo' && v1Project.loop === false && v1Project.duration === 10 && !v1Project.warned && v1Project.savedVersion === await evaluate(`DOC_SCHEMA_VERSION`), JSON.stringify(v1Project));
     await evaluate(`resetDesign()`);
 
     // ---------- Fallback: real-time MediaRecorder export (VideoEncoder hidden) ----------
@@ -1088,6 +1090,40 @@ const server = http.createServer((req, res) => {
     check('safe-zone overlay: Reels only, warns when the quote is covered, remembered as a preference',
       safe.shownReel && safe.clearAtDefault && safe.warnsWhenCovered && safe.hiddenForSquare && safe.backOnReel && safe.off && safe.pref === false && safe.pngUnaffected, JSON.stringify(safe));
     await evaluate(`resetDesign()`);
+
+    // ---------- Phase 6: layer effects (optional pack, src/packs) ----------
+    const layers = await evaluate(`(() => {
+      resetDesign();
+      const buttons = Array.from(document.querySelectorAll('#layerEffectSelector button'));
+      const slider = document.getElementById('layerStrengthSlider');
+      const offState = { disabled: slider.disabled, pressed: document.querySelector('#layerEffectSelector [data-layer="none"]').getAttribute('aria-pressed') };
+      const steps = undoHistory.past.length;
+      const fx = LAYER_EFFECTS[0];
+      buttons.find(b => b.dataset.layer === fx.id).click();
+      const picked = { effect: doc.effects.layerEffect === fx.id, strength: doc.effects.layerStrength === fx.strength, enabled: !slider.disabled, label: document.getElementById('layerStrengthLabel').textContent === fx.strengthLabel,
+        hint: document.getElementById('layerEffectHint').textContent === fx.desc, pressed: document.querySelector('#layerEffectSelector [data-layer="' + fx.id + '"]').getAttribute('aria-pressed'),
+        aria: canvas.getAttribute('aria-label').includes(fx.name + ' effect'), oneStep: undoHistory.past.length === steps + 1 };
+      undo();
+      // Every effect: renders something different from "none"; stills show the finished look (reveals open,
+      // no dip); a seamless loop ends on exactly its first frame.
+      const px = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      const diff = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n; };
+      const base = JSON.parse(JSON.stringify(doc));
+      base.effects.particleType = 'sparkles'; base.motion.loop = true;
+      const render = (fx, t, opts = {}) => px(renderToCanvas({ ...base, effects: { ...base.effects, layerEffect: fx } }, t, { scale: 0.25, ...opts }));
+      const none = render('none', 0.5);
+      const results = LAYER_EFFECTS.map(e => {
+        const T = base.motion.duration;
+        return { id: e.id, visible: diff(render(e.id, 0.5), none) > 200, loopSeam: diff(render(e.id, 0), render(e.id, T)), posterOpen: diff(render(e.id, 0, { poster: true }), render('none', 0, { poster: true })) };
+      });
+      const reveals = results.filter(r => { const e = layerEffectById(r.id); return e.kind === 'Reveal' || e.id === 'dip-fade'; });
+      return { count: buttons.length, effects: LAYER_EFFECTS.length, offState, picked, results, revealsOpenInStills: reveals.every(r => r.posterOpen === 0) };
+    })()`);
+    check('layer effects: picker (one per enabled effect + None), defaults and labels, one undo step',
+      layers.count === layers.effects + 1 && layers.offState.disabled && layers.offState.pressed === 'true'
+      && Object.values(layers.picked).every(v => v === true || v === 'true'), JSON.stringify({ ...layers, results: undefined }));
+    check('layer effects: each one changes the design, stills show the finished look, loops end on their first frame',
+      layers.results.every(r => r.visible && r.loopSeam === 0) && layers.revealsOpenInStills, JSON.stringify(layers.results.filter(r => !r.visible || r.loopSeam)));
 
     // ---------- Phase 6: full-screen preview ----------
     const fullscreen = await evaluate(`(async () => {

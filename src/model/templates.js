@@ -1,9 +1,29 @@
 // Template gallery logic. Pure (no DOM): unit-tested.
 import { QUOTE_PRESETS } from '../data/catalog.js';
 import { sceneAssetId, scenePhotoName } from '../data/scenes.js';
-import { TEMPLATES, TEMPLATE_BASE, TEMPLATE_FONTS } from '../data/templates.js';
+import { TEMPLATES, TEMPLATE_BASE, TEMPLATE_CATEGORIES, TEMPLATE_CATEGORY_HINTS, TEMPLATE_FONTS } from '../data/templates.js';
+import { ALL_TEMPLATE_PACKS, HIDDEN_TEMPLATE_IDS, LAYER_EFFECT_IDS, TEMPLATE_PACKS } from '../packs/index.js';
 
-export const templateById = id => TEMPLATES.find(t => t.id === id) || null;
+// A template is offered when it isn't hidden in src/packs/config.js and its layer effect (if any) is on.
+const available = t => !HIDDEN_TEMPLATE_IDS.has(t.id) && LAYER_EFFECT_IDS.includes((t.fx && t.fx.layer) || 'none');
+
+// Everything the gallery shows: the built-in templates, then each enabled pack (one category each).
+export const GALLERY_TEMPLATES = Object.freeze([
+  ...TEMPLATES,
+  ...TEMPLATE_PACKS.flatMap(pack => pack.templates.map(t => ({ ...t, category: pack.category, pack: pack.id })))
+].filter(available));
+
+export const GALLERY_CATEGORIES = Object.freeze([
+  ...TEMPLATE_CATEGORIES,
+  ...TEMPLATE_PACKS.map(p => p.category).filter(c => !TEMPLATE_CATEGORIES.includes(c))
+].filter(c => c === 'All' || GALLERY_TEMPLATES.some(t => t.category === c)));
+
+export const GALLERY_CATEGORY_HINTS = Object.freeze({
+  ...TEMPLATE_CATEGORY_HINTS,
+  ...Object.fromEntries(TEMPLATE_PACKS.map(p => [p.category, p.hint]))
+});
+
+export const templateById = id => GALLERY_TEMPLATES.find(t => t.id === id) || null;
 
 // A stable seed per template (FNV-1a of its id), so its sparkles look the same in the gallery,
 // the preview and the applied design.
@@ -67,7 +87,9 @@ export function templateDoc(tpl, { aspectRatio = '9:16', photos = null, weddingD
       sparkleSize: fx.size,
       lightLeak: fx.leak,
       vignette: fx.vignette,
-      grain: fx.grain
+      grain: fx.grain,
+      layerEffect: fx.layer,
+      layerStrength: fx.layerStrength
     },
     motion: { duration: m.duration, style: m.style, zoomIntensity: m.zoom, textFade: m.fade, loop: m.loop },
     seed: templateSeed(tpl.id)
@@ -77,6 +99,7 @@ export function templateDoc(tpl, { aspectRatio = '9:16', photos = null, weddingD
 // Placeholder couple names that ship with the app (templates, quote presets, the default design).
 export const SAMPLE_COUPLE_NAMES = new Set([
   ...TEMPLATES.map(t => t.text[2]),
+  ...ALL_TEMPLATE_PACKS.flatMap(p => p.templates.map(t => t.text[2])), // switched-off packs too: their names are still placeholders
   ...QUOTE_PRESETS.map(p => p.names),
   'Aarav & Diya'
 ]);

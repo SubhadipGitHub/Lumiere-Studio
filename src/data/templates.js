@@ -30,7 +30,7 @@ export const TEMPLATE_CATEGORY_HINTS = Object.freeze({
 export const TEMPLATE_BASE = Object.freeze({
   layout: 'classic-3-split', frame: '#1C1917', border: 10, radius: 8,
   quote: { font: 'cormorant', color: '#F6D365', backdrop: 'radial', size: 1, spacing: 1, posY: 0.2, glow: 0.75, numerals: 'latin' },
-  fx: { filter: 'golden-hour', particles: 'sparkles', tint: 'gold', count: 65, size: 1, leak: 0.45, vignette: 0.35, grain: 0.18 },
+  fx: { filter: 'golden-hour', particles: 'sparkles', tint: 'gold', count: 65, size: 1, leak: 0.45, vignette: 0.35, grain: 0.18, layer: 'none', layerStrength: 0.6 },
   motion: { duration: 8, style: 'cinematic-mix', zoom: 0.12, fade: true, loop: false }
 });
 

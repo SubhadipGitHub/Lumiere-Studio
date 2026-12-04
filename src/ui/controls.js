@@ -6,6 +6,7 @@ import { canvas, syncTimelineUI } from '../render/stage.js';
 import { layoutThumbnailSvg } from '../render/thumbnail.js';
 import { daysUntil, fillCountdown, localIsoDate, toNumerals } from '../model/countdown.js';
 import { showToast } from './app.js';
+import { LAYER_EFFECTS, layerEffectById } from '../packs/index.js';
 
 // --- 9. UI: RENDERED FROM STATE ---
 //
@@ -81,6 +82,7 @@ export function syncUIFromState() {
   applySelection('.particle-btn', 'particle', doc.effects.particleType, option);
   applySelection('.tint-btn', 'tint', doc.effects.sparkleTint, option);
   applySelection('#filterPresetSelector button', 'filter', doc.effects.filterId, option);
+  syncLayerEffectControls();
   applySelection('.dur-btn', 'dur', doc.motion.duration, option);
   applySelection('.motion-btn', 'motion', doc.motion.style, option);
   syncColorChoice('frame', doc.frameColor);
@@ -108,7 +110,8 @@ export function describeDesign(d) {
   const uploaded = photos.filter(p => !p.assetId.startsWith('sample-')).length;
   const words = [d.quote.eyebrow, d.quote.headline, d.quote.coupleNames, d.quote.subcaption]
     .map(s => fillCountdown(s, d.quote).trim()).filter(Boolean).join(' · ');
-  return `Design preview, ${d.aspectRatio}: ${layout ? layout.name : 'collage'} with ${photos.length} photo panel${photos.length === 1 ? '' : 's'} (${uploaded} uploaded)${words ? `. Text: ${words}` : ''}.`;
+  const layer = layerEffectById(d.effects.layerEffect);
+  return `Design preview, ${d.aspectRatio}: ${layout ? layout.name : 'collage'} with ${photos.length} photo panel${photos.length === 1 ? '' : 's'} (${uploaded} uploaded)${layer ? `, ${layer.name} effect` : ''}${words ? `. Text: ${words}` : ''}.`;
 }
 
 export function syncSessionUI() {
@@ -342,6 +345,42 @@ export function renderQuotePresetsUI() {
     btn.addEventListener('click', () => applyQuotePreset(preset));
     container.appendChild(btn);
   });
+}
+
+// Layer effects come from the optional pack (src/packs): one button per enabled effect, plus None.
+// Picking one also sets the strength slider to that effect's own default.
+export function renderLayerEffectsUI() {
+  const container = document.getElementById('layerEffectSelector');
+  container.innerHTML = '';
+  const choices = [{ id: 'none', name: 'None', kind: 'Off', strength: null, icon: '<path d="M3 3h18v18H3z" fill="currentColor" fill-opacity=".25"/><path d="M6 18L18 6" stroke="currentColor" stroke-width="1.6"/>' }, ...LAYER_EFFECTS];
+  choices.forEach(effect => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.layer = effect.id;
+    btn.className = 'layer-btn py-2 px-2.5 rounded-xl border text-xs font-semibold flex items-center gap-2 text-left transition';
+    // effect.icon is static SVG markup from the pack's source files, never user input.
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" class="w-7 h-7 shrink-0 rounded-md text-champagne" aria-hidden="true">${effect.icon}</svg>
+      <span class="min-w-0">
+        <span class="block leading-tight">${escapeHtml(effect.name)}</span>
+        <span class="block text-[11px] font-medium text-warmGray">${escapeHtml(effect.kind)}</span>
+      </span>`;
+    btn.addEventListener('click', () => commitDoc(d => {
+      d.effects.layerEffect = effect.id;
+      if (effect.strength !== null) d.effects.layerStrength = effect.strength;
+    }));
+    container.appendChild(btn);
+  });
+}
+
+function syncLayerEffectControls() {
+  applySelection('#layerEffectSelector button', 'layer', doc.effects.layerEffect, SELECT_STYLES.option);
+  const effect = layerEffectById(doc.effects.layerEffect);
+  document.getElementById('layerEffectHint').textContent = effect
+    ? effect.desc
+    : 'Frame your photos with a cut-out window, fade them into the frame colour, or reveal them with an iris or curtains. The frame colour (Layouts tab) is the colour of the cut-outs, fades and curtains.';
+  document.getElementById('layerStrengthLabel').textContent = effect ? effect.strengthLabel : 'Effect Strength';
+  document.getElementById('layerStrengthSlider').disabled = !effect;
 }
 
 export function renderFilterPresetsUI() {
