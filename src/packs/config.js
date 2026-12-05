@@ -20,12 +20,14 @@ export const PACK_CONFIG = Object.freeze({
     'double-exposure': true,
     'duotone': true,
     'iris-reveal': true,
-    'curtain-reveal': true
+    'curtain-reveal': true,
+    'floral-invite': true
   }),
 
   // Template packs in the Templates tab (each pack is one category). false = hidden.
   templatePacks: Object.freeze({
-    'studio-cuts': true
+    'studio-cuts': true,
+    'floral-invites': true
   }),
 
   // Single templates to leave out of the gallery, by id: built-in (src/data/templates.js) or

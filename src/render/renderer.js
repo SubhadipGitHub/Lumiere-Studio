@@ -635,7 +635,11 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const secondaryColor = isDarkColor(q.color) ? '#2E2925' : '#FFF9EE';
+  const darkText = isDarkColor(q.color);
+  const secondaryColor = darkText ? '#2E2925' : '#FFF9EE';
+  // Light text always gets a dark shadow (it sits on photos). Dark text sits on light paper or
+  // frames, where a dark shadow only smudges: there it follows the Text glow slider alone.
+  const shadow = k => `rgba(0,0,0,${darkText ? glowStrength * 0.5 : 0.45 + glowStrength * k})`;
   let cursorY = blockTopY;
 
   // 1. Eyebrow / countdown tag
@@ -644,7 +648,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     ctx.globalAlpha = alpha1 * 0.92;
     setTextStyle(LINE_FONTS.eyebrow, eyeSize, eyeSpacing);
     ctx.fillStyle = secondaryColor;
-    ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
+    ctx.shadowColor = shadow(0.35);
     ctx.shadowBlur = 10;
     cursorY += eyeSize * 0.7;
     eyeLines.forEach((line, i) => {
@@ -661,7 +665,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     ctx.globalAlpha = alpha2;
     setTextStyle(headFont, headSize, q.letterSpacing);
     ctx.fillStyle = q.color;
-    ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.42})`;
+    ctx.shadowColor = shadow(0.42);
     ctx.shadowBlur = 18;
     ctx.shadowOffsetY = 4;
     headLines.forEach(line => {
@@ -678,7 +682,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     ctx.globalAlpha = alpha3;
     setTextStyle(LINE_FONTS.names, nameSize, 1.5);
     ctx.fillStyle = q.color;
-    ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
+    ctx.shadowColor = shadow(0.35);
     ctx.shadowBlur = 12;
     cursorY += nameSize * 0.85;
     nameLines.forEach((line, i) => {
@@ -695,7 +699,7 @@ export function drawEmotionalTypography(w, h, elapsedSec, isPoster = false) {
     ctx.globalAlpha = alpha3 * 0.92;
     setTextStyle(LINE_FONTS.subcaption, subSize, 1);
     ctx.fillStyle = secondaryColor;
-    ctx.shadowColor = `rgba(0,0,0,${0.45 + glowStrength * 0.35})`;
+    ctx.shadowColor = shadow(0.35);
     ctx.shadowBlur = 10;
     cursorY += subSize * 0.85;
     subLines.forEach((line, i) => {

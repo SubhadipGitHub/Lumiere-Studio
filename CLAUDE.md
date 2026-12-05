@@ -8,7 +8,7 @@ backend, and photos never leave the device.
 Live: https://subhadipgithub.github.io/Lumiere-Studio/ · Repo: https://github.com/SubhadipGitHub/Lumiere-Studio (public, `origin`).
 Review and plan: [docs/REVIEW.md](docs/REVIEW.md), [docs/ROADMAP.md](docs/ROADMAP.md). Read them before feature work, and tick
 roadmap boxes as items ship. Phases 0–5 are done (v0.6.0). Phase 6 (growth features) is under way: the template gallery
-shipped in v0.7.0, full screen in v0.7.1, layer effects + packs in v0.8.0.
+shipped in v0.7.0, full screen in v0.7.1, layer effects + packs in v0.8.0, Floral Invites in v0.8.1.
 
 ## Owner's goals (all delivered; keep them working)
 GitHub Pages hosting · a version per roadmap stage · editable downloads (project file + editable HTML copy) ·
@@ -54,7 +54,8 @@ src/
   packs/ OPTIONAL, removable content (see src/packs/README.md): config.js (on/off switches: layer effects, template
          packs, hiddenTemplates) · index.js (registry: LAYER_EFFECTS, LAYER_EFFECT_IDS, TEMPLATE_PACKS) ·
          layer-effects/<id>.js (one effect per file: cut-outs, fades, reveals, overlays; helpers.js = shared env maths) ·
-         templates/studio-cuts.js (16-template pack = the "Studio Cuts" gallery category)
+         templates/studio-cuts.js (16-template pack = the "Studio Cuts" gallery category) ·
+         templates/floral-invites.js (6 invitation-card templates: floral-invite effect + invite-card layout)
 public/  favicon.svg og-image.png          # copied into dist/
 scripts/build-site.sh    # _site/ = dist/ + /releases/<tag>/ for every v* tag (Vite-era tags built in a git worktree)
 tests/unit/*.test.js     # Vitest
@@ -81,6 +82,8 @@ DOM or storage: they are unit-tested in Node. Put DOM work in `ui/`, `render/sta
   couple's own names; the other slots get the template's scenes. The unit tests require every template to pass `sanitizeDoc`
   unchanged, so new templates may only use allow-listed values and whole-percent slider values. The gallery shows
   `GALLERY_TEMPLATES` (model/templates.js): built-in + enabled packs, minus `hiddenTemplates` and templates whose layer effect is off.
+- **`namesJoin`** (template field): the template shows the couple in the headline ("Aarohi Weds Kabir") with an empty
+  names line; kept names are written into the headline joined with that word.
 - **Packs are optional by contract**: the app must work with any pack item switched off or deleted. Never import a
   `packs/layer-effects/*` or `packs/templates/*` file directly; go through `packs/index.js`. `sanitizeDoc` only accepts
   enabled effect ids, so a design that used a removed effect opens with `'none'`.

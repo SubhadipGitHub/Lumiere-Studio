@@ -8,9 +8,9 @@ const BORDERS = [0, 10, 32];
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe('LAYOUT_TEMPLATES geometry', () => {
-  it('has 10 layouts with unique ids and 1-5 slots', () => {
-    expect(LAYOUT_TEMPLATES).toHaveLength(10);
-    expect(new Set(LAYOUT_TEMPLATES.map(t => t.id)).size).toBe(10);
+  it('has 11 layouts with unique ids and 1-5 slots', () => {
+    expect(LAYOUT_TEMPLATES).toHaveLength(11);
+    expect(new Set(LAYOUT_TEMPLATES.map(t => t.id)).size).toBe(11);
     LAYOUT_TEMPLATES.forEach(t => expect(t.slotsCount).toBeGreaterThanOrEqual(1));
     LAYOUT_TEMPLATES.forEach(t => expect(t.slotsCount).toBeLessThanOrEqual(5));
   });

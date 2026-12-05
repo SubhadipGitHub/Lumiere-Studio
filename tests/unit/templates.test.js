@@ -4,6 +4,7 @@ import { SCENES, SCENE_IDS, sceneAssetId, sceneIdOf } from '../../src/data/scene
 import { TEMPLATES, TEMPLATE_CATEGORIES, TEMPLATE_CATEGORY_HINTS, TEMPLATE_FONTS } from '../../src/data/templates.js';
 import { ASSET_ID_RE, DEFAULT_PREFS } from '../../src/model/defaults.js';
 import { MAX_TEXT_LENGTH, sanitizeDoc } from '../../src/model/schema.js';
+import { ALL_TEMPLATE_PACKS } from '../../src/packs/index.js';
 import { SAMPLE_COUPLE_NAMES, filterTemplates, hasPersonalNames, templateById, templateDoc, templateSeed } from '../../src/model/templates.js';
 
 const count = cat => TEMPLATES.filter(t => t.category === cat).length;
@@ -40,7 +41,9 @@ describe('TEMPLATES catalogue', () => {
   it('is varied: every layout, typeface, backdrop and colour grade is used', () => {
     const docs = TEMPLATES.map(t => templateDoc(t));
     const used = f => new Set(docs.map(f));
-    LAYOUT_TEMPLATES.forEach(l => expect(used(d => d.layoutId), l.id).toContain(l.id));
+    // Layouts: built-in templates or a shipped pack (the 'invite-card' layout comes with Floral Invites).
+    const layouts = new Set([...TEMPLATES, ...ALL_TEMPLATE_PACKS.flatMap(p => p.templates)].map(t => templateDoc(t).layoutId));
+    LAYOUT_TEMPLATES.forEach(l => expect(layouts, l.id).toContain(l.id));
     OPTIONS.fonts.forEach(f => expect(used(d => d.quote.fontFamily), f).toContain(f));
     OPTIONS.backdrops.forEach(b => expect(used(d => d.quote.backdropStyle), b).toContain(b));
     expect(used(d => d.effects.filterId).size).toBe(6);
@@ -89,6 +92,18 @@ describe('templateDoc', () => {
     const d = templateDoc(tpl, { weddingDate: '2027-03-20', coupleNames: 'Our Names' });
     expect(d.quote.weddingDate).toBe('2027-03-20');
     expect(d.quote.coupleNames).toBe('Our Names');
+  });
+
+  it('templates with namesJoin put kept names into the headline ("A & B" -> "A Weds B")', () => {
+    const tpl = { ...TEMPLATES[0], text: ['', 'Aarohi Weds Kabir', '', 'Date'], namesJoin: 'Weds' };
+    expect(templateDoc(tpl).quote.headline).toBe('Aarohi Weds Kabir');
+    expect(templateDoc(tpl).quote.coupleNames).toBe('');
+    const kept = templateDoc(tpl, { coupleNames: '  Mira & Rohit ' });
+    expect(kept.quote.headline).toBe('Mira Weds Rohit');
+    expect(kept.quote.coupleNames).toBe(''); // no extra names line under the headline
+    expect(templateDoc(tpl, { coupleNames: 'Mira and Rohit' }).quote.headline).toBe('Mira Weds Rohit');
+    expect(templateDoc({ ...tpl, namesJoin: '&' }, { coupleNames: 'Mira weds Rohit' }).quote.headline).toBe('Mira & Rohit');
+    expect(templateDoc(tpl, { coupleNames: 'The Sens' }).quote.headline).toBe('The Sens');
   });
 
   it('gives each template its own stable sparkle seed', () => {

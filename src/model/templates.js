@@ -52,6 +52,12 @@ export function templateDoc(tpl, { aspectRatio = '9:16', photos = null, weddingD
   const fx = { ...base.fx, ...tpl.fx };
   const m = { ...base.motion, ...tpl.motion };
   const [eyebrow, headline, names, subcaption] = tpl.text;
+  // Templates with `namesJoin` show the couple in the headline ("Aarohi Weds Kabir"): kept names go
+  // there, joined with that word, instead of onto the (empty) names line.
+  const own = coupleNames !== null && String(coupleNames).trim() !== '';
+  const ownHeadline = own && tpl.namesJoin
+    ? String(coupleNames).trim().split(/\s+(?:&|and|weds)\s+/i).join(` ${tpl.namesJoin} `)
+    : null;
   return {
     aspectRatio,
     layoutId: tpl.layout || base.layout,
@@ -66,8 +72,8 @@ export function templateDoc(tpl, { aspectRatio = '9:16', photos = null, weddingD
     }),
     quote: {
       eyebrow,
-      headline,
-      coupleNames: coupleNames === null ? names : coupleNames,
+      headline: ownHeadline ?? headline,
+      coupleNames: coupleNames === null || tpl.namesJoin ? names : coupleNames,
       subcaption,
       fontFamily: TEMPLATE_FONTS[q.font],
       backdropStyle: q.backdrop,

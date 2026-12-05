@@ -14,6 +14,7 @@ packs/
     heart-window.js …       ← one file per effect
   templates/
     studio-cuts.js          ← one file per template pack (one gallery category)
+    floral-invites.js       ← invitation cards (floral-invite effect + the invite-card layout)
 ```
 
 ## Hide something (reversible)

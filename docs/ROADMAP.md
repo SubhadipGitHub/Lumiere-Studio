@@ -130,6 +130,8 @@ Tick boxes as items ship and note the release tag beside each phase.
 - [ ] Per-slot rotate/flip/swap, per-slot grade override, on-device face-aware auto-framing
 - [ ] Quote text: alignment, per-line size ratio, auto-fit to width (review §4 "Text")
 - [ ] Bengali UI localisation. Devanagari font support
+- [x] "Floral Invites" pack: invitation-card reels (floral-invite effect, Invitation Card layout, 6 templates).
+  *Shipped in `v0.8.1`*
 - [ ] Template packs (alpona borders, shola/topor motifs as SVG overlays)
 - [ ] PWA: manifest + service worker, installable, fully offline
 - [ ] "My designs" gallery from IndexedDB

@@ -1,5 +1,8 @@
 // --- 1. EXPANDED LAYOUT TEMPLATES (10 CURATED DESIGNS) ---
 
+// Height of the paper band above the photo in the 'invite-card' layout (fraction of the canvas).
+export const INVITE_BAND = 0.2;
+
 export const LAYOUT_TEMPLATES = [
   {
     id: 'classic-3-split',
@@ -151,6 +154,17 @@ export const LAYOUT_TEMPLATES = [
     slotsCount: 1,
     getRects: (w, h, pad) => [
       { x: pad, y: pad, w: w - pad * 2, h: h - pad * 2 }
+    ]
+  },
+  {
+    // Invitation card: a band of frame colour (the "paper") on top for the names, the photo below.
+    // INVITE_BAND is shared with the floral-invite layer effect, whose fade starts at this edge.
+    id: 'invite-card',
+    name: 'Invitation Card',
+    desc: '1 portrait under a paper band for your names',
+    slotsCount: 1,
+    getRects: (w, h, pad) => [
+      { x: pad, y: h * INVITE_BAND, w: w - pad * 2, h: h * (1 - INVITE_BAND) - pad }
     ]
   }
 ];

@@ -1,6 +1,6 @@
 {
   "name": "lumiere-studio",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "description": "Pre-wedding collage & reel studio that runs entirely in the browser.",
   "type": "module",

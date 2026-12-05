@@ -18,6 +18,25 @@ Each release stays usable at `https://subhadipgithub.github.io/Lumiere-Studio/re
 | 0.7.x | Phase 6: growth features (template gallery, full-screen preview) |
 | 0.8.x | Phase 6: layer effects + optional content packs (schema v4) |
 
+## [0.8.1] - 2026-12-06
+
+Floral Invites: invitation-card templates with watercolour florals (roadmap Phase 6).
+
+### Added
+- **Floral Invites** template pack: 6 invitation-card reels (Ivory Blossom Invite, Blossom Countdown, Bibaho Nimantran
+  in Bengali, Sage Garden Save the Date, Blush Rose Invite, Wine & Gold Invite). The couple's names sit large on a
+  paper band at the top, and the photo melts into the paper under watercolour florals and gold line-work.
+- **Floral Invitation** layer effect (Overlay): the photo fades into the frame colour at the top and softly at the
+  sides, with watercolour roses, leaves, gold vines and paisleys in the corners. The slider sets how far the paper fades in.
+- **Invitation Card** layout: one portrait under a paper band (the top 20 %) for your names. It crops a normal phone
+  portrait far less than the full-bleed layout.
+- Applying one of these templates with *Keep our names* puts your names into the headline: "Mira & Rohit" becomes
+  "Mira Weds Rohit".
+
+### Changed
+- Dark text colours no longer get a dark shadow: on light frames it looked like a grey smudge. Their shadow now follows
+  the Text glow slider alone (light text is unchanged).
+
 ## [0.8.0] - 2026-12-04
 
 Layer effects and the Studio Cuts template pack, as optional content you can switch off or delete (roadmap Phase 6).
@@ -239,6 +258,7 @@ First public release on GitHub Pages (roadmap Phase 0).
 - Placeholder couple names are now fictional.
 - WebM exports now say the file may need converting to MP4 for Instagram.
 
+[0.8.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/SubhadipGitHub/Lumiere-Studio/compare/v0.6.0...v0.7.0

@@ -984,9 +984,9 @@ const server = http.createServer((req, res) => {
       // Type scale: nothing under 11 px; interactive labels at 12 px
       const tooSmall = Array.from(document.querySelectorAll('body *')).filter(el => el.childElementCount === 0 && el.textContent.trim() && el.offsetParent !== null && parseFloat(getComputedStyle(el).fontSize) < 11).map(el => el.textContent.trim().slice(0, 20));
       const smallControls = Array.from(document.querySelectorAll('button, label')).filter(el => el.offsetParent !== null && el.textContent.trim() && el.getAttribute('role') !== 'menuitem' && parseFloat(getComputedStyle(el).fontSize) < 12).map(el => (el.id || el.textContent.trim()).slice(0, 20));
-      return { thumbs: thumbs.filter(Boolean).length, cameoHasHeart: cameoSvg.innerHTML.includes('<path'), before916, after11, selectedCount: selectedOptions.length, oneStyle, tooSmall: tooSmall.slice(0, 5), smallControls: smallControls.slice(0, 5) };
+      return { thumbs: thumbs.filter(Boolean).length, layouts: LAYOUT_TEMPLATES.length, cameoHasHeart: cameoSvg.innerHTML.includes('<path'), before916, after11, selectedCount: selectedOptions.length, oneStyle, tooSmall: tooSmall.slice(0, 5), smallControls: smallControls.slice(0, 5) };
     })()`);
-    check('layout picker shows a geometry thumbnail per layout, following the aspect ratio', design.thumbs === 10 && design.cameoHasHeart && design.before916 === '0 0 1080 1920' && design.after11 === '0 0 1080 1080', JSON.stringify(design));
+    check('layout picker shows a geometry thumbnail per layout, following the aspect ratio', design.thumbs === design.layouts && design.layouts === 11 && design.cameoHasHeart && design.before916 === '0 0 1080 1920' && design.after11 === '0 0 1080 1080', JSON.stringify(design));
     check('one selected style across option groups; no text under 11 px; controls at 12 px+',
       design.selectedCount === 7 && design.oneStyle && design.tooSmall.length === 0 && design.smallControls.length === 0, JSON.stringify({ selected: design.selectedCount, oneStyle: design.oneStyle, tooSmall: design.tooSmall, smallControls: design.smallControls }));
 

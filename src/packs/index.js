@@ -14,18 +14,20 @@ import doubleExposure from './layer-effects/double-exposure.js';
 import duotone from './layer-effects/duotone.js';
 import irisReveal from './layer-effects/iris-reveal.js';
 import curtainReveal from './layer-effects/curtain-reveal.js';
+import floralInvite from './layer-effects/floral-invite.js';
 
 import studioCuts from './templates/studio-cuts.js';
+import floralInvites from './templates/floral-invites.js';
 
 // Every layer effect that exists in the code, in picker order.
 export const ALL_LAYER_EFFECTS = Object.freeze([
   heartWindow, archWindow, moonWindow, stampEdge, paperTear,
   edgeFade, dipFade, letterbox, doubleExposure, duotone,
-  irisReveal, curtainReveal
+  irisReveal, curtainReveal, floralInvite
 ]);
 
 // Every template pack that exists in the code.
-export const ALL_TEMPLATE_PACKS = Object.freeze([studioCuts]);
+export const ALL_TEMPLATE_PACKS = Object.freeze([studioCuts, floralInvites]);
 
 const on = (table, id) => table[id] !== false; // not listed = on, so a new file shows up by default
 
